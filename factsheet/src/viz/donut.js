@@ -254,6 +254,8 @@ function renderCompare(o, W, env) {
 
 const DONUT = {
   label: 'Anneau / camembert',
+  /** aspect des anciens défauts (trait de liaison de 24 px) : fiche d'exemple et documents de référence seulement, jamais à la migration */
+  legacyLook: { linkExtra: 24 },
   /** anciens réglages de « tous les libellés » (carte Textes avant le réglage dans l'aperçu) : lus au dessin, retirés quand on règle le canal */
   legacyNames: {
     title: { size: 'labelTitleSize', bold: 'labelTitleWeight' },
@@ -275,7 +277,7 @@ const DONUT = {
     labelTitle: 'small',
     labelText: 'small',
     totalStyle: 'figureSm',
-    linkExtra: 24,
+    linkExtra: 0, // trait de liaison : décoché par défaut (comme toute comparaison)
     linkColor: 'blue',
     totalTpl: '€{total}\nbillion',
     decimals: 1,

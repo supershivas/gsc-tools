@@ -795,3 +795,20 @@ test('apparence 5b : défauts affichés, ↺, taille du nuage grisée avec une c
   await expect(f).toHaveAttribute('aria-disabled', 'true'); // l'exemple a une colonne « Taille »
   expect(errors).toEqual([]);
 });
+
+test('accolade : interrupteur décoché, écart en % ou brut, valeur calculée en aide du champ', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openApp(page, 'default');
+  await openEditor(page);
+  await pickType(page, /^Horizontal bars/);
+  await page.getByRole('button', { name: 'Expand · Bracket and link', exact: true }).click();
+  const sw = page.locator('.ve-form .pp-switchrow', { hasText: 'Show the “change” bracket' }).locator('button[role=switch]');
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await sw.click();
+  const val = page.locator('.ve-form .f[data-fk="callout.value"] input');
+  await expect(val).toHaveAttribute('placeholder', /^[+−]\d+%$/);
+  await page.locator('.ve-form').getByRole('radio', { name: 'Raw' }).click();
+  await expect(val).toHaveAttribute('placeholder', /^[+−]\d/);
+  await expect(page.locator('#ve-stage svg')).toContainText((await val.getAttribute('placeholder')) || '§');
+  expect(errors).toEqual([]);
+});

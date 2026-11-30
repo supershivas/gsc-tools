@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.151.0 — 2026-11-30
+- Dataviz : accolades et traits de liaison décochés par défaut pour toute nouvelle dataviz
+- Accolade « évolution » (barres, barres horizontales) : écart calculé automatiquement entre la première et la dernière ligne, en % ou en brut ; une valeur saisie prime, le texte reste libre
+
 ## 1.150.0 — 2026-11-30
 - Nouvelle dataviz (projet dataviz, nouvelle dataviz d'un projet ou colonne d'une factsheet qui devient dataviz) : une fenêtre montre tous les types, chacun avec un aperçu ; après le choix, l'éditeur s'ouvre sur le tableau de données
 

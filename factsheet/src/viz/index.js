@@ -63,6 +63,8 @@ export const newSide = (kind) => ({
 export function withAxesOrigin(viz, fill = false) {
   const o = viz.opts || (viz.opts = {});
   for (const [k, v] of Object.entries(axesOrigin(VIZ_TYPES[viz.kind]))) if (!fill || o[k] === undefined) o[k] = v;
+  /* anciens défauts d'une nouvelle dataviz (accolade affichée, trait de liaison…) : jamais complétés dans un fichier lu, où une clé absente veut dire « non » */
+  if (!fill) for (const [k, v] of Object.entries((VIZ_TYPES[viz.kind] || {}).legacyLook || {})) o[k] = clone(v);
   return viz;
 }
 export const newViz = (kind = 'bars') => ({ kind, opts: VIZ_TYPES[kind].defaults(), head: { title: '', source: '' }, side: newSide(kind) });

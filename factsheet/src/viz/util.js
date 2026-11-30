@@ -236,6 +236,64 @@ export function textLines(title, text, size, maxW) {
   return out;
 }
 
+/** Valeur calculée d'une accolade « évolution » : écart entre la 1re et la dernière ligne (barres, barres horizontales),
+    sur la 1re colonne (empilées : le total) ; `callout.calc` = `pct` (écart en %, défaut) ou `abs` (écart brut, décimales et unité des valeurs) */
+export function calloutAuto(o, locale) {
+  const rows = o.rows || [];
+  if (rows.length < 2) return '';
+  const m = (r) => (o.style === 'stacked' ? (o.series || []).reduce((a, _, j) => a + numVal(r, j), 0) : numVal(r, 0));
+  const a = m(rows[0]),
+    b = m(rows[rows.length - 1]),
+    sign = (x, txt) => (x > 0 ? '+' : x < 0 ? '−' : '') + txt,
+    co = o.callout || {};
+  if (co.calc === 'abs') return sign(b - a, fmt(Math.abs(b - a), locale, o.decimals) + (o.suffix || ''));
+  if (!a) return '';
+  const p = ((b - a) / Math.abs(a)) * 100;
+  return sign(p, fmt(Math.abs(p), locale, 0) + (/^fr/i.test(locale || '') ? '\u202f%' : '%'));
+}
+/** Valeur affichée : celle saisie (le texte prime), sinon la valeur calculée */
+export const calloutValue = (o, locale) => {
+  const v = String((o.callout && o.callout.value) || '').trim();
+  return v || calloutAuto(o, locale);
+};
+/** Champs communs de l'accolade (barres, barres horizontales) ; `extraWhen` : condition supplémentaire (structure « En panneaux » exclue) */
+export function calloutFields(extraWhen = () => true, why = null) {
+  const on = (o) => extraWhen(o) && !!(o.callout && o.callout.on);
+  const WHY = 'Activez l’accolade pour régler ce texte.';
+  return [
+    {
+      k: 'callout.on',
+      g: 'bracket',
+      t: 'bool',
+      label: 'Afficher l’accolade « évolution »',
+      def: false,
+      ...(why ? { when: extraWhen, why } : {}),
+    },
+    {
+      k: 'callout.calc',
+      g: 'bracket',
+      when: on,
+      why: WHY,
+      t: 'select',
+      label: 'Écart calculé',
+      options: { pct: 'En %', abs: 'Brut' },
+      def: 'pct',
+    },
+    {
+      k: 'callout.value',
+      g: 'bracket',
+      when: on,
+      why: WHY,
+      t: 'text',
+      fmt: 'plain',
+      single: true,
+      label: 'Valeur affichée (vide = calculée entre la 1re et la dernière ligne)',
+      placeholder: (o) => calloutAuto(o),
+    },
+    { k: 'callout.text', g: 'bracket', when: on, why: WHY, t: 'text', fmt: 'basic', label: 'Texte de l’accolade' },
+  ];
+}
+
 /** Texte d'une accolade « évolution » (barres, barres horizontales) : valeur en gros (`co.value`) puis texte (`co.text`) sur `maxW`.
     Rend { h, draw(svg, x, top) } : la hauteur sert à réserver la place avant de dessiner. */
 export function calloutBlock(co, T, maxW) {

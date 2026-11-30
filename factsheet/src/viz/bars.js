@@ -16,6 +16,8 @@ import {
   SERIF,
   round3,
   calloutBlock,
+  calloutFields,
+  calloutValue,
   drawLegend,
   layoutLegend,
   drawLegendWrap,
@@ -53,6 +55,8 @@ const barPath = (x, y, w, h, r) => {
 
 export default {
   label: 'Barres (jumelées, groupées, empilées)',
+  /** aspect des anciens défauts (accolade affichée, valeur saisie) : fiche d'exemple et documents de référence seulement (`withAxesOrigin`), jamais à la migration */
+  legacyLook: { callout: { on: true, value: '+64%', text: 'text to the figures' } },
   icon: 'chart-bar',
   family: 'compare',
   defaults: () => ({
@@ -73,7 +77,7 @@ export default {
       { label: '2024', v: [80, 38] },
       { label: '2025', v: [82, 36] },
     ],
-    callout: { on: true, value: '+64%', text: 'text to the figures' },
+    callout: { on: false, calc: 'pct', value: '', text: '' }, // comparaison : décochée, écart calculé
     grid: true,
     gridStyle: 'solid',
     gridTone: 'light',
@@ -186,25 +190,7 @@ export default {
       t: 'text',
       label: 'Unité après la valeur (%, M€…)',
     },
-    { k: 'callout.on', g: 'bracket', t: 'bool', label: 'Afficher l’accolade « évolution »' },
-    {
-      k: 'callout.value',
-      g: 'bracket',
-      when: (o) => !!(o.callout && o.callout.on),
-      why: 'Activez l’accolade pour régler ce texte.',
-      t: 'text',
-      fmt: 'plain',
-      label: 'Valeur de l’accolade (ex. +64 %)',
-    },
-    {
-      k: 'callout.text',
-      g: 'bracket',
-      when: (o) => !!(o.callout && o.callout.on),
-      why: 'Activez l’accolade pour régler ce texte.',
-      t: 'text',
-      fmt: 'basic',
-      label: 'Texte de l’accolade',
-    },
+    ...calloutFields(),
     { t: 'table', k: 'rows', series: 'series', maxSeries: 4, label: 'Données', icons: true, softBreak: true },
     {
       t: 'node',
@@ -362,7 +348,7 @@ export default {
       );
       const midY = (yFirst + yLast) / 2,
         tx = bx + VIZ.calloutGap + VIZ.leaderGap;
-      const cb = calloutBlock(co, T, VIZ.calloutW - (tx - xc) - 3);
+      const cb = calloutBlock({ ...co, value: calloutValue(o, env.locale) }, T, VIZ.calloutW - (tx - xc) - 3);
       cb.draw(svg, tx, Math.max(0, midY - cb.h / 2));
     }
 

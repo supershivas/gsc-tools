@@ -76,6 +76,7 @@ test('barres horizontales : accolade réservée à droite et texte dessiné ; ab
   expect(r.panels).not.toContain('+64 %');
   expect(r.fields).toEqual([
     ['callout.on', false],
+    ['callout.calc', false],
     ['callout.value', false],
     ['callout.text', false],
   ]);
@@ -92,4 +93,43 @@ test('gaufre : valeurs, décimales et unité dans la légende', async ({ page })
   });
   expect(txt).toMatch(/14,0 %/);
   expect(txt).toMatch(/86,0 %/);
+});
+
+/* Comparaisons : décochées pour une nouvelle dataviz ; valeur calculée entre la 1re et la dernière ligne (% ou brut), le texte saisi prime */
+test('accolade : décochée par défaut, écart calculé en % ou brut, valeur saisie prioritaire', async ({ page }) => {
+  await page.goto('/factsheet/tests/blank.html');
+  await page.addScriptTag({ url: '/factsheet/tests/entry.bundle.js' });
+  const r = await page.evaluate(() => {
+    const { VIZ_TYPES, renderCtx, defaultDoc, newViz } = window.FSTEST;
+    const rc = renderCtx(defaultDoc()).forType('viz');
+    const txt = (kind, o) => VIZ_TYPES[kind].render(o, 460, { locale: 'en-GB', rc }).node.textContent;
+    const rows = [
+      { label: 'A', v: [50] },
+      { label: 'B', v: [60] },
+      { label: 'C', v: [75] },
+    ];
+    const base = (kind, callout) => ({
+      ...VIZ_TYPES[kind].defaults(),
+      rows,
+      series: [{ name: 'S', color: 'blue' }],
+      decimals: 0,
+      suffix: ' M€',
+      callout,
+    });
+    return {
+      offBars: !!(newViz('bars').opts.callout || {}).on,
+      offHbars: !!(newViz('hbars').opts.callout || {}).on,
+      donutLink: newViz('donut').opts.linkExtra,
+      pct: txt('bars', base('bars', { on: true, calc: 'pct', value: '', text: '' })),
+      abs: txt('hbars', base('hbars', { on: true, calc: 'abs', value: '', text: '' })),
+      manual: txt('bars', base('bars', { on: true, calc: 'pct', value: 'x2', text: '' })),
+    };
+  });
+  expect(r.offBars).toBe(false);
+  expect(r.offHbars).toBe(false);
+  expect(r.donutLink).toBe(0);
+  expect(r.pct).toContain('+50%');
+  expect(r.abs).toContain('+25 M€');
+  expect(r.manual).toContain('x2');
+  expect(r.manual).not.toContain('+50%');
 });

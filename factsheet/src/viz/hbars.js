@@ -36,6 +36,8 @@ import {
   stripMk,
   inkOn,
   calloutBlock,
+  calloutFields,
+  calloutValue,
   seriesLegend,
 } from './util.js';
 import { styleOf, needsRich, styledLines, styledW, drawStyled, tagText } from './labelstyle.js';
@@ -232,32 +234,7 @@ export default {
       t: 'text',
       label: 'Unité après la valeur (%, M€…)',
     },
-    {
-      k: 'callout.on',
-      g: 'bracket',
-      when: (o) => o.style !== 'panels',
-      why: 'L’accolade n’existe pas dans la structure « En panneaux ».',
-      t: 'bool',
-      label: 'Afficher l’accolade « évolution »',
-    },
-    {
-      k: 'callout.value',
-      g: 'bracket',
-      when: (o) => o.style !== 'panels' && !!(o.callout && o.callout.on),
-      why: 'Activez l’accolade pour régler ce texte.',
-      t: 'text',
-      fmt: 'plain',
-      label: 'Valeur de l’accolade (ex. +64 %)',
-    },
-    {
-      k: 'callout.text',
-      g: 'bracket',
-      when: (o) => o.style !== 'panels' && !!(o.callout && o.callout.on),
-      why: 'Activez l’accolade pour régler ce texte.',
-      t: 'text',
-      fmt: 'basic',
-      label: 'Texte de l’accolade',
-    },
+    ...calloutFields((o) => o.style !== 'panels', 'L’accolade n’existe pas dans la structure « En panneaux ».'),
     { t: 'table', k: 'rows', series: 'series', maxSeries: 4, label: 'Données', icons: true, softBreak: true },
     {
       t: 'node',
@@ -332,7 +309,7 @@ export default {
       coW = co ? VIZ.calloutW : 0,
       xc = W - coW, // début de la zone de l'accolade
       coTx = xc + VIZ.calloutGap * 1.5 + VIZ.leaderGap,
-      cb = co ? calloutBlock(co, T, W - coTx - 3) : null;
+      cb = co ? calloutBlock({ ...co, value: calloutValue(o, env.locale) }, T, W - coTx - 3) : null;
     const x0 = labW,
       span = Math.max(30, W - labW - valW - coW);
     let max = 0;

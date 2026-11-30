@@ -739,6 +739,11 @@ const labelled = (h2, label, control) => {
 };
 /** nombres gardés en champ numérique (petits entiers qu'on compte) ; les autres champs bornés deviennent un curseur */
 /** niveau de mise en forme d'un champ de texte : `fmt` explicite ('full' | 'inline' | 'chart' | 'basic' | 'plain'), sinon `rich` = inline, `area` = full ; null = champ simple */
+/** texte d'aide d'un champ vide (`placeholder` : texte, ou fonction des réglages — ex. valeur calculée d'une accolade) */
+const phOf = (f, obj) => {
+  const p = typeof f.placeholder === 'function' ? f.placeholder(obj) : f.placeholder;
+  return p ? String(p) : '';
+};
 const fmtOf = (f) => (f.fmt === 'plain' ? null : f.fmt || (f.rich ? 'inline' : f.t === 'area' ? 'full' : null));
 const STEPPER_FIELDS = new Set(['cols', 'gridRows']);
 const AUTO_FIELDS = new Set(['perDot', 'perRow', 'total', 'scaleMax', 'labelTitleSize', 'labelTextSize', 'names.size', 'gapL', 'gapR']); // 0 = Auto
@@ -827,12 +832,23 @@ export function buildFields(spec, obj, ctx, palOpts, h2, root = obj) {
       const plain = f.fmt === 'plain' || f.k === 'suffix'; // texte dessiné tel quel : ni lien ni mise en forme
       const field =
         f.k === 'suffix' || f.single
-          ? h2('input', { type: 'text', value: getP(obj, f.k) ?? '', oninput: live((t) => setP(obj, f.k, t.value)) })
-          : multiline(h2, getP(obj, f.k), (e) => {
-              setP(obj, f.k, e.target.value);
-              ctx.changed();
-            });
+          ? h2('input', {
+              type: 'text',
+              value: getP(obj, f.k) ?? '',
+              placeholder: phOf(f, obj),
+              oninput: live((t) => setP(obj, f.k, t.value)),
+            })
+          : multiline(
+              h2,
+              getP(obj, f.k),
+              (e) => {
+                setP(obj, f.k, e.target.value);
+                ctx.changed();
+              },
+              phOf(f, obj),
+            );
       if (plain) field.dataset.plain = '1';
+      if (typeof f.placeholder === 'function') deps.push(() => (field.placeholder = phOf(f, obj))); // aide calculée : suit les réglages
       out.push(
         h2(
           'div',
