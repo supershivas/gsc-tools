@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.159.0 — 2026-11-30
+- Dataviz : les titres d'axes, les textes des repères, la valeur et le texte de l'accolade, le texte du centre de l'anneau, les titres des camemberts comparés et le chiffre à côté se réécrivent aussi au clic dans la visualisation
+
 ## 1.158.0 — 2026-11-30
 - Éditeur de tableau : une poignée à gauche de chaque ligne et au-dessus de chaque colonne permet de la glisser d'emblée (sans la sélectionner d'abord), avec réorganisation en direct ; les flèches du clavier la déplacent d'un rang
 

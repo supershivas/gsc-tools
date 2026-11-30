@@ -228,16 +228,27 @@ export const newColSide = () => ({ pos: 'none', value: '14 %', text: '', share: 
 
 /** Un contenu + un chiffre clé à côté : le contenu est dessiné à la part de largeur choisie, le chiffre occupe le reste.
     core(w) → { node, … } ; tk = jetons du chiffre (voir sideTokens) */
+/** chiffre à côté : cliquable dans l'éditeur (`data-text="side"`) pour réécrire son chiffre et son texte */
+const tagSide = (node, env) => {
+  if (node && env && env.ui) {
+    node.setAttribute('data-text', 'side');
+    node.style.cursor = 'text';
+  }
+  return node;
+};
 export function composeSide(sd, W, env, tk, core) {
   if (!sd || (sd.pos !== 'right' && sd.pos !== 'left' && sd.pos !== 'top')) return core(W);
   if (sd.pos === 'top') {
     // chiffre au-dessus du contenu, sur toute la largeur
     const r = core(W);
     if (!r) return r;
-    const fig = renderFigure(
-      { value: fill(sd.value, tk), icon: 'none', scale: +sd.scale || 1, text: fill((sd.text || '').trim(), tk) },
-      W,
-      'left',
+    const fig = tagSide(
+      renderFigure(
+        { value: fill(sd.value, tk), icon: 'none', scale: +sd.scale || 1, text: fill((sd.text || '').trim(), tk) },
+        W,
+        'left',
+        env,
+      ),
       env,
     );
     return {
@@ -255,10 +266,13 @@ export function composeSide(sd, W, env, tk, core) {
     wf = Math.max(40, W - wv - GAPF),
     r = core(wv);
   if (!r) return r;
-  const fig = renderFigure(
-    { value: fill(sd.value, tk), icon: 'none', scale: +sd.scale || 1, text: fill((sd.text || '').trim(), tk) },
-    wf,
-    'left',
+  const fig = tagSide(
+    renderFigure(
+      { value: fill(sd.value, tk), icon: 'none', scale: +sd.scale || 1, text: fill((sd.text || '').trim(), tk) },
+      wf,
+      'left',
+      env,
+    ),
     env,
   );
   const align = { center: 'center', bottom: 'flex-end' }[sd.align] || 'flex-start';

@@ -295,3 +295,47 @@ test('aperçu : texte, valeur, nœud et style réécrits depuis la barre', async
   expect(v.opts.nodeSt.Total.italic).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('lot 6 : titre d’axe et texte du centre de l’anneau réécrits au clic', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openApp(page, 'default');
+  for (const [kind, sel, txt, key] of [
+    ['scatter', '[data-text="opt:xTitle"]', 'New axis title', 'xTitle'],
+    ['donut', '[data-text="opt:totalTpl"]', 'Total', 'totalTpl'],
+  ]) {
+    await page.evaluate(
+      ([key, kind]) => {
+        const doc = JSON.parse(localStorage.getItem(key));
+        const col = doc.sections.flatMap((s) => s.subs.flatMap((b) => b.cols)).find((c) => c.viz);
+        col.viz = { kind, opts: null, head: { title: '', source: '' }, side: { pos: 'none' } };
+        localStorage.setItem(key, JSON.stringify(doc));
+      },
+      [DOC_KEY, kind],
+    );
+    await page.reload();
+    await page.waitForSelector('#stage .page');
+    await page
+      .locator('#tree .col-row', { hasText: /Dataviz/ })
+      .first()
+      .click();
+    const open = page.locator('#props button.primary').first();
+    if (!(await open.count())) await page.locator('#props .pp-chev').first().click();
+    await open.click();
+    await page.locator('.ve-tab[data-tab=viz]').click();
+    await page.waitForTimeout(400);
+    const target = page.locator(`.ve-stage ${sel} text, .ve-stage text${sel}`).first(); // une ligne du texte (le centre de l'anneau en a plusieurs)
+    await target.click({ force: true });
+    const inp = page.locator('.vt-edit .vt-in');
+    await expect(inp).toHaveCount(1);
+    await inp.fill(txt);
+    await expect(page.locator(`.ve-stage ${sel}`).first()).toContainText(txt);
+    await page.keyboard.press('Escape');
+    await page.locator('.ve-bar button.primary').click();
+    const v = await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('factsheet-creator-v1'));
+      return d.sections.flatMap((s) => s.subs.flatMap((b) => b.cols)).find((c) => c.viz).viz.opts;
+    });
+    expect(v[key]).toBe(txt);
+  }
+  expect(errors).toEqual([]);
+});

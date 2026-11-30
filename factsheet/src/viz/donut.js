@@ -20,6 +20,7 @@ import {
   inkOn,
   stripMk,
   radiusOf,
+  tagOpt,
 } from './util.js';
 import { t } from '../i18n.js';
 import { itemTexts, styleOf, wrapStyled } from './labelstyle.js';
@@ -217,7 +218,7 @@ function renderCompare(o, W, env) {
   const svg = s('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, style: { display: 'block', overflow: 'visible' } });
   [rA, rB].forEach((r, k) => {
     const x = areaX + (k ? areaW - pw : 0);
-    if (tl[k].length) svg.append(drawRich(tl[k], x, pieY));
+    if (tl[k].length) svg.append(tagOpt(drawRich(tl[k], x, pieY), env, `cmpTitle${k + 1}`));
     if (!r || !r.node) return;
     const g = s('g', { transform: `translate(${x} ${pieY + titleH})` });
     g.append(...r.node.childNodes);
@@ -886,7 +887,7 @@ const DONUT = {
           ),
         ),
       );
-      return g;
+      return tagOpt(g, env, 'totalTpl'); // texte du centre, réécrit au clic dans l'éditeur
     };
     const ringNodes = (cx, cy) => {
       const out = arcs.map((p) =>

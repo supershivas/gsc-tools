@@ -29,6 +29,7 @@ import {
   seriesLegend,
   editVal,
   labelLh,
+  tagOpt,
 } from './util.js';
 import { axesFields, axisTitleFields, refFields } from './axes.js';
 import { t } from '../i18n.js';
@@ -272,21 +273,31 @@ export default {
         if (axV) svg.append(s('text', { x: px0 - 6, y: y + 0.33 * capPx, 'text-anchor': 'end', 'font-size': capPx }, tickTxt(v)));
       });
     if (base) svg.append(s('line', { x1: px0, y1: baseY, x2: PW, y2: baseY, stroke: 'currentColor', 'stroke-width': SW }));
-    if (ref != null) refH(svg, yOf(ref), px0, PW, refText, capPx, refW); // par-dessus la grille, sous les courbes et les points
+    if (ref != null) refH(svg, yOf(ref), px0, PW, refText, capPx, refW, env); // par-dessus la grille, sous les courbes et les points
     if (o.yTitle)
-      svg.append(s('text', { x: 0, y: capPx, 'font-size': capPx, 'font-weight': 700 }, fitText(o.yTitle, 700, SANS, capPx, W, 0.7).text));
+      svg.append(
+        tagOpt(
+          s('text', { x: 0, y: capPx, 'font-size': capPx, 'font-weight': 700 }, fitText(o.yTitle, 700, SANS, capPx, W, 0.7).text),
+          env,
+          'yTitle',
+        ),
+      );
     if (o.xTitle)
       svg.append(
-        s(
-          'text',
-          {
-            x: (px0 + PW) / 2,
-            y: baseY + VIZ.catH + catMore + capPx * 1.2,
-            'text-anchor': 'middle',
-            'font-size': capPx,
-            'font-weight': 700,
-          },
-          fitText(o.xTitle, 700, SANS, capPx, PW - px0, 0.7).text,
+        tagOpt(
+          s(
+            'text',
+            {
+              x: (px0 + PW) / 2,
+              y: baseY + VIZ.catH + catMore + capPx * 1.2,
+              'text-anchor': 'middle',
+              'font-size': capPx,
+              'font-weight': 700,
+            },
+            fitText(o.xTitle, 700, SANS, capPx, PW - px0, 0.7).text,
+          ),
+          env,
+          'xTitle',
         ),
       );
     const paths = series.map((_, j) =>

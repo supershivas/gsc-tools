@@ -940,7 +940,8 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
       return { node: key, get st() { return (o.nodeSt || {})[key]; } }; // prettier-ignore
     }
     if (path === 'head') return col.viz.head || (col.viz.head = { title: '', source: '' }); // titre et source de la dataviz
-    if (path.startsWith('val:')) return null; // valeur d'une cellule : pas de style, seulement le nombre
+    if (path === 'side') return col.viz.side || (col.viz.side = newSide(col.viz.kind)); // chiffre à côté
+    if (path.startsWith('val:') || path.startsWith('opt:')) return null; // valeur d'une cellule, texte d'un réglage : le texte seulement
     return getPath(col.viz.opts, path.split('.'));
   };
   const textItem = () => {
@@ -1111,6 +1112,30 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
         },
       ];
     }
+    /* texte d'un réglage dessiné dans le graphique (titre d'axe, repère, accolade, centre de l'anneau…) : libellé et aide du champ */
+    if (path.startsWith('opt:')) {
+      const key = path.slice(4),
+        f = ((VIZ_TYPES[col.viz.kind] || {}).fields || []).find((x) => x.k === key) || {},
+        ph = typeof f.placeholder === 'function' ? f.placeholder(o) : f.placeholder;
+      return [
+        {
+          label: f.label || key,
+          multi: true,
+          placeholder: ph ? String(ph) : '',
+          get: () => String(getPath(o, key.split('.')) ?? ''),
+          set: (v) => setPath(o, key.split('.'), v),
+        },
+      ];
+    }
+    if (path === 'side') {
+      const sd = textItem();
+      return SIDE_FIELDS.filter((f) => f.k === 'value' || f.k === 'text').map((f) => ({
+        label: f.label,
+        multi: true,
+        get: () => String(sd[f.k] ?? ''),
+        set: (v) => (sd[f.k] = v),
+      }));
+    }
     const it = textItem();
     if (!it) return [];
     if (it.node !== undefined)
@@ -1144,7 +1169,7 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
               : { type: 'text', inputMode: f.num ? 'decimal' : null }),
             value: f.get(),
             'aria-label': t(f.label),
-            placeholder: t(f.label),
+            placeholder: f.placeholder || t(f.label),
           });
         if (multi) inp.value = f.get();
         if (f.set)
@@ -1198,12 +1223,12 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
     const it = textItem(),
       chan = textPart().chan,
       path = textPart().path;
-    if (!it && path !== '*' && !path.startsWith('val:')) return closeTbar();
+    if (!it && path !== '*' && !path.startsWith('val:') && !path.startsWith('opt:')) return closeTbar();
     if (edFor !== textSel) buildEditRow();
     const closeBtn = () =>
       h('button', { type: 'button', class: 'vt-b', title: t('Fermer (Échap)'), 'aria-label': t('Fermer'), onclick: closeTbar }, ico('x'));
     /* titre ou source de la dataviz : leur texte, et le style du titre ; valeur d'une cellule : son nombre */
-    if (path === 'head' || path.startsWith('val:')) {
+    if (path === 'head' || path === 'side' || path.startsWith('val:') || path.startsWith('opt:')) {
       const hd = col.viz.head || {};
       toolRow.replaceChildren(
         ...[
@@ -1226,7 +1251,15 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
               )
             : h('span', {
                 class: 'hint vt-note',
-                textContent: t(path === 'head' ? 'Source de la dataviz' : 'Valeur de la cellule (onglet Données)'),
+                textContent: t(
+                  path === 'head'
+                    ? 'Source de la dataviz'
+                    : path === 'side'
+                      ? 'Chiffre à côté'
+                      : path.startsWith('opt:')
+                        ? 'Texte de la dataviz (réglage)'
+                        : 'Valeur de la cellule (onglet Données)',
+                ),
               }),
           h('span', { class: 'pp-sp' }),
           closeBtn(),

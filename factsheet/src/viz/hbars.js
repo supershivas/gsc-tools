@@ -388,7 +388,7 @@ export default {
       svg.append(
         s('line', { x1: x0, y1: 0, x2: x0, y2: bodyH, stroke: 'currentColor', 'stroke-width': SW * (STROKE_K[o.baseWidth] || 1) }),
       );
-    if (refOk) refV(svg, x0 + (ref / max) * span, 0, bodyH, refText, capPx, W); // par-dessus la grille, sous les barres
+    if (refOk) refV(svg, x0 + (ref / max) * span, 0, bodyH, refText, capPx, W, env); // par-dessus la grille, sous les barres
     const nSeg = Math.max(0, Math.min(20, Math.floor(+o.segments || 0)));
     /* graduations (traits de séparation des segments) et libellé dans la barre */
     const NUMF = { 'font-size': numPx, 'font-weight': 700, style: { fontFamily: 'var(--t-captionNum-family)' } };
@@ -575,7 +575,7 @@ export default {
         ),
       );
       const top = Math.max(0, Math.min((mid(0) + mid(last)) / 2 - cb.h / 2, bodyH + axH + coOver - cb.h));
-      cb.draw(svg, coTx, top);
+      cb.draw(svg, coTx, top, env);
     }
     if (LG) {
       if (LG.lines.length > 1)

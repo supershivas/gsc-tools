@@ -304,6 +304,7 @@ const EN = {
   verso: 'back',
   'Exporter en PDF': 'Export to PDF',
   Annuler: 'Cancel',
+  'Texte de la dataviz (réglage)': 'Dataviz text (setting)',
   'Glisser pour déplacer la ligne (flèches : un rang)': 'Drag to move the row (arrow keys: one step)',
   'Glisser pour déplacer la colonne (flèches : un rang)': 'Drag to move the column (arrow keys: one step)',
   'Déplacer la ligne': 'Move the row',

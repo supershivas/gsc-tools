@@ -1,7 +1,7 @@
 {
-  "version": "1.158.0",
+  "version": "1.159.0",
   "date": "2026-11-30",
   "changes": [
-    "Éditeur de tableau : poignées pour glisser une ligne ou une colonne d'emblée, avec la même réorganisation en direct que le tableau de données des dataviz"
+    "Dataviz : titres d'axes, textes des repères, accolade, texte du centre de l'anneau, titres des camemberts comparés et chiffre à côté se réécrivent aussi au clic dans la visualisation"
   ]
 }

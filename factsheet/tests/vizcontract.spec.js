@@ -220,3 +220,41 @@ test('lot 5 : gaufre, pictogrammes et anneau reprennent libellés, valeurs et co
   expect(r.back[1].value).toBe(80);
   expect(r.donut2[0].title).toBe('Kept title'); // titre du segment gardé
 });
+
+/* Lot 6 : les textes des réglages dessinés dans le graphique sont cliquables dans l'éditeur (`opt:<clé>`, `side`) */
+test('lot 6 : titres d’axes, repère, accolade, centre et titres de l’anneau, chiffre à côté cliquables', async ({ page }) => {
+  await page.goto('/factsheet/tests/blank.html');
+  await page.addScriptTag({ url: '/factsheet/tests/entry.bundle.js' });
+  const r = await page.evaluate(() => {
+    const { VIZ_TYPES, renderCtx, defaultDoc, newViz } = window.FSTEST;
+    const rc = renderCtx(defaultDoc()).forType('viz'),
+      env = { locale: 'en-GB', rc, ui: { sel: -1, drag: null } };
+    const tags = (kind, o) =>
+      [...VIZ_TYPES[kind].render(o, 460, env).node.querySelectorAll('[data-text^="opt:"]')].map((n) => n.getAttribute('data-text'));
+    const bars = tags('bars', {
+      ...VIZ_TYPES.bars.defaults(),
+      xTitle: 'X',
+      yTitle: 'Y',
+      refLine: true,
+      refValue: 30,
+      refText: 'Goal',
+      callout: { on: true, calc: 'pct', value: '', text: 'since' },
+    });
+    const hb = tags('hbars', { ...VIZ_TYPES.hbars.defaults(), refLine: true, refValue: 30, refText: 'Goal' });
+    const sc = tags('scatter', { ...VIZ_TYPES.scatter.defaults(), refLineX: true, refX: 10, refTextX: 'X ref' });
+    const donut = tags('donut', VIZ_TYPES.donut.defaults());
+    const cmp = tags('donut', { ...VIZ_TYPES.donut.defaults(), compare: true, cmpTitle1: '2024', cmpTitle2: '2025' });
+    const plain = [
+      ...VIZ_TYPES.bars
+        .render({ ...VIZ_TYPES.bars.defaults(), xTitle: 'X' }, 460, { locale: 'en-GB', rc })
+        .node.querySelectorAll('[data-text]'),
+    ].length;
+    return { bars, hb, sc, donut, cmp, plain };
+  });
+  expect(r.bars).toEqual(expect.arrayContaining(['opt:xTitle', 'opt:yTitle', 'opt:refText', 'opt:callout.value', 'opt:callout.text']));
+  expect(r.hb).toContain('opt:refText');
+  expect(r.sc).toEqual(expect.arrayContaining(['opt:xTitle', 'opt:yTitle', 'opt:refTextX']));
+  expect(r.donut).toContain('opt:totalTpl');
+  expect(r.cmp).toEqual(expect.arrayContaining(['opt:cmpTitle1', 'opt:cmpTitle2']));
+  expect(r.plain).toBe(0); // hors éditeur : aucun repère
+});

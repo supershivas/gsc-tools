@@ -23,6 +23,7 @@ import {
   refH,
   refV,
   typeIn,
+  tagOpt,
 } from './util.js';
 import { axesFields, axisTitleFields, refFieldsXY } from './axes.js';
 import { t } from '../i18n.js';
@@ -229,17 +230,27 @@ export default {
         s('line', { x1: x0, x2: x1, y1: y1, y2: y1, stroke: 'currentColor', 'stroke-width': SW }),
       );
     if (o.yTitle)
-      gridG.append(s('text', { x: 0, y: capPx, 'font-size': capPx, 'font-weight': 700 }, fitText(o.yTitle, 700, SANS, capPx, W, 0.7).text));
-    if (o.xTitle)
       gridG.append(
-        s(
-          'text',
-          { x: (x0 + x1) / 2, y: y1 + 6 + valsH + capPx * 1.2, 'text-anchor': 'middle', 'font-size': capPx, 'font-weight': 700 },
-          fitText(o.xTitle, 700, SANS, capPx, W - ml, 0.7).text,
+        tagOpt(
+          s('text', { x: 0, y: capPx, 'font-size': capPx, 'font-weight': 700 }, fitText(o.yTitle, 700, SANS, capPx, W, 0.7).text),
+          env,
+          'yTitle',
         ),
       );
-    if (refX != null) refV(gridG, sx(refX), y0, y1, refTextX, capPx, W); // par-dessus la grille, sous les points
-    if (refY != null) refH(gridG, sy(refY), x0, x1, refTextY, capPx, W - 6 - x1);
+    if (o.xTitle)
+      gridG.append(
+        tagOpt(
+          s(
+            'text',
+            { x: (x0 + x1) / 2, y: y1 + 6 + valsH + capPx * 1.2, 'text-anchor': 'middle', 'font-size': capPx, 'font-weight': 700 },
+            fitText(o.xTitle, 700, SANS, capPx, W - ml, 0.7).text,
+          ),
+          env,
+          'xTitle',
+        ),
+      );
+    if (refX != null) refV(gridG, sx(refX), y0, y1, refTextX, capPx, W, env, 'refTextX'); // par-dessus la grille, sous les points
+    if (refY != null) refH(gridG, sy(refY), x0, x1, refTextY, capPx, W - 6 - x1, env, 'refTextY');
     svg.append(gridG);
     const dots = s('g'),
       labs = s('g');

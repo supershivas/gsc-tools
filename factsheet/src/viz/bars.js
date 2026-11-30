@@ -42,6 +42,7 @@ import {
   drawLabel,
   seriesLegend,
   radiusOf,
+  tagOpt,
 } from './util.js';
 import { styleOf, needsRich, styledLines, drawStyled, tagText } from './labelstyle.js';
 import { axesFields, axisTitleFields, refFields } from './axes.js';
@@ -302,15 +303,25 @@ export default {
       svg.append(
         s('line', { x1: px0, y1: baseY, x2: x1, y2: baseY, stroke: 'currentColor', 'stroke-width': SW * (STROKE_K[o.baseWidth] || 1) }),
       );
-    if (refOk) refH(svg, yOf(ref), px0, x1, refText, capPx, refW); // par-dessus la grille, sous les barres
+    if (refOk) refH(svg, yOf(ref), px0, x1, refText, capPx, refW, env); // par-dessus la grille, sous les barres
     if (o.yTitle)
-      svg.append(s('text', { x: 0, y: capPx, 'font-size': capPx, 'font-weight': 700 }, fitText(o.yTitle, 700, SANS, capPx, W, 0.7).text));
+      svg.append(
+        tagOpt(
+          s('text', { x: 0, y: capPx, 'font-size': capPx, 'font-weight': 700 }, fitText(o.yTitle, 700, SANS, capPx, W, 0.7).text),
+          env,
+          'yTitle',
+        ),
+      );
     if (o.xTitle)
       svg.append(
-        s(
-          'text',
-          { x: (px0 + x1) / 2, y: baseY + catH + capPx * 1.2, 'text-anchor': 'middle', 'font-size': capPx, 'font-weight': 700 },
-          fitText(o.xTitle, 700, SANS, capPx, x1 - px0, 0.7).text,
+        tagOpt(
+          s(
+            'text',
+            { x: (px0 + x1) / 2, y: baseY + catH + capPx * 1.2, 'text-anchor': 'middle', 'font-size': capPx, 'font-weight': 700 },
+            fitText(o.xTitle, 700, SANS, capPx, x1 - px0, 0.7).text,
+          ),
+          env,
+          'xTitle',
         ),
       );
 
@@ -351,7 +362,7 @@ export default {
       const midY = (yFirst + yLast) / 2,
         tx = bx + VIZ.calloutGap + VIZ.leaderGap;
       const cb = calloutBlock({ ...co, value: calloutValue(o, env.locale) }, T, VIZ.calloutW - (tx - xc) - 3);
-      cb.draw(svg, tx, Math.max(0, midY - cb.h / 2));
+      cb.draw(svg, tx, Math.max(0, midY - cb.h / 2), env);
     }
 
     const bar = (x, y, h, color, round, j, i) =>

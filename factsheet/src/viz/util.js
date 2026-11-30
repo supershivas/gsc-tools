@@ -301,18 +301,27 @@ export function calloutBlock(co, T, maxW) {
     cPx = pxOf(T.callout.size);
   const tl = textLines('', co.text || '', capPx, maxW),
     h = T.callout.lh + tl.length * T.caption.lh;
-  const draw = (svg, x, top) => {
+  /* `env` (éditeur) : valeur et texte cliquables pour être réécrits dans l'aperçu */
+  const draw = (svg, x, top, env) => {
     const cv = fitText(co.value || '', T.callout.weight, SANS, cPx, maxW);
     svg.append(
-      s('text', { x, y: top + T.callout.lh / 2 + 0.33 * cv.size, 'font-size': cv.size, 'font-weight': T.callout.weight }, cv.text),
+      tagOpt(
+        s('text', { x, y: top + T.callout.lh / 2 + 0.33 * cv.size, 'font-size': cv.size, 'font-weight': T.callout.weight }, cv.text),
+        env,
+        'callout.value',
+      ),
     );
     svg.append(
-      drawLines(
-        tl.map((l) => ({ ...l, runs: l.runs.map((r) => ({ ...r, b: false })) })),
-        x,
-        top + T.callout.lh,
-        T.caption.lh,
-        capPx,
+      tagOpt(
+        drawLines(
+          tl.map((l) => ({ ...l, runs: l.runs.map((r) => ({ ...r, b: false })) })),
+          x,
+          top + T.callout.lh,
+          T.caption.lh,
+          capPx,
+        ),
+        env,
+        'callout.text',
       ),
     );
   };
@@ -780,8 +789,17 @@ export const loadFonts = () =>
       ? Promise.all(FONT_SPECS.map((f) => document.fonts.load(f, 'AaÉé€0123 ').catch(() => {}))).then(() => document.fonts.ready)
       : Promise.resolve());
 
-/** Valeur d'une cellule écrite dans le graphique : cliquable dans l'éditeur pour la réécrire (`data-text="val:rows.<i>.v.<j>"`, vizeditor.js) ;
+/** Texte d'un réglage de la dataviz dessiné dans le graphique (titre d'axe, repère, accolade…) : cliquable dans l'éditeur pour le
+    réécrire (`data-text="opt:<clé>"`, vizeditor.js) — fonction `tagOpt` ci-dessous ; `editVal` : la valeur d'une cellule.
+    Valeur d'une cellule écrite dans le graphique : cliquable dans l'éditeur pour la réécrire (`data-text="val:rows.<i>.v.<j>"`, vizeditor.js) ;
     `j` null (total d'une barre empilée) : non modifiable */
+export function tagOpt(node, env, key) {
+  if (node && env && env.ui) {
+    node.setAttribute('data-text', `opt:${key}`);
+    node.style.cursor = 'text';
+  }
+  return node;
+}
 export function editVal(node, env, i, j) {
   if (node && env && env.ui && j != null) {
     node.setAttribute('data-text', `val:rows.${i}.v.${j}`);
@@ -914,35 +932,43 @@ export const refRoom = (text, capPx, W) => (text ? Math.ceil(Math.min(W * 0.3, m
 export const REF_DASH = '5 3';
 const refLook = { stroke: 'currentColor', 'stroke-width': SW * 2, 'stroke-dasharray': REF_DASH, class: 'viz-ref' };
 /** Repère horizontal (tirets, encre du document) de x1 à x2 ; le texte suit le bout de la ligne, centré sur elle */
-export function refH(svg, y, x1, x2, text, capPx, room) {
+export function refH(svg, y, x1, x2, text, capPx, room, env, key = 'refText') {
   svg.append(s('line', { x1, y1: y, x2, y2: y, ...refLook }));
   if (text && room > 8)
     svg.append(
-      s(
-        'text',
-        { x: x2 + 5, y: y + 0.33 * capPx, 'font-size': capPx, class: 'viz-ref-t' },
-        fitText(text, 400, SANS, capPx, room - 6, 0.7).text,
+      tagOpt(
+        s(
+          'text',
+          { x: x2 + 5, y: y + 0.33 * capPx, 'font-size': capPx, class: 'viz-ref-t' },
+          fitText(text, 400, SANS, capPx, room - 6, 0.7).text,
+        ),
+        env,
+        key,
       ),
     );
 }
 /** Repère vertical de y1 à y2 ; le texte est posé juste au-dessus de la ligne, centré (rabattu pour rester dans [0, W]) */
-export function refV(svg, x, y1, y2, text, capPx, W) {
+export function refV(svg, x, y1, y2, text, capPx, W, env, key = 'refText') {
   svg.append(s('line', { x1: x, y1, x2: x, y2, ...refLook }));
   if (!text) return;
   const f = fitText(text, 400, SANS, capPx, W * 0.5, 0.7),
     w = mw(f.text, 400, SANS, f.size),
     anchor = x + w / 2 > W ? 'end' : x - w / 2 < 0 ? 'start' : 'middle';
   svg.append(
-    s(
-      'text',
-      {
-        x: anchor === 'end' ? W : anchor === 'start' ? 0 : x,
-        y: Math.min(y1, y2) - 4,
-        'text-anchor': anchor,
-        'font-size': f.size,
-        class: 'viz-ref-t',
-      },
-      f.text,
+    tagOpt(
+      s(
+        'text',
+        {
+          x: anchor === 'end' ? W : anchor === 'start' ? 0 : x,
+          y: Math.min(y1, y2) - 4,
+          'text-anchor': anchor,
+          'font-size': f.size,
+          class: 'viz-ref-t',
+        },
+        f.text,
+      ),
+      env,
+      key,
     ),
   );
 }
