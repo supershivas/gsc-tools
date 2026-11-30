@@ -35,6 +35,7 @@ import {
   drawLabel,
   stripMk,
   inkOn,
+  calloutBlock,
 } from './util.js';
 import { styleOf, needsRich, styledLines, styledW, drawStyled, tagText } from './labelstyle.js';
 import { iconNode, iconImportPanel } from './picto.js';
@@ -230,6 +231,32 @@ export default {
       t: 'text',
       label: 'Unité après la valeur (%, M€…)',
     },
+    {
+      k: 'callout.on',
+      g: 'bracket',
+      when: (o) => o.style !== 'panels',
+      why: 'L’accolade n’existe pas dans la structure « En panneaux ».',
+      t: 'bool',
+      label: 'Afficher l’accolade « évolution »',
+    },
+    {
+      k: 'callout.value',
+      g: 'bracket',
+      when: (o) => o.style !== 'panels' && !!(o.callout && o.callout.on),
+      why: 'Activez l’accolade pour régler ce texte.',
+      t: 'text',
+      fmt: 'plain',
+      label: 'Valeur de l’accolade (ex. +64 %)',
+    },
+    {
+      k: 'callout.text',
+      g: 'bracket',
+      when: (o) => o.style !== 'panels' && !!(o.callout && o.callout.on),
+      why: 'Activez l’accolade pour régler ce texte.',
+      t: 'text',
+      fmt: 'basic',
+      label: 'Texte de l’accolade',
+    },
     { t: 'table', k: 'rows', series: 'series', maxSeries: 4, label: 'Données', icons: true, softBreak: true },
     {
       t: 'node',
@@ -299,8 +326,14 @@ export default {
       o.showValues && !o.valuesIn
         ? mw(fmt(1000, env.locale, o.decimals) + suffix, 700, '"Source Serif 4", serif', numPx) + VIZ.barGap * 2
         : 0;
+    /* accolade « évolution » à droite, de la 1re à la dernière ligne (comme les barres) : bande réservée de `calloutW` */
+    const co = o.callout && o.callout.on && rows.length > 1 ? o.callout : null,
+      coW = co ? VIZ.calloutW : 0,
+      xc = W - coW, // début de la zone de l'accolade
+      coTx = xc + VIZ.calloutGap * 1.5 + VIZ.leaderGap,
+      cb = co ? calloutBlock(co, T, W - coTx - 3) : null;
     const x0 = labW,
-      span = Math.max(30, W - labW - valW);
+      span = Math.max(30, W - labW - valW - coW);
     let max = 0;
     rows.forEach((r) => {
       max = Math.max(max, stacked ? total(r) : Math.max(0, ...series.map((_, j) => numVal(r, j))));
@@ -344,7 +377,8 @@ export default {
       rowY = [];
     slots.reduce((y, h, i) => ((rowY[i] = y), y + h + rGap), 0);
     const bodyH = slots.reduce((a, h) => a + h, 0) + gaps;
-    const H = bodyH + axH + legBlock;
+    const coOver = cb ? Math.max(0, cb.h - bodyH - axH) : 0, // texte de l'accolade plus haut que les barres : la place est réservée
+      H = bodyH + axH + coOver + legBlock;
     const root = s('svg', {
       width: W,
       height: H + refTop,
@@ -395,8 +429,11 @@ export default {
       if (fitsVal) svg.append(s('text', { ...NUMF, x: x0 + w - VIZ.iconGap, y: yy + bh / 2 + 0.33 * numPx, 'text-anchor': 'end' }, valTxt));
       return fitsVal;
     };
+    const rowEnd = []; // bord droit de chaque ligne (barres et valeurs écrites après) : départ du pointillé de l'accolade
+    const valRight = (x, txt) => x + VIZ.barGap * 1.5 + mw(txt, 700, '"Source Serif 4", serif', numPx);
     rows.forEach((r, i) => {
       const y = rowY[i] + (slots[i] - rh) / 2; // barres centrées sur la hauteur du libellé
+      rowEnd[i] = x0;
       if (r.icon && r.icon !== 'none') svg.append(iconNode(o, r.icon, 0, y + rh / 2 - 12, 24, 24, 'blue', env.rc.icons));
       if (!o.labelIn) {
         if (richOf(i)) svg.append(tagText(drawStyled(labLines[i], icW, y + rh / 2), env, `rows.${i}`));
@@ -485,12 +522,14 @@ export default {
               'stroke-linejoin': 'round',
             }),
           );
+          const vTxt = fmt(numVal(r, j), env.locale, o.decimals) + suffix;
           const ins = decor(
             yy,
             w,
             [j === 0 && o.labelIn ? stripMk(r.label) : '', legIn || (o.labelIn && !r.label) ? sr.name : ''].filter(Boolean).join(' · '),
-            o.showValues ? fmt(numVal(r, j), env.locale, o.decimals) + suffix : '',
+            o.showValues ? vTxt : '',
           );
+          rowEnd[i] = Math.max(rowEnd[i], o.showValues && !ins ? valRight(x0 + w, vTxt) : x0 + w);
           if (o.showValues && !ins)
             svg.append(
               s(
@@ -506,6 +545,7 @@ export default {
               ),
             );
         });
+      if (stacked) rowEnd[i] = o.showValues && !inside && !segVals ? valRight(end, fmt(total(r), env.locale, o.decimals) + suffix) : end;
       if (stacked && o.showValues && !inside && !segVals)
         svg.append(
           s(
@@ -521,6 +561,27 @@ export default {
           ),
         );
     });
+    if (co) {
+      const mid = (i) => rowY[i] + slots[i] / 2,
+        last = rows.length - 1,
+        bx = xc + VIZ.calloutGap * 1.5,
+        tick = bx - VIZ.calloutGap;
+      const lead = (i) =>
+        rowEnd[i] + VIZ.barGap < tick
+          ? s('line', { x1: rowEnd[i] + VIZ.barGap, y1: mid(i), x2: tick, y2: mid(i), 'stroke-dasharray': '1.5 2' })
+          : null;
+      svg.append(
+        s(
+          'g',
+          { fill: 'none', stroke: 'currentColor', 'stroke-width': SW },
+          lead(0),
+          lead(last),
+          s('path', { d: `M${tick},${mid(0)}H${bx}V${mid(last)}H${tick}` }),
+        ),
+      );
+      const top = Math.max(0, Math.min((mid(0) + mid(last)) / 2 - cb.h / 2, bodyH + axH + coOver - cb.h));
+      cb.draw(svg, coTx, top);
+    }
     if (LG) {
       if (LG.lines.length > 1)
         drawLegendWrap(svg, LG, H - LG.h); // noms trop longs pour une ligne : la légende passe à la ligne, au même corps

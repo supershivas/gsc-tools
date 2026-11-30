@@ -1,7 +1,7 @@
 /* Grille de pourcentage (« waffle chart ») : une grille de cases (10 × 10 par défaut), les premières sont remplies à hauteur de la valeur,
    en lisant ligne par ligne. Une catégorie = une couleur ; un repère (croix, point, coche) peut marquer les cases pleines. */
 import { VIZ } from '../tokens.js';
-import { s, SW, colorRef, layoutLegend, drawLegendWrap, typeIn } from './util.js';
+import { s, SW, colorRef, layoutLegend, drawLegendWrap, typeIn, fmt } from './util.js';
 import { ICONS, customChoices } from './icons.js';
 import { iconNode } from './picto.js';
 import { t } from '../i18n.js';
@@ -56,6 +56,32 @@ export default {
       t: 'select',
       label: 'Position de la légende',
       options: { bottom: 'En bas', top: 'En haut' },
+    },
+    {
+      k: 'showValues',
+      g: 'labels',
+      when: (o) => !!o.legend,
+      why: 'Activez « Afficher la légende » pour y écrire les valeurs.',
+      t: 'bool',
+      label: 'Valeurs dans la légende',
+    },
+    {
+      k: 'decimals',
+      g: 'labels',
+      when: (o) => !!o.legend && !!o.showValues,
+      why: 'Activez « Valeurs dans la légende » pour régler ce format.',
+      t: 'number',
+      label: 'Décimales des valeurs',
+      min: 0,
+      max: 4,
+    },
+    {
+      k: 'suffix',
+      g: 'labels',
+      when: (o) => !!o.legend && !!o.showValues,
+      why: 'Activez « Valeurs dans la légende » pour régler ce format.',
+      t: 'text',
+      label: 'Unité après la valeur (%, M€…)',
     },
   ],
   /* chaque catégorie a sa couleur et son repère (croix, point, coche ou une icône), choisis dans le tableau */
@@ -113,7 +139,10 @@ export default {
     const LG =
         o.legend && cats.length > 1
           ? layoutLegend(
-              cats.map((c) => ({ name: c.label, color: c.color })),
+              cats.map((c) => ({
+                name: o.showValues ? `${c.label} ${fmt(c.value, env.locale, o.decimals)}${o.suffix || ''}`.trim() : c.label,
+                color: c.color,
+              })),
               W,
               T,
             )

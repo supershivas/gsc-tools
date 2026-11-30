@@ -15,8 +15,7 @@ import {
   SANS,
   SERIF,
   round3,
-  textLines,
-  drawLines,
+  calloutBlock,
   drawLegend,
   layoutLegend,
   drawLegendWrap,
@@ -360,25 +359,10 @@ export default {
           s('path', { d: `M${bx - VIZ.calloutGap},${yLast}H${bx}V${yFirst}` }),
         ),
       );
-      const cPx = pxOf(T.callout.size),
-        midY = (yFirst + yLast) / 2,
+      const midY = (yFirst + yLast) / 2,
         tx = bx + VIZ.calloutGap + VIZ.leaderGap;
-      const tl = textLines('', co.text || '', capPx, VIZ.calloutW - (tx - xc) - 3);
-      const blockH = T.callout.lh + tl.length * T.caption.lh,
-        top = Math.max(0, midY - blockH / 2);
-      const cv = fitText(co.value || '', T.callout.weight, SANS, cPx, VIZ.calloutW - (tx - xc) - 3);
-      svg.append(
-        s('text', { x: tx, y: top + T.callout.lh / 2 + 0.33 * cv.size, 'font-size': cv.size, 'font-weight': T.callout.weight }, cv.text),
-      );
-      svg.append(
-        drawLines(
-          tl.map((l) => ({ ...l, runs: l.runs.map((r) => ({ ...r, b: false })) })),
-          tx,
-          top + T.callout.lh,
-          T.caption.lh,
-          capPx,
-        ),
-      );
+      const cb = calloutBlock(co, T, VIZ.calloutW - (tx - xc) - 3);
+      cb.draw(svg, tx, Math.max(0, midY - cb.h / 2));
     }
 
     const bar = (x, y, h, color, round, j, i) =>

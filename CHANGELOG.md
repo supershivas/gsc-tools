@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.148.0 — 2026-11-30
+- Barres horizontales : accolade « évolution » à droite (carte Accolade et liaison), comme pour les barres
+- Grille de pourcentage (waffle) : option « Valeurs dans la légende », avec décimales et unité
+
 ## 1.147.3 — 2026-11-27
 - Projets dataviz : les couleurs modifiées sont enregistrées tout de suite et survivent à un rechargement de la page
 

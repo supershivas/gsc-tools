@@ -236,6 +236,31 @@ export function textLines(title, text, size, maxW) {
   return out;
 }
 
+/** Texte d'une accolade « évolution » (barres, barres horizontales) : valeur en gros (`co.value`) puis texte (`co.text`) sur `maxW`.
+    Rend { h, draw(svg, x, top) } : la hauteur sert à réserver la place avant de dessiner. */
+export function calloutBlock(co, T, maxW) {
+  const capPx = pxOf(T.caption.size),
+    cPx = pxOf(T.callout.size);
+  const tl = textLines('', co.text || '', capPx, maxW),
+    h = T.callout.lh + tl.length * T.caption.lh;
+  const draw = (svg, x, top) => {
+    const cv = fitText(co.value || '', T.callout.weight, SANS, cPx, maxW);
+    svg.append(
+      s('text', { x, y: top + T.callout.lh / 2 + 0.33 * cv.size, 'font-size': cv.size, 'font-weight': T.callout.weight }, cv.text),
+    );
+    svg.append(
+      drawLines(
+        tl.map((l) => ({ ...l, runs: l.runs.map((r) => ({ ...r, b: false })) })),
+        x,
+        top + T.callout.lh,
+        T.caption.lh,
+        capPx,
+      ),
+    );
+  };
+  return { h, draw };
+}
+
 /** <g> de lignes : x, haut y0, interligne lh. align: start | middle | end */
 export function drawLines(lines, x, y0, lh, size, align = 'start') {
   const g = s('g', { 'font-size': size });

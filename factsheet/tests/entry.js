@@ -14,6 +14,7 @@ import * as tablePaste from '../src/table/paste.js';
 import * as tableTabular from '../src/table/tabular.js';
 import { removeColor, colorUses } from '../src/state.js';
 import * as clip from '../src/editor/clip.js';
+import { renderCtx } from '../src/renderctx.js';
 
 window.FSTEST = {
   defaultDoc,
@@ -44,4 +45,5 @@ window.FSTEST = {
   removeColor,
   colorUses,
   clip,
+  renderCtx,
 };
