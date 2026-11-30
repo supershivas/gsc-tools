@@ -1,5 +1,5 @@
 /* Treemap : rectangles proportionnels aux valeurs, groupés par niveau 1 (étiquette de groupe en tête). */
-import { layoutLegend, drawLegendWrap, typeIn } from './util.js';
+import { layoutLegend, drawLegendWrap, typeIn, radiusOf } from './util.js';
 import { treemap, treemapSquarify } from 'd3-hierarchy';
 import { VIZ } from '../tokens.js';
 import { s, SW, colorRef, pxOf, fmt, mw, SANS, drawLegend, fitText, heightOf, inkOn, round3 } from './util.js';
@@ -121,11 +121,11 @@ export default {
           y: n.y0,
           width: w,
           height: h,
-          rx: o.corners === 'square' ? 0 : Math.min(VIZ.barRadius, w / 2, h / 2),
+          rx: o.corners === 'square' ? 0 : Math.min(radiusOf(env), w / 2, h / 2),
           fill: colorRef(key),
           'fill-opacity': a,
           'data-color': env.ui ? topColorPath(o.rows, topOf(n).data.name) : null, // couleur du niveau 1, cliquable dans l'aperçu
-          ...lineAttrs(o),
+          ...lineAttrs(o, env),
         }),
       );
       const ink = inkOn(env, key, a);

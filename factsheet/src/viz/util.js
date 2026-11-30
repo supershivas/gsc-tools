@@ -965,7 +965,18 @@ export const gridLine = (o, x1, y1, x2, y2) =>
 /** Contour des formes pleines (bulles, treemap, sunburst, barres, anneau) : trait d'encre de 0,5 pt × cran ; sans clé, le trait d'avant (cran « thin ») */
 export const STROKE_K = { none: 0, thin: 1, medium: 2, thick: 3 };
 export const strokeAttrs = (k) => (k ? { stroke: 'currentColor', 'stroke-width': SW * k } : { stroke: 'none' });
-export const lineAttrs = (o) => strokeAttrs(STROKE_K[o.lineWidth] ?? 1);
+/** contour des formes : réglage de la dataviz, sinon celui du projet (`rc.look`), sinon fin ; couleur du projet si elle est choisie */
+export const lineAttrs = (o, env) => {
+  const L = (env && env.rc && env.rc.look) || {},
+    a = strokeAttrs(STROKE_K[o.lineWidth ?? (L.lineWidth || undefined)] ?? 1);
+  if (L.stroke && a.stroke !== 'none') a.stroke = colorRef(L.stroke);
+  return a;
+};
+/** arrondi des coins (barres, cases, nœuds) : celui du projet (`rc.look.radius`), sinon celui du gabarit */
+export const radiusOf = (env) => {
+  const r = env && env.rc && env.rc.look ? env.rc.look.radius : null;
+  return r == null ? VIZ.barRadius : r;
+};
 export const LINE_FIELD = {
   k: 'lineWidth',
   g: 'dims',

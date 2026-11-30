@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.156.0 — 2026-11-30
+- Accueil d'un projet dataviz : couleur des textes pour tous les styles ou style par style (titres, texte, légendes et axes, valeurs, source, chiffre clé), couleur et épaisseur des contours par défaut, arrondi des coins ; appliqués à l'aperçu et aux exports
+
 ## 1.155.0 — 2026-11-30
 - Dataviz : les libellés se mettent en forme dans le tableau de données (gras, italique, souligné, couleur) pour les barres, barres horizontales, courbes, pictogrammes, nuage de points, gaufre et frise ; la mise en forme s'affiche aussi dans les légendes
 - Courbes : Maj + Entrée dans un libellé le fait passer à la ligne

@@ -40,6 +40,7 @@ import {
   calloutFields,
   calloutValue,
   seriesLegend,
+  radiusOf,
 } from './util.js';
 import { styleOf, needsRich, styledLines, styledW, drawStyled, tagText } from './labelstyle.js';
 import { iconNode, iconImportPanel } from './picto.js';
@@ -445,9 +446,9 @@ export default {
             s('path', {
               'data-color': env.ui ? `rows.${i}.colors.${j}` : null,
               'data-color-base': env.ui ? `series.${j}.color` : null,
-              d: acc >= total(r) && !square ? hPath(xa, y, w, bh, VIZ.barRadius) : `M${xa},${y}h${w}v${bh}h${-w}Z`,
+              d: acc >= total(r) && !square ? hPath(xa, y, w, bh, radiusOf(env)) : `M${xa},${y}h${w}v${bh}h${-w}Z`,
               fill: colorRef(elColor(r, j, sr)),
-              ...lineAttrs(o),
+              ...lineAttrs(o, env),
               'stroke-linejoin': 'round',
             }),
           );
@@ -503,9 +504,9 @@ export default {
               'data-color-base': env.ui ? `series.${j}.color` : null,
               d: square
                 ? `M${x0},${yy}h${Math.max(w, 0.0001)}v${bh}h${-Math.max(w, 0.0001)}Z`
-                : hPath(x0, yy, Math.max(w, 0.0001), bh, VIZ.barRadius),
+                : hPath(x0, yy, Math.max(w, 0.0001), bh, radiusOf(env)),
               fill: colorRef(elColor(r, j, sr)),
-              ...lineAttrs(o),
+              ...lineAttrs(o, env),
               'stroke-linejoin': 'round',
             }),
           );
@@ -699,9 +700,9 @@ function renderPanels(o, W, env) {
         s('path', {
           'data-color': env.ui ? `rows.${i}.colors.${j}` : null,
           'data-color-base': env.ui ? `series.${j}.color` : null,
-          d: square || w < 1 ? `M${x},${y}h${Math.max(w, 0.0001)}v${bh}h${-Math.max(w, 0.0001)}Z` : hPath(x, y, w, bh, VIZ.barRadius),
+          d: square || w < 1 ? `M${x},${y}h${Math.max(w, 0.0001)}v${bh}h${-Math.max(w, 0.0001)}Z` : hPath(x, y, w, bh, radiusOf(env)),
           fill: colorRef(key),
-          ...lineAttrs(o),
+          ...lineAttrs(o, env),
           'stroke-linejoin': 'round',
         }),
       );

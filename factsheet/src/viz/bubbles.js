@@ -111,7 +111,7 @@ export default {
           fill: colorRef(key),
           'fill-opacity': a,
           'data-color': env.ui ? topColorPath(o.rows, topOf(n).data.name) : null, // couleur du niveau 1, cliquable dans l'aperçu
-          ...lineAttrs(o),
+          ...lineAttrs(o, env),
         }),
       );
       if (leaf && o.showLabels && n.r > 12) {

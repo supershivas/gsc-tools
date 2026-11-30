@@ -322,3 +322,39 @@ test('accueil du projet : dataviz en vignettes, couleurs, styles de texte et fon
   await expect(page.locator('.ve-side .vp-cur input')).toHaveValue('Dataviz 1');
   expect(errors).toEqual([]);
 });
+
+test('accueil du projet : couleur des textes par style, contours et arrondis par défaut', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openApp(page, 'default');
+  await menu(page, 'New dataviz project…');
+  await page.locator('.vtp-opt[data-kind="hbars"]').click();
+  await page.locator('.ve-side').getByRole('button', { name: 'Project home' }).click();
+  const home = page.locator('.vp-home');
+  const pickColor = async (sel, n) => {
+    await home.locator(`${sel} .cs`).click();
+    await page.locator('.cs-pop .cs-opt').nth(n).click();
+  };
+  await pickColor('[data-style="all"]', 2); // tous les textes
+  await pickColor('[data-style="captionNum"]', 3); // valeurs
+  await pickColor('[data-look="stroke"]', 2); // contours
+  await home.locator('[data-look="width"] .cs').click();
+  await page.locator('.cs-pop .cs-opt', { hasText: 'Thick' }).click();
+  await home.locator('[data-look="radius"] input').fill('0');
+  await home.locator('[data-look="radius"] input').press('Tab');
+  await expect.poll(async () => ((await projects(page))[0] || {}).look || {}).toMatchObject({ lineWidth: 'thick', radius: 0 });
+  const [p] = await projects(page);
+  expect(p.look.text.all).toBeTruthy();
+  expect(p.look.text.captionNum).toBeTruthy();
+  expect(p.look.stroke).toBeTruthy();
+  await home.getByRole('button', { name: 'Back to the dataviz' }).click();
+  await page.locator('.ve-tab[data-tab=viz]').click();
+  const svg = page.locator('.ve-stage svg').first();
+  // libellés à la couleur de tous les textes, valeurs à la leur, contours à la couleur et à l'épaisseur du projet, coins droits
+  await expect(svg.locator(`text[fill="var(--c-${p.look.text.all})"]`).first()).toBeVisible();
+  await expect(svg.locator(`text[fill="var(--c-${p.look.text.captionNum})"]`).first()).toBeVisible();
+  const bar = svg.locator('path[data-color]').first();
+  await expect(bar).toHaveAttribute('stroke', `var(--c-${p.look.stroke})`);
+  expect(+(await bar.getAttribute('stroke-width'))).toBeGreaterThan(1);
+  expect(await bar.getAttribute('d')).not.toMatch(/A[1-9.]/); // arcs de rayon nul : coins droits
+  expect(errors).toEqual([]);
+});

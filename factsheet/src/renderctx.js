@@ -3,6 +3,7 @@
    identifiants des clipPath, styles de texte à l'échelle du document). Construit par renderDocument (ou par qui rend une partie du document : éditeur de dataviz, Labo),
    il descend par `env.rc` jusqu'aux dataviz, chiffres clés, cartes, richText et inlineMk. Deux rendus ne partagent rien. */
 import { densityGaps, typeOf, textSetOf } from './tokens.js';
+import { lookOf } from './look.js';
 
 /** doc : le document (ou {} pour les réglages par défaut : densité normale, pas de typographie automatique, aucune icône importée) */
 export function renderCtx(doc) {
@@ -16,6 +17,7 @@ export function renderCtx(doc) {
     typo: Object.freeze({ fr: !!d.frTypo, ord: !!d.ordinals }), // typographie automatique (inlineMk)
     icons: Array.isArray(d.customIcons) ? d.customIcons : [], // icônes importées du document (customList, iconNode)
     uid: (prefix) => `${prefix}${tag}-${++n}`, // identifiant d'élément SVG (clipPath…)
+    look: Object.freeze(lookOf(d.look)), // apparence d'un projet dataviz (couleurs de texte, contours, arrondis) ; vide pour une factsheet
   };
   const ts = Object.freeze(textSetOf(d.textSet));
   /* même contexte aux styles du gabarit : colonnes d'un type exclu des réglages du texte (« Appliquer aux », `textSet.skip`) */

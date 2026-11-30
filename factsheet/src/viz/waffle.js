@@ -1,7 +1,7 @@
 /* Grille de pourcentage (« waffle chart ») : une grille de cases (10 × 10 par défaut), les premières sont remplies à hauteur de la valeur,
    en lisant ligne par ligne. Une catégorie = une couleur ; un repère (croix, point, coche) peut marquer les cases pleines. */
 import { VIZ } from '../tokens.js';
-import { s, SW, colorRef, layoutLegend, drawLegendWrap, typeIn, fmt } from './util.js';
+import { s, SW, colorRef, layoutLegend, drawLegendWrap, typeIn, fmt, radiusOf } from './util.js';
 import { ICONS, customChoices } from './icons.js';
 import { iconNode } from './picto.js';
 import { t } from '../i18n.js';
@@ -161,7 +161,7 @@ export default {
     });
     const grey = o.emptyStyle === 'grey'; // cases hors des valeurs : gris clair (def : contour seul, comme avant)
     const sw = SW * 1.5,
-      rx = { square: 0.5, rounded: Math.min(VIZ.barRadius, size / 3), circle: size / 2 }[o.shape] ?? VIZ.barRadius,
+      rx = { square: 0.5, rounded: Math.min(radiusOf(env), size / 3), circle: size / 2 }[o.shape] ?? radiusOf(env),
       inset = size * 0.28;
     /* repère d'une catégorie : croix, point, coche ou une icône de la bibliothèque (tracé fin, dans un carré de 24) */
     const mark = (m, x, y, mc) => {
@@ -211,7 +211,12 @@ export default {
           height: size - sw,
           rx,
           fill: on ? colorRef(c.color) : grey ? colorRef('grey') : 'none',
-          stroke: on || grey ? 'currentColor' : colorRef(cats[0] ? cats[0].color : 'blue'),
+          stroke:
+            on || grey
+              ? env.rc && env.rc.look && env.rc.look.stroke
+                ? colorRef(env.rc.look.stroke)
+                : 'currentColor'
+              : colorRef(cats[0] ? cats[0].color : 'blue'), // contour : couleur du projet si choisie
           'stroke-width': sw,
         }),
       );

@@ -16,6 +16,8 @@ import { colWidth, densityGaps, textSetOf, TYPE, baseType, cssVars, applyVars, p
 import { renderVizFull } from './viz/index.js';
 import { renderCtx } from './renderctx.js';
 import { buildPalette } from './palette.js';
+import { lookOf } from './look.js';
+import { VIZ } from './tokens.js';
 import { paletteOptions } from './editor.js';
 import { richSelect } from './colorselect.js';
 import { stripMk } from './viz/util.js';
@@ -55,6 +57,7 @@ export function migrateProject(p) {
     /* réglages du texte du projet (même format que `doc.textSet`) ; absent = ceux du document actif (projet d'avant l'accueil) */
     ...(p.textSet && typeof p.textSet === 'object' ? { textSet: textSetOf(p.textSet) } : {}),
     bg: typeof p.bg === 'string' && /^[a-z][\w-]*$/.test(p.bg) ? p.bg : 'none', // fond des dataviz du projet (clé de couleur, `none` = blanc)
+    look: lookOf(p.look), // couleurs de texte, contours et arrondis du projet (look.js)
     items,
   };
 }
@@ -167,6 +170,7 @@ const projectDoc = (real, p) => ({
   colors: {},
   ...palOf(p.palette),
   textSet: p.textSet !== undefined ? p.textSet : real.textSet, // styles de texte du projet (accueil du projet)
+  look: p.look || null, // apparence du projet (rc.look)
 });
 
 /* ---------- Création ---------- */
@@ -184,6 +188,7 @@ function makeProject(items, palette = null, textSet = null) {
     palette,
     textSet: textSetOf(textSet), // copiés du document actif à la création, puis propres au projet
     bg: 'none',
+    look: lookOf(null),
     items,
   };
 }
@@ -541,6 +546,43 @@ function openHome(cur) {
     h('span', { textContent: t('Taille de tous les textes (%)') }),
     numIn(Math.round((ts().scale || 1) * 100), 100, (v) => setTs((d) => (d.scale = v ? v / 100 : 1)), { min: 50, max: 150, step: 5 }),
   );
+  /* apparence (look.js) : couleur des textes par style ou pour tous, contours, arrondis */
+  const look = () => lookOf(pdoc.look);
+  const setLook = (fn) => {
+    const d = JSON.parse(JSON.stringify(look()));
+    fn(d);
+    pdoc.look = p.look = lookOf(d);
+    changed();
+  };
+  const colorPick = (cur, onPick, autoLabel, aria) =>
+    richSelect({
+      value: cur || '',
+      options: { '': autoLabel, ...paletteOptions(pdoc) },
+      lead: (k) => h('i', { class: 'cs-dot' + (k ? '' : ' auto'), style: k ? { background: `var(--c-${k})` } : {} }),
+      onChange: onPick,
+    });
+  const textColor = (k, label) =>
+    h(
+      'span',
+      { class: 'vp-col', title: `${t(label)} · ${t('Couleur')}` },
+      colorPick(
+        look().text[k],
+        (v) =>
+          setLook((d) => {
+            if (v) d.text[k] = v;
+            else delete d.text[k];
+          }),
+        t(k === 'all' ? 'Couleur du texte' : 'Comme tous les textes'),
+      ),
+    );
+  const LOOK_OF_STYLE = {
+    section: 'section',
+    subsection: 'subsection',
+    body: 'body',
+    caption: 'caption',
+    source: 'source',
+    figure: 'figure',
+  };
   const styleRows = HOME_STYLES.map(([k, label]) => {
     const st = ts().styles[k] || {},
       base = baseType(k, null);
@@ -570,7 +612,40 @@ function openHome(cur) {
           }),
         { 'aria-label': `${t(label)} · ${t('Interlignage (px)')}`, step: 1.5 },
       ),
+      LOOK_OF_STYLE[k] ? textColor(LOOK_OF_STYLE[k], label) : h('span'),
     );
+  });
+  const allRow = h(
+    'div',
+    { class: 'vp-strow', 'data-style': 'all' },
+    h('span', { textContent: t('Tous les textes') }),
+    h('span'),
+    h('span'),
+    textColor('all', 'Tous les textes'),
+  );
+  const numRow = h(
+    'div',
+    { class: 'vp-strow', 'data-style': 'captionNum' },
+    h('span', { textContent: t('Valeurs (chiffres des graphiques)') }),
+    h('span'),
+    h('span'),
+    textColor('captionNum', 'Valeurs (chiffres des graphiques)'),
+  );
+  /* contours des formes (barres, segments, cases, nœuds) et arrondis des coins */
+  const L0 = look();
+  const strokeColor = colorPick(L0.stroke, (v) => setLook((d) => (d.stroke = v)), t('Couleur du texte'));
+  const strokeW = richSelect({
+    value: L0.lineWidth || '',
+    options: { '': t('Selon la dataviz (fin)'), none: t('Aucun'), thin: t('Fin'), medium: t('Moyen'), thick: t('Épais') },
+    text: true,
+    lead: () => ico('line'),
+    onChange: (v) => setLook((d) => (d.lineWidth = v)),
+  });
+  const radiusIn = numIn(L0.radius, VIZ.barRadius, (v) => setLook((d) => (d.radius = v)), {
+    min: 0,
+    max: 24,
+    step: 1,
+    'aria-label': t('Arrondi des coins (px)'),
   });
   /* fond des dataviz du projet (aperçu et export) */
   const bgSel = richSelect({
@@ -615,8 +690,19 @@ function openHome(cur) {
           h('span'),
           h('span', { textContent: t('Corps (pt)') }),
           h('span', { textContent: t('Interlignage (px)') }),
+          h('span', { textContent: t('Couleur') }),
         ),
+        allRow,
         ...styleRows,
+        numRow,
+        h('h3', { textContent: t('Contours et arrondis') }),
+        h('p', {
+          class: 'hint',
+          textContent: t('Par défaut pour toutes les dataviz du projet ; un contour choisi dans une dataviz garde la priorité.'),
+        }),
+        h('div', { class: 'vp-strow vp-row2', 'data-look': 'stroke' }, h('span', { textContent: t('Couleur des contours') }), strokeColor),
+        h('div', { class: 'vp-strow vp-row2', 'data-look': 'width' }, h('span', { textContent: t('Épaisseur des contours') }), strokeW),
+        h('label', { class: 'vp-strow vp-row2', 'data-look': 'radius' }, h('span', { textContent: t('Arrondi des coins (px)') }), radiusIn),
         h('h3', { textContent: t('Fond') }),
         h('div', { class: 'vp-bg' }, bgSel),
       ),

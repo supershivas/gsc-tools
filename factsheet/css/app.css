@@ -889,7 +889,9 @@ dialog.modal.vtp[open]{display:flex;flex-direction:column}
 .vp-thumb-view{height:130px;overflow:hidden;border-radius:var(--radius-sm);border:1px solid var(--ui-line);pointer-events:none}
 .vp-thumb-sheet{transform-origin:0 0;padding:12px;box-shadow:none}
 .vp-pal{background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:var(--radius-md);padding:12px}
-.vp-strow{display:grid;grid-template-columns:minmax(0,1fr) 90px 110px;align-items:center;gap:8px;min-height:36px;font-size:var(--fs-sm)}
+.vp-strow{display:grid;grid-template-columns:minmax(0,1fr) 80px 100px 60px;align-items:center;gap:8px;min-height:36px;font-size:var(--fs-sm)}
+.vp-strow.vp-row2{grid-template-columns:minmax(0,1fr) 220px}
+.vp-col{display:flex;justify-content:center}
 label.vp-strow{grid-template-columns:minmax(0,1fr) 90px}
 .vp-sthead{min-height:0;font-size:var(--fs-xs);color:var(--ui-mute)}
 .vp-num{width:100%}

@@ -23,6 +23,7 @@ import {
   drawLegend,
   classBarHeight,
   typeIn,
+  radiusOf,
 } from './util.js';
 
 const NEUTRAL = 'grey'; // couleur neutre de la palette : cases de référence et écart nul
@@ -614,7 +615,7 @@ export default {
     const capPx = pxOf(T.caption.size),
       numBase = pxOf(T.captionNum.size),
       gap = Math.max(0, +(o.gap ?? LOOK.gap) || 0),
-      radius = (o.corners || LOOK.corners) === 'square' ? 0 : VIZ.barRadius,
+      radius = (o.corners || LOOK.corners) === 'square' ? 0 : radiusOf(env),
       lw = SW * (LINE_K[o.cellLine] ?? 0),
       dec = o.decimals ?? 1,
       suffix = o.suffix || '',

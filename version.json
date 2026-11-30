@@ -1,8 +1,7 @@
 {
-  "version": "1.155.0",
+  "version": "1.156.0",
   "date": "2026-11-30",
   "changes": [
-    "Dataviz : libellés mis en forme dans le tableau de données (gras, italique, souligné, couleur) pour les barres, courbes, pictogrammes, nuage de points, gaufre et frise",
-    "Courbes : retour à la ligne dans les libellés ; gaufre, pictogrammes et anneau gardent les données quand on change de type"
+    "Accueil d'un projet dataviz : couleur des textes (pour tous les styles ou style par style), couleur et épaisseur des contours par défaut, arrondi des coins"
   ]
 }

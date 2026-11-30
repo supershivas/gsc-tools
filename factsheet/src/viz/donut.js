@@ -19,6 +19,7 @@ import {
   typeIn,
   inkOn,
   stripMk,
+  radiusOf,
 } from './util.js';
 import { t } from '../i18n.js';
 import { itemTexts, styleOf, wrapStyled } from './labelstyle.js';
@@ -239,7 +240,7 @@ function renderCompare(o, W, env) {
           y: y + (lh0 - sw) / 2 + SW / 2,
           width: sw - SW,
           height: sw - SW,
-          rx: VIZ.barRadius,
+          rx: radiusOf(env),
           fill: colorRef(it.g.color),
           stroke: 'currentColor',
           'stroke-width': SW,
@@ -893,7 +894,7 @@ const DONUT = {
           'data-color': ui ? `segments.${idxOf(p.g)}.color` : null,
           d: sector(cx, cy, p),
           fill: colorRef(p.g.color),
-          ...lineAttrs(o),
+          ...lineAttrs(o, env),
           'stroke-linejoin': 'round',
           'data-hit': ui ? `ring:${idxOf(p.g)}` : null,
           style: ui ? { cursor: 'grab' } : null,
@@ -1060,7 +1061,7 @@ const DONUT = {
             y: y + ((lines.length ? lines[0].lh : LH) - sw) / 2 + SW / 2,
             width: sw - SW,
             height: sw - SW,
-            rx: VIZ.barRadius,
+            rx: radiusOf(env),
             fill: colorRef(p.g.color),
             stroke: 'currentColor',
             'stroke-width': SW,

@@ -41,6 +41,7 @@ import {
   labelLh,
   drawLabel,
   seriesLegend,
+  radiusOf,
 } from './util.js';
 import { styleOf, needsRich, styledLines, drawStyled, tagText } from './labelstyle.js';
 import { axesFields, axisTitleFields, refFields } from './axes.js';
@@ -357,9 +358,9 @@ export default {
       s('path', {
         'data-color': env.ui ? `rows.${i}.colors.${j}` : null,
         'data-color-base': env.ui ? `series.${j}.color` : null,
-        d: round && !square ? barPath(x, y, bw, Math.max(h, 0.0001), VIZ.barRadius) : `M${x},${y}h${bw}v${h}h${-bw}Z`,
+        d: round && !square ? barPath(x, y, bw, Math.max(h, 0.0001), radiusOf(env)) : `M${x},${y}h${bw}v${h}h${-bw}Z`,
         fill: colorRef(color),
-        ...lineAttrs(o),
+        ...lineAttrs(o, env),
         'stroke-linejoin': 'round',
       });
     rows.forEach((r, i) => {

@@ -1,7 +1,23 @@
 /* Diagramme de Sankey : flux source → cible (d3-sankey). Les colonnes se déduisent des liens ; les flux circulaires ne sont pas pris en charge. */
 import { sankey, sankeyJustify, sankeyLeft, sankeyRight, sankeyCenter } from 'd3-sankey';
 import { VIZ } from '../tokens.js';
-import { s, SW, STROKE_K, strokeAttrs, colorRef, pxOf, fmt, mw, SANS, fitText, heightOf, autoColor, inkOn, typeIn } from './util.js';
+import {
+  s,
+  SW,
+  STROKE_K,
+  strokeAttrs,
+  colorRef,
+  pxOf,
+  fmt,
+  mw,
+  SANS,
+  fitText,
+  heightOf,
+  autoColor,
+  inkOn,
+  typeIn,
+  radiusOf,
+} from './util.js';
 import { t } from '../i18n.js';
 import { nodeLabel } from './labelstyle.js';
 
@@ -191,7 +207,7 @@ export default {
           y: n.y0,
           width: n.x1 - n.x0,
           height: h,
-          rx: Math.min(VIZ.barRadius, (n.x1 - n.x0) / 2),
+          rx: Math.min(radiusOf(env), (n.x1 - n.x0) / 2),
           fill: colorRef(color.get(n.name)),
           ...strokeAttrs(STROKE_K[o.nodeLine] ?? 1),
         }),
