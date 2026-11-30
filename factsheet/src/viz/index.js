@@ -20,7 +20,7 @@ import { pictoTypes } from './picto.js';
 import { el, s, heightOf, fmt, inlineMk } from './util.js';
 import { renderFigure } from '../figure.js';
 import { axesOrigin } from './axes.js';
-import { applyLookText } from '../look.js';
+import { applyLookText, applyValStyle } from '../look.js';
 
 export const VIZ_TYPES = {
   donut,
@@ -316,17 +316,20 @@ export function renderViz(viz, width, env) {
     const o = viz.opts || t.defaults(),
       e = env || {};
     return applyLookText(
-      withHead(
-        viz,
-        composed(viz, width, e, (w) => {
-          const r = t.render(o, w, e);
-          r.node = legendTop(r.node, o);
-          return { ...r, node: boxed(t, o, w, e, r.node) };
-        }).node,
-        e,
+      applyValStyle(
+        withHead(
+          viz,
+          composed(viz, width, e, (w) => {
+            const r = t.render(o, w, e);
+            r.node = legendTop(r.node, o);
+            return { ...r, node: boxed(t, o, w, e, r.node) };
+          }).node,
+          e,
+        ),
+        o,
       ),
       e.rc && e.rc.look,
-    ); // couleurs de texte d'un projet dataviz (look.js)
+    ); // style des valeurs, puis couleurs de texte d'un projet dataviz (look.js)
   } catch (e) {
     console.error('dataviz', viz.kind, e);
     return null;
@@ -347,7 +350,7 @@ export function renderVizFull(viz, width, env) {
       });
     return {
       ...r,
-      node: applyLookText(withHead(viz, r.node, e), e.rc && e.rc.look),
+      node: applyLookText(applyValStyle(withHead(viz, r.node, e), o), e.rc && e.rc.look),
       wrapped: !!(viz.head && (viz.head.title || viz.head.source)),
     };
   } catch (e) {

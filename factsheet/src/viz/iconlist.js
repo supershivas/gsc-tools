@@ -66,24 +66,6 @@ export default {
     { k: 'iconStroke', g: 'dims', t: 'select', label: 'Trait des icônes', options: STROKE_OPTIONS, def: 'thin' },
     { k: 'scale', g: 'dims', t: 'select', label: 'Taille des icônes et du texte', options: { 1: 'Normal', 1.5: 'Grand', 2: 'Très grand' } },
     {
-      k: 'items',
-      t: 'list',
-      label: 'Éléments',
-      min: 1,
-      max: 8,
-      item: () => ({ icon: 'check', text: t('Nouvel élément') }),
-      fields: [
-        {
-          k: 'icon',
-          t: 'select',
-          icons: true,
-          label: 'Icône',
-          options: (root, icons) => ({ ...ICON_OPTIONS, ...customChoices(root, icons) }),
-        },
-        { k: 'text', t: 'text', rich: true, label: 'Texte' },
-      ],
-    },
-    {
       t: 'node',
       g: 'data',
       build: (root, ctx) => {
@@ -94,6 +76,17 @@ export default {
       },
     },
   ],
+  /** Éléments de la liste dans la grille de données (comme les autres types) : icône, texte mis en forme, couleur de l'icône (vide = celle du texte) */
+  data: {
+    k: 'items',
+    min: 1,
+    cols: [
+      { k: 'icon', label: 'Icône', t: 'text', icons: true, options: (root, icons) => ({ ...ICON_OPTIONS, ...customChoices(root, icons) }) },
+      { k: 'text', label: 'Texte', t: 'text', rich: 'chart' },
+      { k: 'color', label: 'Couleur de l’icône', t: 'color', auto: true, def: '' },
+    ],
+    item: () => ({ icon: 'check', text: t('Nouvel élément'), color: '' }),
+  },
   render(o, W, env) {
     const T = typeIn(env); // styles du document (menu Texte)
     const sc = +o.scale || 1,
@@ -122,10 +115,17 @@ export default {
       const ic = ICONS[it.icon] || ICONS.check;
       const svg = s(
         'svg',
-        { width: C, height: C, viewBox: `0 0 ${C} ${C}`, class: 'vi-ic' },
+        {
+          width: C,
+          height: C,
+          viewBox: `0 0 ${C} ${C}`,
+          class: 'vi-ic',
+          style: it.color ? { color: colorRef(it.color) } : null, // couleur de l'icône et de son cercle (vide = couleur du texte)
+          'data-color': env && env.ui ? `items.${idx}.color` : null, // choisie au clic dans l'aperçu
+        },
         ring ? s('circle', { cx: C / 2, cy: C / 2, r: C / 2 - cw / 2, fill: 'none', stroke: 'currentColor', 'stroke-width': cw }) : null,
         isCustom
-          ? iconNode(o, it.icon, (C - G) / 2, (C - G) / 2, G, G, 'text', env.rc.icons)
+          ? iconNode(o, it.icon, (C - G) / 2, (C - G) / 2, G, G, it.color || 'text', env.rc.icons)
           : s('path', {
               d: ic.d,
               fill: 'none',

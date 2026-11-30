@@ -1,7 +1,8 @@
 {
-  "version": "1.159.0",
+  "version": "1.160.0",
   "date": "2026-11-30",
   "changes": [
-    "Dataviz : titres d'axes, textes des repères, accolade, texte du centre de l'anneau, titres des camemberts comparés et chiffre à côté se réécrivent aussi au clic dans la visualisation"
+    "Liste d'icônes : ses éléments se saisissent dans le tableau de données, avec une couleur par icône, aussi choisie au clic dans l'aperçu",
+    "Dataviz : un clic sur une valeur chiffrée règle aussi le style de toutes les valeurs (gras, italique, souligné, taille, couleur)"
   ]
 }

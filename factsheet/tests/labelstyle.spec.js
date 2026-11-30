@@ -136,7 +136,8 @@ test('chaque type : libellé et couleur réglables depuis l’aperçu', async ({
     }
     let path = null,
       before;
-    if (kind !== 'icons') {
+    {
+      // toutes les formes colorées, liste d'icônes comprise
       const sw = page.locator('.ve-stage [data-color]').filter({ visible: true }).first();
       await expect(sw, kind).toHaveCount(1);
       /* un point à l'intérieur de la forme (le centre du cadre d'un arc de soleil tombe hors de l'arc) */
@@ -337,5 +338,46 @@ test('lot 6 : titre d’axe et texte du centre de l’anneau réécrits au clic'
     });
     expect(v[key]).toBe(txt);
   }
+  expect(errors).toEqual([]);
+});
+
+test('valeurs chiffrées : style de toutes les valeurs réglé au clic sur une valeur', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openApp(page, 'default');
+  await page.evaluate((key) => {
+    const doc = JSON.parse(localStorage.getItem(key));
+    const col = doc.sections.flatMap((s) => s.subs.flatMap((b) => b.cols)).find((c) => c.viz);
+    col.viz = { kind: 'hbars', opts: null, head: { title: '', source: '' }, side: { pos: 'none' } };
+    localStorage.setItem(key, JSON.stringify(doc));
+  }, DOC_KEY);
+  await page.reload();
+  await page.waitForSelector('#stage .page');
+  await page
+    .locator('#tree .col-row', { hasText: /Dataviz/ })
+    .first()
+    .click();
+  const open = page.locator('#props button.primary').first();
+  if (!(await open.count())) await page.locator('#props .pp-chev').first().click();
+  await open.click();
+  await page.locator('.ve-tab[data-tab=viz]').click();
+  await page.waitForTimeout(400);
+  const vals = page.locator('.ve-stage [data-text^="val:"]');
+  const size0 = +(await vals.first().getAttribute('font-size'));
+  await vals.first().click({ force: true });
+  await expect(page.locator('.vt-bar .vt-scope', { hasText: 'All values' })).toHaveCount(1);
+  await expect(page.locator('.vt-edit .vt-in')).toHaveCount(1); // le nombre reste modifiable
+  await page.locator('.vt-bar button[aria-label="Italic"]').click();
+  await page.locator('.vt-bar button[aria-label="Increase size"]').click();
+  const n = await vals.count();
+  await expect(page.locator('.ve-stage [data-text^="val:"][font-style="italic"]')).toHaveCount(n);
+  expect(+(await vals.nth(1).getAttribute('font-size'))).toBeGreaterThan(size0);
+  await page.keyboard.press('Escape');
+  await page.locator('.ve-bar button.primary').click();
+  const st = await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('factsheet-creator-v1'));
+    return d.sections.flatMap((s) => s.subs.flatMap((b) => b.cols)).find((c) => c.viz).viz.opts.namesOf;
+  });
+  expect(st.val.italic).toBe(true);
+  expect(st.val.size).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });

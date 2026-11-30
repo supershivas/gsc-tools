@@ -20,6 +20,22 @@ export function lookOf(l) {
   };
 }
 const ref = (k) => `var(--c-${k})`;
+/** Style de toutes les valeurs chiffrées d'une dataviz (`opts.namesOf.val` : { size pt, bold, italic, underline, color }, réglé
+    au clic sur une valeur dans l'aperçu, vizeditor.js) : écrit sur les textes en police des chiffres (`--t-captionNum-family`).
+    Passe avant `applyLookText` : une couleur posée ici l'emporte sur celle du projet. */
+export function applyValStyle(node, o) {
+  const st = ((o && o.namesOf) || {}).val;
+  if (!node || !st || !Object.keys(st).length) return node;
+  node.querySelectorAll('svg text').forEach((n) => {
+    if (!/captionNum/.test(n.getAttribute('style') || '')) return;
+    if (+st.size > 0) n.setAttribute('font-size', Math.round(((+st.size * 4) / 3) * 100) / 100); // pt → px
+    if (st.bold === true || st.bold === false) n.setAttribute('font-weight', st.bold ? 700 : 400);
+    if (st.italic) n.setAttribute('font-style', 'italic');
+    if (st.underline) n.setAttribute('text-decoration', 'underline');
+    if (st.color) n.setAttribute('fill', ref(st.color));
+  });
+  return node;
+}
 /** Couleurs de texte du projet écrites sur le rendu d'une dataviz (attributs réels : lus par l'export PDF, PNG et SVG).
     Un texte qui a déjà sa couleur (style posé dans l'aperçu, encre sur une barre foncée) la garde. */
 export function applyLookText(node, look) {

@@ -25,7 +25,7 @@ const GAPS = {
   sunburst: [],
   bubbles: [],
   treemap: [],
-  icons: ['grid', 'color'],
+  icons: [],
 };
 
 test('contrat des dataviz : grille, libellés et couleurs dans l’aperçu, pas de style dans Textes', async ({ page }) => {
@@ -257,4 +257,31 @@ test('lot 6 : titres d’axes, repère, accolade, centre et titres de l’anneau
   expect(r.donut).toContain('opt:totalTpl');
   expect(r.cmp).toEqual(expect.arrayContaining(['opt:cmpTitle1', 'opt:cmpTitle2']));
   expect(r.plain).toBe(0); // hors éditeur : aucun repère
+});
+
+test('liste d’icônes : éléments dans la grille (icône, texte, couleur), couleur de l’icône dessinée', async ({ page }) => {
+  await page.goto('/factsheet/tests/blank.html');
+  await page.addScriptTag({ url: '/factsheet/tests/entry.bundle.js' });
+  const r = await page.evaluate(() => {
+    const { VIZ_TYPES, renderCtx, defaultDoc, recordsAdapter } = window.FSTEST;
+    const ty = VIZ_TYPES.icons,
+      o = ty.defaults();
+    o.items[1].color = 'yellow';
+    const ad = recordsAdapter(ty.data, o, { blue: 'Blue', yellow: 'Yellow' }, []);
+    const node = ty.render(o, 300, { locale: 'en-GB', rc: renderCtx(defaultDoc()).forType('viz'), ui: { sel: -1 } }).node;
+    return {
+      cols: ad.cols.map((c) => [c.isIcon, !!c.rich, c.isColor]),
+      color: node.querySelectorAll('svg.vi-ic')[1].style.color,
+      paths: [...node.querySelectorAll('[data-color]')].map((n) => n.getAttribute('data-color')),
+      list: (ty.fields || []).some((f) => f.t === 'list'),
+    };
+  });
+  expect(r.cols).toEqual([
+    [true, false, false],
+    [false, true, false],
+    [false, false, true],
+  ]);
+  expect(r.color).toBe('var(--c-yellow)');
+  expect(r.paths).toEqual(['items.0.color', 'items.1.color', 'items.2.color']);
+  expect(r.list).toBe(false);
 });

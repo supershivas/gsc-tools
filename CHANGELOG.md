@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.160.0 — 2026-11-30
+- Liste d'icônes : les éléments se saisissent dans le tableau de données comme les autres dataviz (icône, texte mis en forme, couleur de l'icône) ; la couleur d'une icône se choisit aussi au clic dans l'aperçu
+- Valeurs chiffrées : un clic sur une valeur permet, en plus de changer le nombre, de régler le style de toutes les valeurs (gras, italique, souligné, taille, couleur)
+
 ## 1.159.0 — 2026-11-30
 - Dataviz : les titres d'axes, les textes des repères, la valeur et le texte de l'accolade, le texte du centre de l'anneau, les titres des camemberts comparés et le chiffre à côté se réécrivent aussi au clic dans la visualisation
 

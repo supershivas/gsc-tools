@@ -931,7 +931,11 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
     return ns[textIdx] || ns[0] || null;
   };
   /* canal du libellé choisi (`segments.2@title` → chemin `segments.2`, canal `title` ; voir viz/labelstyle.js) */
-  const textPart = () => splitText(textSel || '');
+  const textPart = () => {
+    const p = splitText(textSel || '');
+    if (p.path.startsWith('val:')) p.chan = 'val'; // valeur d'une cellule : style de toutes les valeurs (`namesOf.val`, look.js)
+    return p;
+  };
   /* élément d'un chemin ; `node:<nom>` = nœud calculé (sankey, treemap…) : élément virtuel dont le style vit dans `opts.nodeSt[nom]` */
   const itemAt = (path) => {
     if (path.startsWith('node:')) {
@@ -948,7 +952,7 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
     const { path } = textPart();
     return path && path !== '*' ? itemAt(path) : null;
   };
-  const scopeAll = () => textPart().path === '*' || tScope === 'all';
+  const scopeAll = () => textPart().path === '*' || textPart().path.startsWith('val:') || tScope === 'all';
   /** éléments qui portent un libellé dessiné du même canal (pour retirer leurs styles propres) */
   const labelItems = () => {
     const chan = textPart().chan;
@@ -1018,8 +1022,9 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
     return !!x && (parseInt(getComputedStyle(x).fontWeight, 10) || 400) >= 700;
   };
   const basePt = () => {
-    const ty = renderCtx(doc).forType('viz').type;
-    return +((ty && ty.caption && ty.caption.size) || 9);
+    const ty = renderCtx(doc).forType('viz').type,
+      k = textPart().chan === 'val' ? 'captionNum' : 'caption'; // valeurs : corps des chiffres des graphiques
+    return +((ty && ty[k] && ty[k].size) || 9);
   };
   function closeTbar() {
     textSel = null;
@@ -1228,7 +1233,7 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
     const closeBtn = () =>
       h('button', { type: 'button', class: 'vt-b', title: t('Fermer (Échap)'), 'aria-label': t('Fermer'), onclick: closeTbar }, ico('x'));
     /* titre ou source de la dataviz : leur texte, et le style du titre ; valeur d'une cellule : son nombre */
-    if (path === 'head' || path === 'side' || path.startsWith('val:') || path.startsWith('opt:')) {
+    if (path === 'head' || path === 'side' || path.startsWith('opt:')) {
       const hd = col.viz.head || {};
       toolRow.replaceChildren(
         ...[
@@ -1348,8 +1353,9 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
           buildTbar();
         },
       });
-    const scope =
-      textPart().path === '*'
+    const scope = path.startsWith('val:')
+      ? h('span', { class: 'vt-scope on', textContent: t('Toutes les valeurs') })
+      : textPart().path === '*'
         ? h('span', { class: 'vt-scope on', textContent: t('Tous les libellés') })
         : h(
             'span',
@@ -1370,8 +1376,7 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
       ...[
         scope,
         sep(),
-        styleSel,
-        sep(),
+        ...(path.startsWith('val:') ? [] : [styleSel, sep()]),
         sep(),
         tog('bold', 'bold', 'Gras'),
         tog('italic', 'italic', 'Italique'),

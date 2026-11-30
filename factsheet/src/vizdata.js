@@ -330,6 +330,7 @@ export function recordsAdapter(spec, obj, palOpts, icons) {
           : String(v ?? '');
   const blank = () => Object.fromEntries(cols.map((c) => [c.k, c.def ?? (c.t === 'number' ? 0 : '')]));
   const self = {
+    root: obj, // réglages de la dataviz (icônes importées : choix d'icône de la grille)
     dec: '.',
     table: false,
     names: cols.flatMap((c) => [c.label, t(c.label), c.k]),
