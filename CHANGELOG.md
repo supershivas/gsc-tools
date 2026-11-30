@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.155.0 — 2026-11-30
+- Dataviz : les libellés se mettent en forme dans le tableau de données (gras, italique, souligné, couleur) pour les barres, barres horizontales, courbes, pictogrammes, nuage de points, gaufre et frise ; la mise en forme s'affiche aussi dans les légendes
+- Courbes : Maj + Entrée dans un libellé le fait passer à la ligne
+- Passer de la gaufre aux pictogrammes ou à l'anneau (et inversement) garde libellés, valeurs et couleurs
+
 ## 1.154.0 — 2026-11-30
 - Header : image de fond (carte « Image de fond » ou icône au survol du header), recadrée sur tout le header sous le texte, cadrage vertical réglable
 - À l'import, la définition est vérifiée (300 ppp pour l'impression, fond perdu compris) : avertissement si l'image est trop petite ou trop différente du format ; l'image déborde dans le fond perdu à l'export PDF

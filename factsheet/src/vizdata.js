@@ -105,13 +105,19 @@ export function tableAdapter(f, obj, palOpts, SERIES_COLORS, icons) {
       ...(f.rowFmt ? rowFmtCols() : []),
     ];
   const self = {
+    palette: Object.keys(palOpts || {}).filter((k) => !k.startsWith('tint-')), // couleurs offertes au texte des cellules mises en forme
     dec: '.', // séparateur décimal du document (`gridEditor` le pose d'après `doc.locale`)
     table: true,
     maxData: max,
     blank,
     root: obj,
     cols: [
-      { name: t('Libellé'), type: 'text', ml: f.softBreak ? 'soft' : false }, // `soft` : Maj + Entrée = retour à la ligne dans le libellé
+      {
+        name: t('Libellé'),
+        type: 'text',
+        ml: f.softBreak ? 'soft' : false, // `soft` : Maj + Entrée = retour à la ligne dans le libellé
+        rich: f.rich ? 'chart' : null, // texte mis en forme dans la cellule (gras, italique, souligné, couleur), comme l'anneau
+      },
       ...series.map((sr, j) => ({
         name: sr.name || '',
         type: 'number',

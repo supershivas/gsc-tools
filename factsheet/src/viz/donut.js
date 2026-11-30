@@ -577,6 +577,8 @@ const DONUT = {
   ],
   /* Données : un tableau comme les autres dataviz (une ligne = un segment, sens horaire) ; réglages d'affichage de la ligne en fin de ligne.
      En comparaison, la 2e valeur et le 2e titre s'ajoutent après la valeur (vides = ceux du 1er camembert). */
+  /** données reprises au changement de type entre gaufre, pictogrammes et anneau (switchKind) : liste, libellé, valeur, couleur */
+  shared: { k: 'segments', label: 'text', value: 'value', color: 'color' }, // le texte du segment ↔ le libellé ; son titre reste celui de l'anneau
   data: {
     k: 'segments',
     min: 1,

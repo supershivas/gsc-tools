@@ -28,10 +28,11 @@ import {
   typeIn,
   seriesLegend,
   editVal,
+  labelLh,
 } from './util.js';
 import { axesFields, axisTitleFields, refFields } from './axes.js';
 import { t } from '../i18n.js';
-import { labelNode, itemTexts } from './labelstyle.js';
+import { labelNode, itemTexts, styleOf, styledLines, drawStyled, tagText } from './labelstyle.js';
 
 /** Valeurs d'origine des traits et des points (aspect d'avant les réglages : trait 0,5 pt, un point rond par valeur, segments droits) */
 const LOOK = { lineWidth: 'thin', points: 'all', pointSize: 'medium', curve: 'linear', area: false };
@@ -203,7 +204,7 @@ export default {
       t: 'text',
       label: 'Unité après la valeur (%, M€…)',
     },
-    { t: 'table', k: 'rows', series: 'series', maxSeries: 4, dash: true, label: 'Données' },
+    { t: 'table', k: 'rows', series: 'series', maxSeries: 4, dash: true, label: 'Données', softBreak: true, rich: true },
   ],
   render(o, W, env) {
     const T = typeIn(env); // styles du document (menu Texte)
@@ -222,7 +223,14 @@ export default {
       curve = o.curve || LOOK.curve;
     const atEnd = o.legendPos === 'end', // noms écrits après le dernier point, sans légende séparée
       legend = !!o.legend && !atEnd;
-    const baseY = H - (legend ? VIZ.legendGap + VIZ.legendH : 0) - VIZ.catH - xT,
+    /* libellé avec un retour à la ligne saisi (Maj + Entrée dans les données) : sur plusieurs lignes, la place est réservée sous l'axe ;
+       sans retour saisi, une ligne réduite pour tenir (dessin d'origine) */
+    const labLh = labelLh(capPx),
+      brk = rows.map((r) => /\n|\u2028/.test(String(r.label || ''))),
+      multi = rows.map((r, i) => (brk[i] ? styledLines(r.label, styleOf(o, r), capPx, T.caption.weight, 1e6) : null)),
+      hOf = (l) => l.reduce((a, x) => a + x.lh, 0),
+      catMore = Math.max(0, ...multi.map((l) => (l ? hOf(l) - labLh : 0)));
+    const baseY = H - (legend ? VIZ.legendGap + VIZ.legendH : 0) - VIZ.catH - catMore - xT,
       top = (o.showValues ? VIZ.plotTop : 0) + R + yT,
       plotH = baseY - top - R;
     const ref = refVal(o),
@@ -271,7 +279,13 @@ export default {
       svg.append(
         s(
           'text',
-          { x: (px0 + PW) / 2, y: baseY + VIZ.catH + capPx * 1.2, 'text-anchor': 'middle', 'font-size': capPx, 'font-weight': 700 },
+          {
+            x: (px0 + PW) / 2,
+            y: baseY + VIZ.catH + catMore + capPx * 1.2,
+            'text-anchor': 'middle',
+            'font-size': capPx,
+            'font-weight': 700,
+          },
           fitText(o.xTitle, 700, SANS, capPx, PW - px0, 0.7).text,
         ),
       );
@@ -361,6 +375,12 @@ export default {
           f.text,
         );
       };
+      if (multi[i]) {
+        const l = multi[i],
+          top = baseY + VIZ.catH / 2 + 1 - labLh / 2; // 1re ligne à sa place d'origine, les suivantes dessous
+        svg.append(tagText(drawStyled(l, xOf(i), top + hOf(l) / 2, 'middle'), env, `rows.${i}`));
+        return;
+      }
       svg.append(
         labelNode({
           env,
@@ -412,7 +432,7 @@ export default {
         null,
         T,
       );
-    rows.forEach((_, i) => svg.append(reorderHit(env, 'rows', i, 'x', px0 + slot * i, 0, slot, baseY + VIZ.catH)));
+    rows.forEach((_, i) => svg.append(reorderHit(env, 'rows', i, 'x', px0 + slot * i, 0, slot, baseY + VIZ.catH + catMore)));
     return { node: svg };
   },
 };

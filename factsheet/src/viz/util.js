@@ -673,6 +673,14 @@ export function heightOf(o, W, env, auto, ratioDef = '16:9') {
 /** Légende sur plusieurs lignes. Un élément : { name, color } et, au choix (éditeur et style des libellés) :
     `text` (chemin `data-text` : nom cliquable, barre de mise en forme), `cpath` (chemin `data-color` : pastille cliquable),
     `st` (style du nom : { size pt, bold, italic, underline, color }, voir viz/labelstyle.js). */
+/* style posé dans l'aperçu autour d'un nom de légende mis en forme (même règle que wrapStyled, labelstyle.js) */
+const legWrap = (x, st) => {
+  if (st.italic) x = '~~' + x + '~~';
+  if (st.underline) x = '__' + x + '__';
+  if (st.color) x = `{c:${st.color}|${x}}`;
+  return x;
+};
+const LEG_MK = /\*\*|__|~~|\^\^|,,|\{[a-z]+(?::[^|{}]*)?\|/;
 export function layoutLegend(items, W, T = TYPE) {
   const capPx = pxOf(T.caption.size),
     fixed = VIZ.legendSwatch + VIZ.barGap * 2,
@@ -683,13 +691,17 @@ export function layoutLegend(items, W, T = TYPE) {
     const st = it.st || {},
       px = +st.size > 0 ? pxOf(+st.size) : capPx,
       wt = st.bold ? 700 : st.bold === false ? 400 : T.caption.weight,
-      name = ellipsize(it.name || '', wt, SANS, px, Math.max(30, W - fixed)),
-      w = fixed + mw(name, wt, SANS, px);
+      /* nom mis en forme dans les données (**gras**, ~~italique~~, {c:clé|…}) : dessiné en texte riche, sur une ligne */
+      rich = LEG_MK.test(it.name || '')
+        ? richLines(legWrap(String(it.name).replace(/\r?\n|\u2028/g, ' '), st), { size: px, lh: VIZ.legendH, weight: wt, bold: false }, 1e6)
+        : null,
+      name = rich ? it.name : ellipsize(it.name || '', wt, SANS, px, Math.max(30, W - fixed)),
+      w = fixed + (rich ? Math.max(0, ...rich.map((l) => l.w)) : mw(name, wt, SANS, px));
     if (x > 0 && x + w > W) {
       lines.push([]);
       x = 0;
     }
-    lines[lines.length - 1].push({ color: it.color, name, x, w, px, wt, st, text: it.text || null, cpath: it.cpath || null });
+    lines[lines.length - 1].push({ color: it.color, name, rich, x, w, px, wt, st, text: it.text || null, cpath: it.cpath || null });
     x += w + gap;
   }
   return { lines, h: lines.length * VIZ.legendH + (lines.length - 1) * 3, capPx, fixed, weight: T.caption.weight };
@@ -714,6 +726,15 @@ export function drawLegendWrap(svg, L, y) {
           'stroke-width': SW,
         }),
       );
+      if (e.rich) {
+        const rg = drawRich(e.rich, e.x + L.fixed, yy);
+        if (e.text) {
+          rg.setAttribute('data-text', e.text);
+          rg.style.cursor = 'text';
+        }
+        g.append(rg);
+        return;
+      }
       g.append(
         s(
           'text',

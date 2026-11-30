@@ -1,7 +1,8 @@
 {
-  "version": "1.154.0",
+  "version": "1.155.0",
   "date": "2026-11-30",
   "changes": [
-    "Header : image de fond, depuis sa carte ou l'icône au survol, avec contrôle de la définition à l'import (300 ppp pour l'impression) et fond perdu à l'export PDF"
+    "Dataviz : libellés mis en forme dans le tableau de données (gras, italique, souligné, couleur) pour les barres, courbes, pictogrammes, nuage de points, gaufre et frise",
+    "Courbes : retour à la ligne dans les libellés ; gaufre, pictogrammes et anneau gardent les données quand on change de type"
   ]
 }

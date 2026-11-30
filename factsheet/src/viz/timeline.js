@@ -68,8 +68,8 @@ export default {
     min: 1,
     cols: [
       { k: 'date', label: 'Date', t: 'text' },
-      { k: 'title', label: 'Titre', t: 'text', ml: true },
-      { k: 'text', label: 'Texte', t: 'text', ml: true },
+      { k: 'title', label: 'Titre', t: 'text', ml: true, rich: 'chart' },
+      { k: 'text', label: 'Texte', t: 'text', ml: true, rich: 'chart' },
       { k: 'color', label: 'Couleur', t: 'color', def: 'blue' },
     ],
     item: () => ({ date: '', title: '', text: '', color: 'blue' }),

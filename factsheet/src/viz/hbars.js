@@ -236,7 +236,7 @@ export default {
       label: 'Unité après la valeur (%, M€…)',
     },
     ...calloutFields((o) => o.style !== 'panels', 'L’accolade n’existe pas dans la structure « En panneaux ».'),
-    { t: 'table', k: 'rows', series: 'series', maxSeries: 4, label: 'Données', icons: true, softBreak: true },
+    { t: 'table', k: 'rows', series: 'series', maxSeries: 4, label: 'Données', icons: true, softBreak: true, rich: true },
     {
       t: 'node',
       g: 'data',

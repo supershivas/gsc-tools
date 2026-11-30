@@ -122,7 +122,7 @@ export default {
     k: 'rows',
     min: 1,
     cols: [
-      { k: 'label', label: 'Nom', t: 'text' },
+      { k: 'label', label: 'Nom', t: 'text', rich: 'chart' },
       { k: 'group', label: 'Groupe', t: 'text' },
       { k: 'x', label: 'X', t: 'number', def: 0 },
       { k: 'y', label: 'Y', t: 'number', def: 0 },

@@ -330,11 +330,12 @@ function make(variant) {
             },
           ],
     ),
+    shared: { k: 'rows', label: 'label', value: 'value', color: 'color' }, // données reprises au changement de type (switchKind)
     data: {
       k: 'rows',
       min: 1,
       cols: [
-        { k: 'label', label: 'Libellé', t: 'text' },
+        { k: 'label', label: 'Libellé', t: 'text', rich: 'chart' },
         { k: 'value', label: 'Valeur', t: 'number', def: 10 },
         { k: 'color', label: 'Couleur', t: 'color', auto: true, def: '' },
       ],

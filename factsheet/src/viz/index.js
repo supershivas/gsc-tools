@@ -99,7 +99,28 @@ export function switchKind(viz, k) {
   const n = nv.opts;
   nv.head = viz.head || nv.head;
   if (viz.side) nv.side = { ...nv.side, ...viz.side, share: viz.side.share };
-  for (const [a, b] of sharedKeys(viz.kind, o, k, n)) if (!back || !sameData(o[a], n[b])) n[b] = clone(o[a]);
+  const same = sharedKeys(viz.kind, o, k, n);
+  for (const [a, b] of same) if (!back || !sameData(o[a], n[b])) n[b] = clone(o[a]);
+  /* gaufre, pictogrammes, anneau : libellé, valeur et couleur suivent ; les champs propres au type d'arrivée (titre d'un segment,
+     repère d'une case) reviennent de son passage précédent (`stash`), à la même ligne */
+  const A = (VIZ_TYPES[viz.kind] || {}).shared,
+    B = (VIZ_TYPES[k] || {}).shared;
+  if (!same.length && A && B && Array.isArray(o[A.k]) && o[A.k].length) {
+    const base = back ? n[B.k] || [] : [],
+      item = (VIZ_TYPES[k].data || {}).item,
+      CYCLE = ['blue', 'yellow', 'sky', 'slate', 'grey'],
+      dcols = (VIZ_TYPES[k].data || {}).cols,
+      autoColor = !!((typeof dcols === 'function' ? dcols(n) : dcols || []).find((c) => c.k === B.color) || {}).auto; // colonne « Auto » possible
+    n[B.k] = o[A.k].map((r, i) => {
+      const it = base[i] ? clone(base[i]) : item ? item(i) : {};
+      if (!base[i] && B.label !== 'title' && 'title' in it) it.title = ''; // nouveau segment : pas de titre d'exemple
+      it[B.label] = String(r[A.label] ?? '');
+      it[B.value] = +r[A.value] || 0;
+      if (r[A.color]) it[B.color] = r[A.color];
+      else if (!base[i]) it[B.color] = autoColor ? '' : CYCLE[i % CYCLE.length]; // couleur automatique, sinon une couleur par ligne
+      return it;
+    });
+  }
   if (Object.keys(stash).length) nv.stash = stash;
   return nv;
 }

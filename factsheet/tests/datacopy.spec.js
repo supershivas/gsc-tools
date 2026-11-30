@@ -21,8 +21,9 @@ test('copier des lignes, des colonnes (avec en-têtes), un bloc, tout le tableau
   await openApp(page, 'default');
   await openData(page);
   const grid = page.locator('.ve-data table.dg');
-  const cell = (i, j) => grid.locator(`td[data-ri="${i}"][data-cj="${j}"]`).locator('input, textarea').first();
-  const val = (i, j) => cell(i, j).inputValue();
+  const cell = (i, j) => grid.locator(`td[data-ri="${i}"][data-cj="${j}"]`).locator('input, textarea, .dg-rich').first();
+  /* valeur d'une cellule : champ de saisie, ou texte d'une cellule riche (libellés mis en forme, lot 5) */
+  const val = (i, j) => cell(i, j).evaluate((n) => ('value' in n && n.tagName !== 'DIV' ? n.value : n.textContent));
 
   // lignes 1 et 2 (Maj + clic) : toutes les colonnes
   await grid.locator('[data-selrow="0"]').click();

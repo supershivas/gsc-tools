@@ -133,3 +133,90 @@ test('accolade : décochée par défaut, écart calculé en % ou brut, valeur sa
   expect(r.manual).toContain('x2');
   expect(r.manual).not.toContain('+50%');
 });
+
+/* Lot 5 : texte riche dans les cellules de libellé, retour à la ligne des courbes, données reprises entre gaufre, pictogrammes et anneau */
+test('lot 5 : cellules riches, libellés mis en forme dessinés, retours à la ligne des courbes', async ({ page }) => {
+  await page.goto('/factsheet/tests/blank.html');
+  await page.addScriptTag({ url: '/factsheet/tests/entry.bundle.js' });
+  const r = await page.evaluate(() => {
+    const { VIZ_TYPES, renderCtx, defaultDoc, tableAdapter, recordsAdapter } = window.FSTEST;
+    const rc = renderCtx(defaultDoc()).forType('viz'),
+      env = { locale: 'en-GB', rc };
+    const richCols = {};
+    for (const k of ['bars', 'hbars', 'line']) {
+      const f = VIZ_TYPES[k].fields.find((x) => x.t === 'table');
+      richCols[k] = tableAdapter(f, VIZ_TYPES[k].defaults(), { blue: 'Blue' }, ['blue'], []).cols[0].rich;
+    }
+    for (const k of ['pictoH', 'scatter', 'waffle', 'timeline']) {
+      const ty = VIZ_TYPES[k];
+      richCols[k] = recordsAdapter(ty.data, ty.defaults(), { blue: 'Blue' }, []).cols.filter((c) => c.rich).length;
+    }
+    const svgOf = (k, o, W = 420) => VIZ_TYPES[k].render(o, W, env).node;
+    const bars = svgOf('bars', {
+      ...VIZ_TYPES.bars.defaults(),
+      rows: [
+        { label: '**Big** one', v: [3] },
+        { label: 'Two', v: [5] },
+      ],
+    });
+    const waf = svgOf('waffle', {
+      ...VIZ_TYPES.waffle.defaults(),
+      legend: true,
+      rows: [
+        { label: '~~Italic~~ part', value: 30, color: 'blue' },
+        { label: 'Rest', value: 70, color: 'sky' },
+      ],
+    });
+    const lineO = { ...VIZ_TYPES.line.defaults() };
+    lineO.rows = lineO.rows.map((x, i) => ({ ...x, label: i === 0 ? 'First\nline' : x.label }));
+    const line = svgOf('line', lineO);
+    return {
+      richCols,
+      barsBold: !!bars.querySelector('tspan[font-weight="700"]') && !bars.textContent.includes('**'),
+      wafItalic: !!waf.querySelector('.lg tspan[font-style="italic"]') && !waf.textContent.includes('~~'),
+      lineTwo:
+        [...line.querySelectorAll('text')].some((t) => t.textContent === 'First') &&
+        [...line.querySelectorAll('text')].some((t) => t.textContent === 'line'),
+    };
+  });
+  expect(r.richCols).toEqual({ bars: 'chart', hbars: 'chart', line: 'chart', pictoH: 1, scatter: 1, waffle: 1, timeline: 2 });
+  expect(r.barsBold).toBe(true);
+  expect(r.wafItalic).toBe(true);
+  expect(r.lineTwo).toBe(true);
+});
+
+test('lot 5 : gaufre, pictogrammes et anneau reprennent libellés, valeurs et couleurs', async ({ page }) => {
+  await page.goto('/factsheet/tests/blank.html');
+  await page.addScriptTag({ url: '/factsheet/tests/entry.bundle.js' });
+  const r = await page.evaluate(() => {
+    const { newViz, switchKind } = window.FSTEST;
+    let v = newViz('waffle');
+    v.opts.rows = [
+      { label: 'Damaged', value: 14, color: 'yellow', mark: 'cross', markColor: 'blue' },
+      { label: 'Other', value: 86, color: 'sky', mark: 'none', markColor: 'yellow' },
+      { label: 'Third', value: 5, color: '', mark: 'none', markColor: 'yellow' },
+    ];
+    const seg = (v = switchKind(v, 'donut')).opts.segments,
+      donut = JSON.parse(JSON.stringify(seg)); // état juste après le changement de type
+    seg[0].title = 'Kept title';
+    seg[1].value = 80;
+    const picto = (v = switchKind(v, 'pictoH')).opts.rows;
+    const back = (v = switchKind(v, 'waffle')).opts.rows;
+    const donut2 = (v = switchKind(v, 'donut')).opts.segments;
+    return { donut, picto, back, donut2 };
+  });
+  expect(r.donut.map((s) => [s.text, s.value, s.color])).toEqual([
+    ['Damaged', 14, 'yellow'],
+    ['Other', 86, 'sky'],
+    ['Third', 5, 'sky'],
+  ]);
+  expect(r.donut.every((s) => !s.title || s.title === 'Kept title')).toBe(true);
+  expect(r.picto.map((x) => [x.label, x.value])).toEqual([
+    ['Damaged', 14],
+    ['Other', 80],
+    ['Third', 5],
+  ]);
+  expect(r.back[0]).toMatchObject({ label: 'Damaged', value: 14, mark: 'cross', markColor: 'blue' }); // repère gardé (passage précédent)
+  expect(r.back[1].value).toBe(80);
+  expect(r.donut2[0].title).toBe('Kept title'); // titre du segment gardé
+});

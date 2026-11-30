@@ -85,11 +85,13 @@ export default {
     },
   ],
   /* chaque catégorie a sa couleur et son repère (croix, point, coche ou une icône), choisis dans le tableau */
+  /** données reprises au changement de type entre gaufre, pictogrammes et anneau (switchKind) : liste, libellé, valeur, couleur */
+  shared: { k: 'rows', label: 'label', value: 'value', color: 'color' },
   data: {
     k: 'rows',
     min: 1,
     cols: [
-      { k: 'label', label: 'Libellé', t: 'text' },
+      { k: 'label', label: 'Libellé', t: 'text', rich: 'chart' },
       { k: 'value', label: 'Valeur', t: 'number', def: 10 },
       { k: 'color', label: 'Couleur', t: 'color', def: 'blue' },
       {
