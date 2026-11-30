@@ -1,7 +1,7 @@
 {
-  "version": "1.153.0",
+  "version": "1.154.0",
   "date": "2026-11-30",
   "changes": [
-    "Projets dataviz : un accueil du projet réunit ses dataviz en vignettes, ses couleurs, ses styles de texte (titres, texte, légendes, source…) et le fond des dataviz"
+    "Header : image de fond, depuis sa carte ou l'icône au survol, avec contrôle de la définition à l'import (300 ppp pour l'impression) et fond perdu à l'export PDF"
   ]
 }

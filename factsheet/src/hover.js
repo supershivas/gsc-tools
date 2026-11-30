@@ -7,6 +7,8 @@ import { t } from './i18n.js';
 import { COL_TYPES, newCol, newSub, newSection, stepSection, refreshAutoCards } from './state.js';
 import { readImage } from './editor.js';
 import { openPalette } from './palette.js';
+import { pickHeaderBg } from './headerbg.js';
+import { openCard } from './props/kit.js';
 
 const TYPE_LABELS = COL_TYPES;
 
@@ -371,6 +373,23 @@ export function initHover({ stage, getDoc, ctx, select, canShow }) {
             }),
           ),
           palBtn(),
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'mini',
+              title: t('Image de fond du header…'),
+              'aria-label': t('Image de fond du header…'),
+              onclick: async () => {
+                hide();
+                if (await pickHeaderBg(H)) {
+                  openCard('header', 'hd-bgimg');
+                  ctx.restructure();
+                }
+              },
+            },
+            ico('photo-scan'),
+          ),
         ),
       );
     }

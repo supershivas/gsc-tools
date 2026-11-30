@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.154.0 — 2026-11-30
+- Header : image de fond (carte « Image de fond » ou icône au survol du header), recadrée sur tout le header sous le texte, cadrage vertical réglable
+- À l'import, la définition est vérifiée (300 ppp pour l'impression, fond perdu compris) : avertissement si l'image est trop petite ou trop différente du format ; l'image déborde dans le fond perdu à l'export PDF
+
 ## 1.153.0 — 2026-11-30
 - Projets dataviz : « Accueil du projet » réunit ses dataviz en vignettes (un clic pour ouvrir), ses couleurs, ses styles de texte (titre de section, sous-section, texte, légende, source, chiffre clé, taille de tous les textes) et le fond des dataviz, enregistrés avec le projet
 

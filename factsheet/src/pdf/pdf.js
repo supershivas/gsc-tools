@@ -1028,8 +1028,11 @@ export async function buildPdf(doc, mode = 'net', opts = {}) {
 
       /* ----- images ----- */
       const drawImg = (el0, cs, ov, alpha = 1) => {
-        const el = ov ? ov.img : el0,
-          r = ov ? ov.rect : el0.getBoundingClientRect();
+        const el = ov ? ov.img : el0;
+        let r = ov ? ov.rect : el0.getBoundingClientRect();
+        /* image de fond (header) : déborde dans le fond perdu comme un fond de couleur, recadrée sur la zone agrandie */
+        const bl = !ov && el0.classList && el0.classList.contains('bleed-img') ? bleedFor(el0) : null;
+        if (bl) r = { left: r.left - bl.l, top: r.top - bl.t, width: r.width + bl.l + bl.r, height: r.height + bl.t + bl.b };
         if (r.width < 0.5 || r.height < 0.5 || !el.naturalWidth) return;
         const fit = cs.objectFit || 'fill',
           sc = /^data:image\/svg\+xml|\.svg(\?|#|$)/i.test(el.currentSrc || el.src || '') ? svgScale : SCALE,

@@ -894,3 +894,7 @@ label.vp-strow{grid-template-columns:minmax(0,1fr) 90px}
 .vp-sthead{min-height:0;font-size:var(--fs-xs);color:var(--ui-mute)}
 .vp-num{width:100%}
 .vp-home-btn{justify-content:flex-start}
+/* Image de fond du header (props/header.js) */
+.hdbg-thumb{height:72px;border:1px solid var(--ui-line);border-radius:var(--radius-sm);overflow:hidden;background:var(--ui-bg)}
+.hdbg-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.hdbg-q.warn{color:var(--ui-ink);font-weight:600}

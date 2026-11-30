@@ -431,6 +431,17 @@ function migrateHeader(H, src) {
     .map((i, k) => ({ id: i.id || uid('img'), name: i.name || `${t('Image')} ${k + 1}`, src: upgradeAsset(i.src) }));
   H.images.unshift(defaultHeaderImage()); // l'image par défaut reste toujours la première
   if (!H.images.some((i) => i.id === H.imageId)) H.imageId = H.images[0].id;
+  /* image de fond (headerbg.js) : seulement une image sûre (`safeImgSrc`), dimensions en nombres ; cadrage vertical 0–100 % */
+  const bi = H.bgImage;
+  if (bi && typeof bi === 'object' && bi.src && safeImgSrc(bi.src))
+    H.bgImage = { src: upgradeAsset(bi.src), name: String(bi.name || ''), w: Math.max(0, +bi.w || 0), h: Math.max(0, +bi.h || 0) };
+  else delete H.bgImage;
+  if (!H.bgImage) delete H.bgImageOn;
+  if (H.bgPos != null) {
+    const v = Math.round(+H.bgPos);
+    if (Number.isFinite(v) && v !== 50) H.bgPos = Math.max(0, Math.min(100, v));
+    else delete H.bgPos;
+  }
 }
 
 /* ---------- Images du document (pour l'Atelier : publication dans le dépôt) ---------- */
@@ -448,6 +459,15 @@ export function docImages(doc) {
       },
     }),
   );
+  if (H.bgImage && H.bgImage.src)
+    out.push({
+      label: `Header — ${t('Image de fond')}`,
+      kind: 'header',
+      get: () => H.bgImage.src,
+      set: (v) => {
+        H.bgImage.src = v;
+      },
+    });
   Object.keys(H.logos || {}).forEach((k) =>
     out.push({
       label: `Logo — ${LOGO_VARIANTS[k] || k}`,

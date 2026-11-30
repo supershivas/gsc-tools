@@ -5,7 +5,10 @@ import { BLEED_MM } from './export.js';
 export const BLEED_PX = (BLEED_MM * 96) / 25.4;
 
 /** → { l, r, t, b } en px, ou null si l'élément n'a pas de fond qui touche le bord. `pageEl` : la page qui le contient. */
-export function bleedSides(el, pageEl) {
+export function bleedSides(el0, pageEl) {
+  /* image de fond posée dans le header (`bleed-img`, headerbg.js) : même débord que lui */
+  const el = el0.classList.contains('bleed-img') ? el0.closest('.hd, .sec-band') : el0;
+  if (!el) return null;
   const isHd = el.classList.contains('hd'),
     isBand = el.classList.contains('sec-band');
   if (!isHd && !isBand) return null;

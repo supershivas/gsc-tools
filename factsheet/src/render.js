@@ -131,6 +131,9 @@ function renderHeader(doc, env) {
   const H = doc.header,
     sel = { 'data-sel': 'header' };
   const el = h('header', { class: 'hd', style: { background: `var(--c-${H.bg})`, color: `var(--c-${H.fg})` }, dataset: { sel: 'header' } });
+  /* image de fond (headerbg.js) : un vrai <img> sous le texte, recadré (cover), avec fond perdu à l'export (`bleed-img`, pdf.js) */
+  if (H.bgImageOn && H.bgImage && H.bgImage.src)
+    el.append(h('img', { class: 'hd-bgimg bleed-img', src: H.bgImage.src, alt: '', style: { objectPosition: `50% ${H.bgPos ?? 50}%` } }));
   const inner = h('div', { class: 'hd-inner' });
   const img = headerImage(H),
     logo = (H.logos || {})[H.logoVariant];

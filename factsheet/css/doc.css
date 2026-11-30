@@ -10,7 +10,8 @@
 .sec-rule{position:absolute;left:0;right:0;height:0;border-top:var(--stroke) solid var(--rule);pointer-events:none}
 
 /* Header */
-.hd{height:240px;display:flex;align-items:center;padding:0 var(--gap-headerPadX)}
+.hd{height:240px;display:flex;align-items:center;padding:0 var(--gap-headerPadX);position:relative}
+.hd-bgimg{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block} /* image de fond : sous le texte (headerbg.js) */
 .hd-inner{position:relative;width:100%;height:132px;display:flex;gap:var(--gap-headerImgText)}
 .hd-img{flex:none;height:132px;width:auto;max-width:144px;object-fit:contain;display:block}
 .hd-img.ph{width:96px}

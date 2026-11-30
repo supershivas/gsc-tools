@@ -9,6 +9,8 @@ import { assetBrowser } from './assetgrid.js';
 import { readImage } from '../editor.js';
 import { alertBox, confirmBox, promptBox } from '../dialogs.js';
 import { rangeControl, resetButton } from '../controls.js';
+import { pickHeaderBg, qualityText, analyzeHeaderImage, needPx } from '../headerbg.js';
+import { openCard } from './kit.js';
 
 /** Position verticale du texte dans le header : curseur de −40 à +40 px (0 = position d'origine), retour à 0 */
 function textOffset(ctx, H) {
@@ -239,6 +241,77 @@ function imageLibrary(k, H) {
   );
 }
 
+/* Image de fond du header : importée (contrôle de définition, headerbg.js), cadrage vertical, retrait */
+function bgImageBody(k, H) {
+  const { ctx } = k,
+    img = H.bgImage;
+  const choose = async () => {
+    if (await pickHeaderBg(H)) {
+      openCard('header', 'hd-bgimg'); // la carte s'ouvre : qualité et cadrage de l'image
+      ctx.restructure();
+    }
+  };
+  if (!img)
+    return [
+      h('p', {
+        class: 'hint',
+        textContent: `${t('Image recadrée sur tout le header, sous le texte. Pour l’impression (300 ppp) : au moins')} ${needPx().w} × ${needPx().h} px.`,
+      }),
+      h(
+        'button',
+        { type: 'button', class: 'pp-btn', onclick: choose },
+        ico('upload'),
+        h('span', { textContent: t('Importer une image…') }),
+      ),
+    ];
+  const a = analyzeHeaderImage(img.w, img.h);
+  const now = () => H.bgPos ?? 50;
+  const set = (v) => {
+    if (!Number.isFinite(v) || v < 0 || v > 100) return;
+    if (Math.round(v) !== 50) H.bgPos = Math.round(v);
+    else delete H.bgPos;
+    reset.refresh(now() === 50);
+    ctx.changed();
+  };
+  const rg = rangeControl(h, 'hdBgPos', 'Cadrage vertical', { min: 0, max: 100, step: 1, unit: '%' }, now(), set);
+  const reset = resetButton(h, 'Cadrage vertical', () => {
+    rg.set(50);
+    set(50);
+  });
+  reset.refresh(now() === 50);
+  return [
+    h('div', { class: 'hdbg-thumb' }, h('img', { src: img.src, alt: '', style: { objectPosition: `50% ${now()}%` } })),
+    h('p', { class: 'hint hdbg-q' + (a.ok ? '' : ' warn'), textContent: qualityText(img) }),
+    h(
+      'div',
+      { class: 'f' },
+      h('div', { class: 'hint' }, h('label', { for: 'hdBgPos', textContent: t('Cadrage vertical') }), reset),
+      rg.node,
+    ),
+    h(
+      'div',
+      { class: 'row' },
+      h('button', { type: 'button', class: 'pp-btn', onclick: choose }, ico('replace'), h('span', { textContent: t('Remplacer…') })),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'pp-btn danger',
+          onclick: async () => {
+            if (!(await confirmBox(t('Retirer l’image de fond du header ?'), { ok: t('Retirer'), danger: true }))) return;
+            delete H.bgImage;
+            delete H.bgImageOn;
+            delete H.bgPos;
+            ctx.restructure();
+          },
+        },
+        ico('trash'),
+        h('span', { textContent: t('Retirer') }),
+      ),
+    ),
+  ];
+}
+
 export function headerPanel(k) {
   const { doc, root, title, card, text, swatches, sumColor } = k;
   const H = doc.header;
@@ -258,6 +331,18 @@ export function headerPanel(k) {
       null,
       sumColor(H.bg),
     ),
+    card('hd-bgimg', 'photo-scan', t('Image de fond'), bgImageBody(k, H), {
+      on: !!(H.bgImageOn && H.bgImage),
+      set: () => {
+        if (H.bgImage) H.bgImageOn = !H.bgImageOn;
+        else
+          pickHeaderBg(H).then((ok) => {
+            if (!ok) return;
+            openCard('header', 'hd-bgimg');
+            k.ctx.restructure();
+          }); // pas encore d'image : l'interrupteur propose d'en importer une
+      },
+    }),
     card('hd-image', 'photo', t('Image'), [imageLibrary(k, H)], {
       on: H.showImage,
       set: () => {
