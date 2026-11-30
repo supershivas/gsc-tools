@@ -4,7 +4,8 @@ import { h, ico, columnWidth } from '../render.js';
 import { t } from '../i18n.js';
 import { COL_TYPES, VALIGNS, ALIGNS, newCol, swapCols, allCols, duplicateCol, isFreeCol, MAX_COLS, refreshAutoCards } from '../state.js';
 import { chooseBox } from '../dialogs.js';
-import { VIZ_TYPES, SIDE_FIELDS, newColSide } from '../viz/index.js';
+import { VIZ_TYPES, SIDE_FIELDS, newColSide, newViz } from '../viz/index.js';
+import { pickVizType } from '../viztypepicker.js';
 import { newCard, cardPresetFor } from '../cardmodel.js';
 import { richSelect } from '../colorselect.js';
 import { buildFields } from '../editor.js';
@@ -100,7 +101,16 @@ export function columnPanel(k, { si, bi, ci, sec, sub, col }) {
   /* Changer de type garde l'alignement, le cadre et le fond, et **le contenu de chaque type** : texte, image, chiffre clé, carte, dataviz
      et tableau restent dans la colonne (inactifs) et reviennent tels quels quand on retourne à leur type — comme `stash` pour les types de dataviz */
   const KEPT = ['text', 'src', 'caption', 'ratio', 'imgMode', 'imgW', 'imgH', 'imgFit', 'natural', 'viz', 'figure', 'card', 'table'];
-  const changeType = (v) => {
+  const changeType = async (v) => {
+    /* colonne qui devient dataviz pour la 1re fois : choix du type, puis l'éditeur s'ouvre sur les données (Annuler = rien ne change) */
+    let kind = null;
+    if (v === 'viz' && !col.viz) {
+      kind = await pickVizType({ doc: ctx.getDoc() });
+      if (!kind) {
+        ctx.restructure(); // le menu du type revient sur l'ancien type
+        return;
+      }
+    }
     const { valign, align, stroke, strokeColor, fillColor, fg } = col,
       kept = Object.fromEntries(KEPT.filter((key) => col[key] != null && col[key] !== '').map((key) => [key, col[key]])),
       hadCard = !!col.card,
@@ -113,7 +123,9 @@ export function columnPanel(k, { si, bi, ci, sec, sub, col }) {
       col.stroke = false;
       col.fillColor = 'none';
     }
+    if (kind) col.viz = newViz(kind);
     ctx.restructure();
+    if (kind) ctx.editViz({ col, sub, ci, tab: 'data' });
   };
   const typeSel = fieldDiv(
     'Type de contenu',

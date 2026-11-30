@@ -177,7 +177,7 @@ window.FS_READY = (async () => {
       const n = treeEl.querySelector('.tn.sel');
       if (n) n.scrollIntoView({ block: 'nearest' });
     },
-    editViz({ col, sub, ci }) {
+    editViz({ col, sub, ci, tab }) {
       const doc = ctx.getDoc(),
         sec = doc.sections.find((x) => x.subs.includes(sub));
       openVizEditor({
@@ -188,6 +188,7 @@ window.FS_READY = (async () => {
         width: columnWidth(doc, doc.sections.indexOf(sec), sec.subs.indexOf(sub), ci),
         ctx,
         fileStem: (x) => exporter.fileStem(x),
+        startTab: tab,
       });
     },
     editTable({ col, sub, ci }) {

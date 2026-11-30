@@ -43,6 +43,7 @@ test('dataviz seule : ouverture, enregistrement, largeur libre et export à la t
   const before = await page.evaluate((k) => localStorage.getItem(k), DOC_KEY);
 
   await menu(page, 'New dataviz project…');
+  await page.locator('.vtp-opt[data-kind="bars"]').click(); // fenêtre de choix du type
   await expect(page.locator('.ve-bar')).toBeVisible();
   await expect(page.locator('.ve-bar')).not.toContainText('Cancel'); // tout est gardé : pas d'« Annuler »
   await expect(page.locator('.ve-exp')).toHaveClass(/primary/);
@@ -113,10 +114,12 @@ test('projet dataviz : plusieurs dataviz nommées, dupliquer, supprimer, gardée
   const errors = watchErrors(page);
   await openApp(page, 'default');
   await menu(page, 'New dataviz project…');
+  await page.locator('.vtp-opt[data-kind="bars"]').click(); // fenêtre de choix du type
   const side = page.locator('.ve-side');
   await side.locator('.vp-name').fill('Rapport annuel');
   await side.locator('.vp-cur input').fill('Budget');
   await side.getByRole('button', { name: 'New dataviz' }).click();
+  await page.locator('.vtp-opt[data-kind="bars"]').click();
   await expect(side.locator('.vp-list li')).toHaveCount(2);
   await expect(side.locator('.vp-cur input')).toHaveValue('Dataviz 2');
   // type différent pour la 2e
@@ -173,6 +176,7 @@ test('projet dataviz : ses couleurs sont enregistrées avec lui, indépendantes 
   const errors = watchErrors(page);
   await openApp(page, 'default');
   await menu(page, 'New dataviz project…');
+  await page.locator('.vtp-opt[data-kind="bars"]').click(); // fenêtre de choix du type
   await page.locator('.ve-close').click();
   await expect.poll(async () => ((await projects(page))[0] || {}).palette && 'ok').toBe('ok');
   const [p] = await projects(page);
@@ -221,6 +225,7 @@ test('projet dataviz : une couleur changée juste avant un rechargement est gard
   const errors = watchErrors(page);
   await openApp(page, 'default');
   await menu(page, 'New dataviz project…');
+  await page.locator('.vtp-opt[data-kind="bars"]').click(); // fenêtre de choix du type
   await page.locator('.ve-tab[data-tab=viz]').click();
   await page.getByRole('button', { name: 'Expand · Colours', exact: true }).click();
   await page.locator('.ve-form button', { hasText: 'Document colours' }).click();
@@ -232,5 +237,49 @@ test('projet dataviz : une couleur changée juste avant un rechargement est gard
   await page.locator('.fs-tab-home').click();
   await page.locator('.fs-home .fh-card', { hasText: /_dataviz/ }).click();
   await expect.poll(() => page.locator('.ve').evaluate((n) => n.style.getPropertyValue('--c-sky').trim().toUpperCase())).toBe('#12AB34');
+  expect(errors).toEqual([]);
+});
+
+/* Nouvelle dataviz : choix du type dans une fenêtre (vignettes), puis l'éditeur s'ouvre sur les données ; Annuler ne crée rien */
+test('nouvelle dataviz : fenêtre de choix du type, puis onglet Données', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openApp(page, 'default');
+  await menu(page, 'New dataviz project…');
+  await expect(page.locator('.vtp')).toBeVisible();
+  expect(await page.locator('.vtp-opt').count()).toBeGreaterThan(15);
+  await expect(page.locator('.vtp-opt[data-kind="sankey"] .vtp-thumb svg')).toHaveCount(1); // vignette rendue
+  await page.keyboard.press('Escape'); // Annuler : pas de projet
+  await expect(page.locator('.vtp')).toHaveCount(0);
+  await expect(page.locator('.ve-bar')).toHaveCount(0);
+  expect(await projects(page)).toEqual([]);
+  await menu(page, 'New dataviz project…');
+  await page.locator('.vtp-opt[data-kind="sankey"]').click();
+  await expect(page.locator('.ve-bar')).toBeVisible();
+  await expect(page.locator('.ve-tab[data-tab=data]')).toHaveClass(/on/);
+  await expect.poll(async () => ((await projects(page))[0] || { items: [{ viz: {} }] }).items[0].viz.kind).toBe('sankey');
+  // 2e dataviz du projet : même fenêtre
+  await page.locator('.ve-side').getByRole('button', { name: 'New dataviz' }).click();
+  await page.locator('.vtp-opt[data-kind="treemap"]').click();
+  await expect(page.locator('.ve-tab[data-tab=data]')).toHaveClass(/on/);
+  await expect.poll(async () => ((await projects(page))[0] || { items: [] }).items.map((x) => x.viz.kind)).toEqual(['sankey', 'treemap']);
+  expect(errors).toEqual([]);
+});
+
+test('factsheet : une colonne qui devient dataviz demande son type, puis ouvre ses données', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openApp(page, 'default');
+  await page
+    .locator('#tree .col-row')
+    .filter({ hasNotText: /Dataviz|Table|Image/ })
+    .first()
+    .click();
+  await page.locator('#props .cs.cs-text').first().click();
+  await page.locator('.cs-pop .cs-opt', { hasText: /^Dataviz/ }).click();
+  await expect(page.locator('.vtp')).toBeVisible();
+  await page.locator('.vtp-opt[data-kind="line"]').click();
+  await expect(page.locator('.ve-bar')).toBeVisible();
+  await expect(page.locator('.ve-tab[data-tab=data]')).toHaveClass(/on/);
+  await page.locator('.ve-tab[data-tab=viz]').click();
+  await expect(page.locator('.ve-typecard .pp-card-h')).toContainText('Line');
   expect(errors).toEqual([]);
 });

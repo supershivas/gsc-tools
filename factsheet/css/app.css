@@ -847,3 +847,18 @@ table.dg.dg-dragging,table.dg.dg-dragging *{user-select:none;cursor:cell}
 .vt-scope{height:30px;padding:0 8px;border:0;background:none;color:inherit;font:inherit;font-size:var(--fs-sm);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center}
 .vt-scope.on{background:var(--sel-soft);color:var(--ui-blue)}
 .ve-stage [data-text]{cursor:text}
+/* Choix du type d'une nouvelle dataviz (viztypepicker.js) : vignettes par famille ; sélection en neutre */
+dialog.modal.vtp{width:min(1080px,calc(100vw - 24px));max-height:calc(100dvh - 48px)}
+dialog.modal.vtp[open]{display:flex;flex-direction:column}
+.vtp-head{padding:var(--modal-padding) var(--modal-padding) 8px}.vtp-head h2{margin:0 0 4px;font-size:var(--fs-xl)}.vtp-head .hint{margin:0}
+.vtp-body{flex:1;min-height:0;overflow:auto;padding:0 var(--modal-padding)}
+.vtp-fam h3{margin:16px 0 8px;font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.06em;color:var(--ui-mute)}
+.vtp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.vtp-opt{display:flex;flex-direction:column;gap:6px;min-height:44px;padding:8px;border:1px solid var(--ui-line);border-radius:var(--radius-md);background:var(--ui-panel);color:var(--ui-ink);text-align:left;cursor:pointer}
+.vtp-opt.on{border-color:var(--ui-ink)}
+.vtp-opt,.vtp-opt:hover,.vtp-opt:focus,.vtp-opt:active{color:var(--ui-ink)} /* jamais le rouge d'action : un choix, pas une action */
+.vtp-opt:focus-visible{outline:2px solid var(--ui-ink);outline-offset:2px}
+@media (hover:hover){.vtp-opt:hover{border-color:var(--ui-ink);background:var(--ui-bg)}}
+.vtp-thumb{height:110px;overflow:hidden;border-radius:var(--radius-sm);background:var(--ui-panel);border:1px solid var(--ui-line);pointer-events:none}
+.vtp-sheet{transform:scale(.62);transform-origin:0 0;padding:8px;box-sizing:content-box;box-shadow:none;background:transparent}
+.vtp-name{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);font-weight:600}.vtp-name .ti{font-size:var(--fs-lg);color:var(--ui-mute)}

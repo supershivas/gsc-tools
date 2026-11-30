@@ -1,8 +1,7 @@
 {
-  "version": "1.149.0",
+  "version": "1.150.0",
   "date": "2026-11-30",
   "changes": [
-    "Dataviz : chaque libellé et chaque couleur se règlent en cliquant dans l’aperçu, pour tous les types",
-    "Anneau et heatmap : titres, textes, noms et en-têtes réglés dans l’aperçu ; la carte Textes ne garde que les textes"
+    "Nouvelle dataviz : une fenêtre montre tous les types avec un aperçu ; après le choix, on arrive directement sur le tableau de données"
   ]
 }

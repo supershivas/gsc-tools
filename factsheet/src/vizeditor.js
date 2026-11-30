@@ -130,8 +130,9 @@ const delPath = (o, p) => {
 /** `solo` : dataviz d'un projet dataviz, hors de toute colonne (src/vizsolo.js) — `{ save(viz, width), side(), onClose() }` :
     `save` à chaque modification, `side` = colonne de gauche (dataviz du projet), `onClose` à la fermeture ;
     pas d'« Annuler » (tout est gardé), largeur libre, l'export devient le bouton principal. */
-export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, solo }) {
+export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, solo, startTab }) {
   if (current) return;
+  if (startTab) tab = startTab; // nouvelle dataviz : on commence par ses données
   const doc = ctx.getDoc();
   const snapshot = JSON.stringify(col.viz);
   const gutter = densityGaps(doc.density).columns;

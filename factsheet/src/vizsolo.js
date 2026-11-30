@@ -11,6 +11,7 @@
 import { newViz, VIZ_TYPES } from './viz/index.js';
 import { migrateViz, uid } from './state.js';
 import { openVizEditor } from './vizeditor.js';
+import { pickVizType } from './viztypepicker.js';
 import { colWidth, densityGaps } from './tokens.js';
 import { stripMk } from './viz/util.js';
 import { confirmBox } from './dialogs.js';
@@ -162,7 +163,7 @@ function makeProject(items, palette = null) {
   return { id: uid('p'), schemaVersion: SCHEMA, name: newProjectName(), at: Date.now(), active: items[0].id, palette, items };
 }
 const defaultWidth = (ctx) => colWidth('1-1', 0, densityGaps(ctx.getDoc().density).columns);
-const newItem = (n, width) => ({ id: uid('v'), name: `Dataviz ${n}`, width, viz: newViz('bars') });
+const newItem = (n, width, kind = 'bars') => ({ id: uid('v'), name: `Dataviz ${n}`, width, viz: newViz(kind) });
 
 /* ---------- Nom de fichier ---------- */
 const stamp = () => {
@@ -222,9 +223,14 @@ export async function openVizProject(ctx, id = null, { item } = {}) {
   if (document.querySelector('.ve')) return;
   let p = null;
   if (id) p = (await listVizProjects()).find((x) => x.id === id) || null;
+  let fresh = false;
   if (!p) {
-    p = makeProject([newItem(1, defaultWidth(ctx))], palOf(ctx.getDoc()));
+    /* nouveau projet : on choisit d'abord le type de la 1re dataviz (Annuler = pas de projet) */
+    const kind = await pickVizType({ doc: ctx.getDoc() });
+    if (!kind || document.querySelector('.ve')) return;
+    p = makeProject([newItem(1, defaultWidth(ctx), kind)], palOf(ctx.getDoc()));
     await rawPut(p);
+    fresh = true;
   }
   if (!p.palette) p.palette = palOf(ctx.getDoc()); // projet d'avant les couleurs enregistrées : il garde celles d'aujourd'hui
   /* contexte de l'éditeur : le document du projet ; une modification des couleurs est enregistrée dans le projet */
@@ -235,7 +241,7 @@ export async function openVizProject(ctx, id = null, { item } = {}) {
   };
   const vctx = { ...ctx, getDoc: () => pdoc, changed: savePal, restructure: savePal };
   session = { ctx, vctx, p, ed: null, timer: 0, switching: false };
-  openItem(item || p.active);
+  openItem(item || p.active, fresh ? 'data' : null);
 }
 /** Reprend le projet le plus récent (nouveau projet s'il n'y en a pas) */
 export async function openLastVizProject(ctx) {
@@ -243,7 +249,7 @@ export async function openLastVizProject(ctx) {
   return openVizProject(ctx, all[0] ? all[0].id : null);
 }
 
-function openItem(itemId) {
+function openItem(itemId, startTab = null) {
   const { ctx, vctx, p } = session;
   const it = p.items.find((x) => x.id === itemId) || p.items[0];
   p.active = it.id;
@@ -256,6 +262,7 @@ function openItem(itemId) {
     width: it.width,
     ctx: vctx,
     fileStem: (x) => itemStem(it)(x),
+    startTab,
     solo: {
       save: (viz, w) => {
         it.viz = viz;
@@ -273,12 +280,12 @@ function openItem(itemId) {
   });
 }
 /** passe à une autre dataviz du projet : l'éditeur se referme (tout est déjà enregistré) et se rouvre sur elle */
-function switchTo(itemId) {
+function switchTo(itemId, startTab = null) {
   if (!session || !session.ed) return;
   session.switching = true;
   session.ed.close(true);
   session.switching = false;
-  openItem(itemId);
+  openItem(itemId, startTab);
 }
 
 /* ---------- Colonne de gauche : nom du projet et ses dataviz ---------- */
@@ -385,11 +392,13 @@ function sidebar(cur) {
       {
         type: 'button',
         class: 'pp-btn',
-        onclick: () => {
-          const it = newItem(p.items.length + 1, cur.width);
+        onclick: async () => {
+          const kind = await pickVizType({ doc: session.vctx.getDoc(), current: cur.viz.kind }); // couleurs du projet
+          if (!kind || !session) return;
+          const it = newItem(p.items.length + 1, cur.width, kind);
           p.items.push(it);
           touch();
-          switchTo(it.id);
+          switchTo(it.id, 'data');
         },
       },
       ico('plus'),

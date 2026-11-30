@@ -140,6 +140,7 @@ test('accueil : projets dataviz avec aperçu', async ({ page }) => {
   await openApp(page, 'default');
   await page.locator('.menu-btn', { hasText: 'File' }).click();
   await page.locator('.menu-pop:not([hidden]) .menu-item', { hasText: 'New dataviz project…' }).click();
+  await page.locator('.vtp-opt[data-kind="bars"]').click();
   await page.locator('.ve-close').click();
   await page.locator('.fs-tab-home').click();
   const card = page.locator('.fs-home .fh-card', { hasText: /_dataviz/ });

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.150.0 — 2026-11-30
+- Nouvelle dataviz (projet dataviz, nouvelle dataviz d'un projet ou colonne d'une factsheet qui devient dataviz) : une fenêtre montre tous les types, chacun avec un aperçu ; après le choix, l'éditeur s'ouvre sur le tableau de données
+
 ## 1.149.0 — 2026-11-30
 - Dataviz : un clic sur un libellé ouvre sa barre de mise en forme pour tous les types (frise, gaufre, enquête, sankey, soleil, bulles, treemap, liste d'icônes), un clic sur une couleur (formes, flux, pastilles de légende) ouvre le choix de couleur
 - Anneau : titres et textes des libellés réglés à part dans l'aperçu (gras retirable) ; heatmap : noms des lignes et en-têtes de colonnes aussi ; la carte Textes ne garde que les textes
