@@ -1565,7 +1565,12 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
       return;
     }
     if (e.key === 'Escape') {
-      if (leaving || document.querySelector('dialog[open], .cs-pop, .cpop, .pal2-wrap, .ce')) return;
+      if (
+        leaving ||
+        document.body.classList.contains('dragging') ||
+        document.querySelector('dialog[open], .cs-pop, .cpop, .pal2-wrap, .ce')
+      )
+        return; // un glissement en cours : Échap l'annule (vizdata.js, vizreorder.js), l'éditeur reste ouvert
       if (textSel) {
         e.preventDefault();
         closeTbar();

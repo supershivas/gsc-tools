@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.157.0 — 2026-11-30
+- Tableau de données des dataviz : une poignée à côté du numéro de ligne ou de la lettre de colonne permet de glisser toute la ligne ou la colonne à une autre place ; les autres se réorganisent en direct, Échap annule, les flèches du clavier déplacent d'un rang
+- Les valeurs et les couleurs d'une colonne la suivent ; la colonne de référence de la heatmap aussi
+
 ## 1.156.0 — 2026-11-30
 - Accueil d'un projet dataviz : couleur des textes pour tous les styles ou style par style (titres, texte, légendes et axes, valeurs, source, chiffre clé), couleur et épaisseur des contours par défaut, arrondi des coins ; appliqués à l'aperçu et aux exports
 

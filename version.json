@@ -1,7 +1,7 @@
 {
-  "version": "1.156.0",
+  "version": "1.157.0",
   "date": "2026-11-30",
   "changes": [
-    "Accueil d'un projet dataviz : couleur des textes (pour tous les styles ou style par style), couleur et épaisseur des contours par défaut, arrondi des coins"
+    "Tableau de données des dataviz : poignée pour glisser une ligne ou une colonne à une autre place, les autres se réorganisent en direct (flèches du clavier : un rang)"
   ]
 }
