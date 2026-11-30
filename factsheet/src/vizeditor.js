@@ -18,11 +18,23 @@ import { confirmBox } from './dialogs.js';
 import { startReorder } from './vizreorder.js';
 import { newSide, SIDE_FIELDS, HEAD_STYLE_FIELD } from './viz/index.js';
 import { gridEditor, tableAdapter, recordsAdapter } from './vizdata.js';
+import { num, decimalOf } from './dataparse.js';
 import { t } from './i18n.js';
 import { openVizExport } from './vizexport.js';
 import { CARDS, groupOf, fieldsOf, subsections, SUBS } from './vizgroups.js';
 import { styleOf, splitText, allOf, ownOf } from './viz/labelstyle.js';
 
+/** Styles proposés dans la barre d'un libellé (clés de TYPE : corps et gras lus dans les réglages du texte du document) */
+const STYLE_PRESETS = [
+  ['', 'Auto'],
+  ['section', 'Titre de section'],
+  ['subsection', 'Sous-section'],
+  ['bodyBold', 'Texte gras'],
+  ['body', 'Texte'],
+  ['small', 'Texte petit'],
+  ['caption', 'Légende'],
+  ['source', 'Source'],
+];
 const W_MIN = 40,
   W_MAX = 4000; // largeur libre de l'aperçu, en px CSS
 const fmtPx = (v) => String(Math.round(v * 1000) / 1000);
@@ -905,6 +917,9 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
      est retirée, pour que le libellé continue de suivre la carte. */
   const tbar = h('div', { class: 'vt-bar', role: 'toolbar', 'aria-label': t('Mise en forme du libellé'), hidden: true }),
     tring = h('div', { class: 'vt-ring', hidden: true });
+  const edRow = h('div', { class: 'vt-edit' }), // champs du texte (réécrit pendant la frappe)
+    toolRow = h('div', { class: 'vt-tools' }); // portée, style, gras, taille, couleur…
+  tbar.append(edRow, toolRow);
   root.append(tring, tbar);
   /* `textSel` = chemin de l'élément (`rows.2`) ou `*` (libellés sans élément propre : treemap, bulles…, toujours « Tous les libellés »),
      `textIdx` = rang du nœud cliqué parmi ceux de même chemin, `tScope` = 'one' (ce libellé) | 'all' (tous, `opts.names`) */
@@ -924,6 +939,8 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
         o = col.viz.opts;
       return { node: key, get st() { return (o.nodeSt || {})[key]; } }; // prettier-ignore
     }
+    if (path === 'head') return col.viz.head || (col.viz.head = { title: '', source: '' }); // titre et source de la dataviz
+    if (path.startsWith('val:')) return null; // valeur d'une cellule : pas de style, seulement le nombre
     return getPath(col.viz.opts, path.split('.'));
   };
   const textItem = () => {
@@ -1005,13 +1022,19 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
   };
   function closeTbar() {
     textSel = null;
+    edFor = null;
+    edRow.replaceChildren();
     tbar.hidden = true;
     tring.hidden = true;
     document.querySelectorAll('.cpop').forEach((n) => n.remove());
+    if (edDirty) {
+      edDirty = false;
+      buildForm(); // la carte Textes et les données montrent les textes réécrits dans l'aperçu
+    }
   }
   /* `bold: false` est gardé (retire le gras d'un libellé gras par son style de base) ; les autres valeurs vides sont retirées */
   const blank = (k, v) => v === undefined || v === '' || v === 0 || (v === false && k !== 'bold');
-  function setSt(k, v) {
+  function applySt(k, v) {
     if (scopeAll()) {
       /* tous les libellés : réglage commun ; les styles propres de cette clé s'effacent pour que tous suivent */
       const names = { ...(allOf(col.viz.opts, textPart().chan) || {}) };
@@ -1020,7 +1043,6 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
       putAll(names);
       dropLegacy(k);
       labelItems().forEach((x) => dropOwn(x, k));
-      fctx.changed();
       return;
     }
     const it = textItem();
@@ -1030,7 +1052,124 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
     if (blank(k, v) || v === all) delete st[k];
     else st[k] = v;
     putOwn(it, st);
+  }
+  function setSt(k, v) {
+    applySt(k, v);
     fctx.changed();
+  }
+  /** style de paragraphe du document appliqué au libellé (corps et gras du style, lus dans les réglages du texte du document) */
+  function setPreset(key) {
+    const ty = renderCtx(doc).forType('viz').type,
+      sty = key && ty[key];
+    applySt('size', sty ? sty.size : undefined);
+    applySt('bold', sty ? sty.weight >= 700 : undefined);
+    fctx.changed();
+  }
+
+  /* ----- textes réécrits dans la barre : libellés, noms de colonnes, nœuds, titre et source, valeurs ----- */
+  let edFor = null, // chemin dont les champs sont affichés (gardés pendant la frappe : le focus reste)
+    edDirty = false;
+  const KEY_LABEL = { label: 'Libellé', answer: 'Réponse', name: 'Nom', title: 'Titre', text: 'Texte', date: 'Date', source: 'Source' };
+  const decOf = () => decimalOf(doc.locale || 'en-GB');
+  /** nouveau nom d'un nœud calculé : réécrit dans les données (`renameNode` du type), son style le suit */
+  function renameNodeTo(old, name) {
+    const ty = VIZ_TYPES[col.viz.kind] || {},
+      v = String(name || '').trim();
+    if (!ty.renameNode || !v) return;
+    const parts = old.split(' / '),
+      nk = [...parts.slice(0, -1), v].join(' / ');
+    if (nk === old) return;
+    const o = col.viz.opts;
+    ty.renameNode(o, old, v);
+    if (o.nodeSt) {
+      const m = {};
+      for (const [k, st] of Object.entries(o.nodeSt)) m[k === old ? nk : k.startsWith(old + ' / ') ? nk + k.slice(old.length) : k] = st;
+      o.nodeSt = m;
+    }
+    textSel = edFor = 'node:' + nk;
+    textIdx = 0;
+  }
+  /** champs du texte choisi : [{ label, get, set, multi, num, onCommit }] */
+  function textFields() {
+    const { path, chan } = textPart(),
+      o = col.viz.opts;
+    if (!path || path === '*') return [];
+    if (path.startsWith('val:')) {
+      const p = path.slice(4).split('.');
+      return [
+        {
+          label: 'Valeur',
+          num: true,
+          get: () => {
+            const v = getPath(o, p);
+            return v == null ? '' : String(v).replace('.', decOf());
+          },
+          set: (v) => {
+            const n = num(v, decOf());
+            if (n !== null) setPath(o, p, n);
+          },
+        },
+      ];
+    }
+    const it = textItem();
+    if (!it) return [];
+    if (it.node !== undefined)
+      return (VIZ_TYPES[col.viz.kind] || {}).renameNode
+        ? [{ label: 'Nom', get: () => it.node.split(' / ').pop(), onCommit: (v) => renameNodeTo(it.node, v) }]
+        : [];
+    let keys;
+    if (path === 'head') keys = [chan];
+    else if (chan === 'head' || chan === 'leg') keys = ['name'];
+    else if (chan) keys = [chan];
+    else if ('label' in it) keys = ['label'];
+    else if ('answer' in it) keys = ['answer'];
+    else keys = ['title', 'text'].filter((k) => k in it); // frise (titre et texte), liste d'icônes (texte)
+    if (!keys.length && 'name' in it) keys = ['name'];
+    return keys.map((k) => ({
+      label: KEY_LABEL[k] || k,
+      multi: k !== 'name' && k !== 'date' && k !== 'answer',
+      get: () => String(it[k] ?? ''),
+      set: (v) => (it[k] = v),
+    }));
+  }
+  function buildEditRow() {
+    edFor = textSel;
+    edRow.replaceChildren(
+      ...textFields().map((f) => {
+        const multi = !!f.multi,
+          inp = h(multi ? 'textarea' : 'input', {
+            class: 'vt-in' + (f.num ? ' num' : ''),
+            ...(multi
+              ? { rows: Math.min(4, Math.max(1, f.get().split('\n').length)) }
+              : { type: 'text', inputMode: f.num ? 'decimal' : null }),
+            value: f.get(),
+            'aria-label': t(f.label),
+            placeholder: t(f.label),
+          });
+        if (multi) inp.value = f.get();
+        if (f.set)
+          inp.addEventListener('input', () => {
+            f.set(inp.value);
+            edDirty = true;
+            fctx.changed();
+          });
+        if (f.onCommit)
+          inp.addEventListener('change', () => {
+            f.onCommit(inp.value);
+            edDirty = true;
+            fctx.changed();
+          });
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') return; // Échap ferme la barre (géré par l'éditeur)
+          e.stopPropagation(); // la frappe ne déclenche aucun raccourci de l'éditeur
+          if (e.key === 'Enter' && !(multi && e.shiftKey)) {
+            e.preventDefault();
+            inp.blur(); // Entrée valide ; Maj + Entrée : retour à la ligne
+          }
+        });
+        return h('label', { class: 'vt-field' }, h('span', { textContent: t(f.label) }), inp);
+      }),
+    );
   }
   function placeTbar() {
     const n = textNode();
@@ -1057,8 +1196,45 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
   }
   function buildTbar() {
     const it = textItem(),
-      chan = textPart().chan;
-    if (!it && textPart().path !== '*') return closeTbar();
+      chan = textPart().chan,
+      path = textPart().path;
+    if (!it && path !== '*' && !path.startsWith('val:')) return closeTbar();
+    if (edFor !== textSel) buildEditRow();
+    const closeBtn = () =>
+      h('button', { type: 'button', class: 'vt-b', title: t('Fermer (Échap)'), 'aria-label': t('Fermer'), onclick: closeTbar }, ico('x'));
+    /* titre ou source de la dataviz : leur texte, et le style du titre ; valeur d'une cellule : son nombre */
+    if (path === 'head' || path.startsWith('val:')) {
+      const hd = col.viz.head || {};
+      toolRow.replaceChildren(
+        ...[
+          path === 'head' && chan === 'title'
+            ? h(
+                'select',
+                {
+                  class: 'vt-style',
+                  'aria-label': t(HEAD_STYLE_FIELD.label),
+                  title: t(HEAD_STYLE_FIELD.label),
+                  onchange: (e) => {
+                    hd.style = e.target.value;
+                    edDirty = true;
+                    fctx.changed();
+                  },
+                },
+                ...Object.entries(HEAD_STYLE_FIELD.options).map(([k, l]) =>
+                  h('option', { value: k, textContent: t(l), selected: (hd.style || HEAD_STYLE_FIELD.def) === k }),
+                ),
+              )
+            : h('span', {
+                class: 'hint vt-note',
+                textContent: t(path === 'head' ? 'Source de la dataviz' : 'Valeur de la cellule (onglet Données)'),
+              }),
+          h('span', { class: 'pp-sp' }),
+          closeBtn(),
+        ].filter(Boolean),
+      );
+      placeTbar();
+      return;
+    }
     const all = scopeAll(),
       eff = styleOf(col.viz.opts, all ? null : it, chan),
       own = ownSt(it) || {},
@@ -1148,9 +1324,21 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
             scopeBtn('one', 'Ce libellé'),
             scopeBtn('all', 'Tous les libellés'),
           );
-    tbar.replaceChildren(
+    /* style de paragraphe du document posé sur le libellé (corps et gras) ; « Auto » = style du type */
+    const ty = renderCtx(doc).forType('viz').type,
+      preset =
+        STYLE_PRESETS.find(([k]) => k && ty[k] && +eff.size === +ty[k].size && !!eff.bold === ty[k].weight >= 700) || STYLE_PRESETS[0];
+    const styleSel = h(
+      'select',
+      { class: 'vt-style', 'aria-label': t('Style'), title: t('Style'), onchange: (e) => setPreset(e.target.value) },
+      ...STYLE_PRESETS.map(([k, l]) => h('option', { value: k, textContent: t(l), selected: k === preset[0] })),
+    );
+    toolRow.replaceChildren(
       ...[
         scope,
+        sep(),
+        styleSel,
+        sep(),
         sep(),
         tog('bold', 'bold', 'Gras'),
         tog('italic', 'italic', 'Italique'),
@@ -1162,30 +1350,6 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
         sep(),
         colorBtn,
         sep(),
-        it && textBoxes.has(it)
-          ? h(
-              'button',
-              {
-                type: 'button',
-                class: 'vt-b',
-                title: t('Modifier le texte'),
-                'aria-label': t('Modifier le texte'),
-                onclick: () => {
-                  const acc = (accs[col.viz.kind] ||= { cur: null, first: null });
-                  acc.cur = 'dv-head';
-                  shut.delete('dv-head');
-                  buildForm();
-                  const box = textBoxes.get(it);
-                  if (box) {
-                    box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-                    const f = box.querySelector('input, [contenteditable="true"], textarea');
-                    if (f) f.focus();
-                  }
-                },
-              },
-              ico('pencil'),
-            )
-          : null,
         h(
           'button',
           {
@@ -1209,8 +1373,8 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
           },
           ico('rotate-2'),
         ),
-        h('button', { type: 'button', class: 'vt-b', title: t('Fermer (Échap)'), 'aria-label': t('Fermer'), onclick: closeTbar }, ico('x')),
-      ].filter(Boolean), // sans élément dans la carte Textes : pas de bouton « Modifier le texte » (jamais de texte « null »)
+        closeBtn(),
+      ].filter(Boolean), // jamais de `null` passé à replaceChildren (il deviendrait le texte « null »)
     );
     placeTbar();
   }

@@ -1,8 +1,8 @@
 {
-  "version": "1.151.0",
+  "version": "1.152.0",
   "date": "2026-11-30",
   "changes": [
-    "Dataviz : accolades et traits de liaison décochés par défaut",
-    "Accolade « évolution » : écart calculé automatiquement entre la première et la dernière ligne, en % ou en brut ; on peut toujours saisir sa propre valeur et son texte"
+    "Dataviz : un clic sur un texte de la visualisation (libellé, nom de colonne, nœud, titre, source, valeur) permet de le réécrire directement",
+    "La barre de mise en forme propose les styles du document (titre, sous-section, texte, légende, source…)"
   ]
 }

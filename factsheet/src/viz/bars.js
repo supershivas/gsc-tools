@@ -16,6 +16,7 @@ import {
   SERIF,
   round3,
   calloutBlock,
+  editVal,
   calloutFields,
   calloutValue,
   drawLegend,
@@ -265,7 +266,7 @@ export default {
       linesH = (l, i) => (richOf(i) ? l.reduce((a, x) => a + x.lh, 0) : l.length * labLh),
       catMore = Math.max(0, ...catLines.map((l, i) => linesH(l, i) - labLh)),
       catH = catH0 + catMore;
-    const LG = o.legend && !legIn ? layoutLegend(seriesLegend(series, env), W, T) : null;
+    const LG = o.legend && !legIn ? layoutLegend(seriesLegend(series, env, o), W, T) : null;
     const baseY = H - (LG ? VIZ.legendGap + LG.h : 0) - catH - xT,
       plotTop = VIZ.plotTop + yT,
       plotH = baseY - plotTop;
@@ -392,17 +393,22 @@ export default {
         const f = fitIn(fmt(v, env.locale, o.decimals) + suffix, 700, SERIF, numPx);
         if (hh >= f.size + 8) {
           svg.append(
-            s(
-              'text',
-              {
-                x: cx,
-                y: top + 0.82 * f.size,
-                'text-anchor': 'middle',
-                'font-size': f.size,
-                'font-weight': 700,
-                style: { fontFamily: 'var(--t-captionNum-family)' },
-              },
-              f.text,
+            editVal(
+              s(
+                'text',
+                {
+                  x: cx,
+                  y: top + 0.82 * f.size,
+                  'text-anchor': 'middle',
+                  'font-size': f.size,
+                  'font-weight': 700,
+                  style: { fontFamily: 'var(--t-captionNum-family)' },
+                },
+                f.text,
+              ),
+              env,
+              i,
+              sr ? j : null,
             ),
           );
           top += f.size + 3;
@@ -448,13 +454,18 @@ export default {
       else series.forEach((sr, j) => inside(i, j, numVal(r, j), sr));
     });
     const vMax = slot / (stacked ? 1 : k) - 2;
-    const valText = (x, y, v) => {
+    const valText = (x, y, v, i, j) => {
       const f = fitText(fmt(v, env.locale, o.decimals) + suffix, 700, SERIF, numPx, vMax, 0.5);
       svg.append(
-        s(
-          'text',
-          { x, y, 'text-anchor': 'middle', 'font-size': f.size, 'font-weight': 700, style: { fontFamily: 'var(--t-captionNum-family)' } },
-          f.text,
+        editVal(
+          s(
+            'text',
+            { x, y, 'text-anchor': 'middle', 'font-size': f.size, 'font-weight': 700, style: { fontFamily: 'var(--t-captionNum-family)' } },
+            f.text,
+          ),
+          env,
+          i,
+          j,
         ),
       );
     };
@@ -463,7 +474,9 @@ export default {
         if (stacked) {
           if (!inValue.has(i + ':0')) valText(barX[i][0] + bw / 2, yOf(total(r)) - 3, total(r));
         } else
-          series.forEach((_, j) => (inValue.has(i + ':' + j) ? null : valText(barX[i][j] + bw / 2, yOf(numVal(r, j)) - 3, numVal(r, j))));
+          series.forEach((_, j) =>
+            inValue.has(i + ':' + j) ? null : valText(barX[i][j] + bw / 2, yOf(numVal(r, j)) - 3, numVal(r, j), i, j),
+          );
       });
     if (!o.labelIn)
       catLines.forEach((lines, i) => {
@@ -485,7 +498,7 @@ export default {
     if (LG) {
       if (LG.lines.length > 1)
         drawLegendWrap(svg, LG, H - LG.h); // noms trop longs pour une ligne : la légende passe à la ligne, au même corps
-      else drawLegend(svg, seriesLegend(series, env), H - VIZ.legendH, W, null, null, T);
+      else drawLegend(svg, seriesLegend(series, env, o), H - VIZ.legendH, W, null, null, T);
     }
     rows.forEach((_, i) => svg.append(reorderHit(env, 'rows', i, 'x', px0 + slot * i, 0, slot, baseY + catH)));
     return { node: svg };

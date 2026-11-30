@@ -139,7 +139,7 @@ function withHead(viz, node, env) {
   const wrap = el('div', { class: 'viz-wrap' });
   if ((hd.title || '').trim()) {
     // titre : une ligne = un paragraphe, préfixes # à ##### = titre 1, titre 2, légende, chiffre clé, chiffre clé (petit)
-    const T = el('div', { class: 'viz-title' });
+    const T = el('div', { class: 'viz-title', ...(env && env.ui ? { 'data-text': 'head@title', style: { cursor: 'text' } } : {}) }); // modifiable au clic dans l'éditeur
     String(hd.title)
       .replace(/\r\n?/g, '\n')
       .split('\n')
@@ -152,7 +152,14 @@ function withHead(viz, node, env) {
     wrap.append(T);
   }
   wrap.append(node);
-  if ((hd.source || '').trim()) wrap.append(el('div', { class: 'viz-source', innerHTML: inlineMk(hd.source, false, env.rc.typo) }));
+  if ((hd.source || '').trim())
+    wrap.append(
+      el('div', {
+        class: 'viz-source',
+        innerHTML: inlineMk(hd.source, false, env.rc.typo),
+        ...(env && env.ui ? { 'data-text': 'head@source', style: { cursor: 'text' } } : {}),
+      }),
+    );
   return wrap;
 }
 

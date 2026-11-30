@@ -862,3 +862,15 @@ dialog.modal.vtp[open]{display:flex;flex-direction:column}
 .vtp-thumb{height:110px;overflow:hidden;border-radius:var(--radius-sm);background:var(--ui-panel);border:1px solid var(--ui-line);pointer-events:none}
 .vtp-sheet{transform:scale(.62);transform-origin:0 0;padding:8px;box-sizing:content-box;box-shadow:none;background:transparent}
 .vtp-name{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);font-weight:600}.vtp-name .ti{font-size:var(--fs-lg);color:var(--ui-mute)}
+/* Barre d'un libellé : textes réécrits (au-dessus), outils de mise en forme (dessous) */
+.vt-bar{flex-direction:column;align-items:stretch;gap:4px}
+.vt-tools{display:flex;align-items:center;gap:2px}
+.vt-edit{display:flex;flex-direction:column;gap:4px;padding:2px 2px 6px;border-bottom:1px solid var(--ui-line)}
+.vt-edit:empty{display:none}
+.vt-field{display:flex;align-items:flex-start;gap:8px;font-size:var(--fs-xs);color:var(--ui-mute)}
+.vt-field>span{flex:none;width:52px;padding-top:7px}
+.vt-in{flex:1;min-width:220px;min-height:32px;padding:6px 8px;border:1px solid var(--ui-line);border-radius:var(--radius-sm);background:var(--ui-panel);color:var(--ui-ink);font:inherit;font-size:var(--fs-sm);resize:vertical}
+.vt-in.num{font-variant-numeric:tabular-nums}
+.vt-in:focus-visible,.vt-style:focus-visible{outline:2px solid var(--ui-ink);outline-offset:1px}
+.vt-style{height:32px;max-width:150px;border:1px solid var(--ui-line);border-radius:var(--radius-sm);background:var(--ui-panel);color:var(--ui-ink);font:inherit;font-size:var(--fs-sm)}
+.vt-note{padding:0 6px;font-size:var(--fs-xs)}

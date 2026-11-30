@@ -10,6 +10,13 @@ const ALIGN = { justify: sankeyJustify, left: sankeyLeft, right: sankeyRight, ce
 
 export default {
   label: 'Sankey',
+  /** nom d'un nœud réécrit dans l'aperçu : toutes les lignes où il est source ou cible */
+  renameNode(o, key, name) {
+    for (const r of o.rows || []) {
+      if (String(r.source || '').trim() === key) r.source = name;
+      if (String(r.target || '').trim() === key) r.target = name;
+    }
+  },
   icon: 'chart-sankey',
   family: 'flow',
   defaults: () => ({

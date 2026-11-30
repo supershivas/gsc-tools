@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.152.0 — 2026-11-30
+- Dataviz : un clic sur un texte de la visualisation ouvre sa barre avec son texte à réécrire (libellés, noms de colonnes en légende, nœuds du sankey et des hiérarchiques, titre, source) ; un clic sur une valeur permet de changer le nombre
+- Barre de mise en forme : menu des styles du document (titre de section, sous-section, texte, légende, source…), en plus du gras, de l'italique, du souligné, de la taille et de la couleur
+
 ## 1.151.0 — 2026-11-30
 - Dataviz : accolades et traits de liaison décochés par défaut pour toute nouvelle dataviz
 - Accolade « évolution » (barres, barres horizontales) : écart calculé automatiquement entre la première et la dernière ligne, en % ou en brut ; une valeur saisie prime, le texte reste libre

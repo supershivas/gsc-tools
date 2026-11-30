@@ -27,6 +27,7 @@ import {
   refH,
   typeIn,
   seriesLegend,
+  editVal,
 } from './util.js';
 import { axesFields, axisTitleFields, refFields } from './axes.js';
 import { t } from '../i18n.js';
@@ -324,17 +325,22 @@ export default {
         if (o.showValues) {
           const f = fitText(fmt(numVal(r, j), env.locale, o.decimals) + suffix, 700, SERIF, numPx, slot - 2, 0.5);
           svg.append(
-            s(
-              'text',
-              {
-                x: xOf(i),
-                y: yOf(numVal(r, j)) - R - 3, // au-dessus du point, même sans point
-                'text-anchor': 'middle',
-                'font-size': f.size,
-                'font-weight': 700,
-                style: { fontFamily: 'var(--t-captionNum-family)' },
-              },
-              f.text,
+            editVal(
+              s(
+                'text',
+                {
+                  x: xOf(i),
+                  y: yOf(numVal(r, j)) - R - 3, // au-dessus du point, même sans point
+                  'text-anchor': 'middle',
+                  'font-size': f.size,
+                  'font-weight': 700,
+                  style: { fontFamily: 'var(--t-captionNum-family)' },
+                },
+                f.text,
+              ),
+              env,
+              i,
+              j,
             ),
           );
         }
@@ -399,7 +405,7 @@ export default {
     if (legend)
       drawLegend(
         svg,
-        seriesLegend(series, env),
+        seriesLegend(series, env, o),
         H - VIZ.legendH,
         W,
         series.some((sr) => dashOf(sr, lw)) ? { dashOf: (sr) => dashOf(sr, lw), w: lw } : null,

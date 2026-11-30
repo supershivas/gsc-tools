@@ -16,6 +16,7 @@ import {
   hierKey,
   topColorPath,
   topLegend,
+  renameHierNode,
 } from './hier.js';
 
 /** séparation radiale des anneaux, en px (def : aucune) */
@@ -36,6 +37,7 @@ function arc(a0, a1, r0, r1) {
 
 export default {
   label: 'Sunburst',
+  renameNode: renameHierNode, // nom d'un nœud réécrit dans l'aperçu
   icon: 'chart-arcs',
   family: 'hier',
   defaults: () => ({

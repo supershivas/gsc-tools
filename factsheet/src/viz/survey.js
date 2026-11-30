@@ -24,6 +24,10 @@ function hexDisc(n, d) {
 
 export default {
   label: 'Résultats d’enquête',
+  /** nom d'un groupe réécrit dans l'aperçu : toutes ses lignes */
+  renameNode(o, key, name) {
+    for (const r of o.rows || []) if (String(r.group || '').trim() === key) r.group = name;
+  },
   icon: 'chart-circles',
   family: 'part',
   boxed: true,

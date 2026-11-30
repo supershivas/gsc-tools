@@ -304,6 +304,7 @@ const EN = {
   verso: 'back',
   'Exporter en PDF': 'Export to PDF',
   Annuler: 'Cancel',
+  'Valeur de la cellule (onglet Données)': 'Cell value (Data tab)',
   'Choisir le type de dataviz': 'Choose the dataviz type',
   'Le type se change ensuite à tout moment dans l’éditeur (carte Type).': 'You can change the type at any time in the editor (Type card).',
   Exporter: 'Export',

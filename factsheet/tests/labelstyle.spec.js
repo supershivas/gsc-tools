@@ -217,3 +217,81 @@ test('tout fermer : l’accueil reste, aucun onglet, même après rechargement',
   await expect(page.locator('.fs-tab')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
+
+/* Textes modifiables au clic : la barre du libellé porte son texte (réécrit pendant la frappe), un style du document, les valeurs et les nœuds */
+test('aperçu : texte, valeur, nœud et style réécrits depuis la barre', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openApp(page, 'default');
+  const setKind = async (kind) => {
+    await page.evaluate(
+      ([key, kind]) => {
+        const doc = JSON.parse(localStorage.getItem(key));
+        const col = doc.sections.flatMap((s) => s.subs.flatMap((b) => b.cols)).find((c) => c.viz);
+        col.viz = { kind, opts: null, head: { title: 'Titre de test', source: 'Source de test' }, side: { pos: 'none' } };
+        localStorage.setItem(key, JSON.stringify(doc));
+      },
+      [DOC_KEY, kind],
+    );
+    await page.reload();
+    await page.waitForSelector('#stage .page');
+    await page
+      .locator('#tree .col-row', { hasText: /Dataviz/ })
+      .first()
+      .click();
+    const open = page.locator('#props button.primary').first();
+    if (!(await open.count())) await page.locator('#props .pp-chev').first().click();
+    await open.click();
+    await page.locator('.ve-tab[data-tab=viz]').click();
+    await page.waitForTimeout(400);
+  };
+  const vizOpts = () =>
+    page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('factsheet-creator-v1'));
+      return d.sections.flatMap((s) => s.subs.flatMap((b) => b.cols)).find((c) => c.viz).viz;
+    });
+  await setKind('hbars');
+  // libellé : texte réécrit pendant la frappe, le focus reste dans le champ
+  await page.locator('.ve-stage [data-text="rows.0"]').first().click({ force: true });
+  const inp = page.locator('.vt-edit .vt-in').first();
+  await expect(inp).toHaveValue(/criterion/);
+  await inp.fill('Brand new label');
+  await expect(page.locator('.ve-stage svg')).toContainText('Brand new label');
+  await expect(inp).toBeFocused();
+  // style du document : « Titre de section » grossit le libellé
+  await page.locator('.vt-bar .vt-style').selectOption('section');
+  await expect
+    .poll(async () => +(await page.locator('.ve-stage [data-text="rows.0"] [font-size]').first().getAttribute('font-size')))
+    .toBeGreaterThan(20);
+  await page.keyboard.press('Escape');
+  // valeur d'une cellule
+  await page.locator('.ve-stage [data-text^="val:rows.1.v.0"]').first().click({ force: true });
+  await page.locator('.vt-edit .vt-in').fill('33');
+  await expect(page.locator('.ve-stage svg')).toContainText('33%');
+  await page.keyboard.press('Escape');
+  // titre de la dataviz
+  await page.locator('.ve-stage [data-text="head@title"]').click();
+  await page.locator('.vt-edit .vt-in').fill('Autre titre');
+  await expect(page.locator('.ve-stage .viz-title')).toContainText('Autre titre');
+  await page.keyboard.press('Escape');
+  await page.locator('.ve-bar button.primary').click();
+  let v = await vizOpts();
+  expect(v.opts.rows[0].label).toBe('Brand new label');
+  expect(v.opts.rows[1].v[0]).toBe(33);
+  expect(v.head.title).toBe('Autre titre');
+  // nœud calculé (sankey) : renommé dans toutes les lignes, son style le suit
+  await setKind('sankey');
+  await page.locator('.ve-stage [data-text="node:Budget"]').first().click({ force: true });
+  await page.locator('.vt-bar button[aria-label="Italic"]').click();
+  const nIn = page.locator('.vt-edit .vt-in');
+  await nIn.fill('Total');
+  await nIn.press('Enter');
+  await expect(page.locator('.ve-stage [data-text="node:Total"]')).toHaveCount(1);
+  await expect(page.locator('.ve-stage [data-text="node:Total"]')).toHaveAttribute('font-style', 'italic');
+  await page.keyboard.press('Escape');
+  await page.locator('.ve-bar button.primary').click();
+  v = await vizOpts();
+  expect(v.opts.rows.filter((r) => r.source === 'Total').length).toBeGreaterThan(0);
+  expect(v.opts.rows.some((r) => r.source === 'Budget' || r.target === 'Budget')).toBe(false);
+  expect(v.opts.nodeSt.Total.italic).toBe(true);
+  expect(errors).toEqual([]);
+});

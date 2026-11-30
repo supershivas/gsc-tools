@@ -78,6 +78,14 @@ export const topLegend = (o, tops, env) =>
     text: env && env.ui ? nodeKey(x.name) : null,
     cpath: env && env.ui ? topColorPath(o.rows, x.name) : null,
   }));
+/** Renomme un nœud (clé « A / B ») dans les données : le niveau du nœud, sur les lignes de sa branche (barre de l'aperçu) */
+export function renameHierNode(o, key, name) {
+  const parts = String(key).split(' / '),
+    d = parts.length,
+    lk = ['l1', 'l2', 'l3'][d - 1];
+  if (!lk) return;
+  for (const r of o.rows || []) if (parts.every((p, i) => String(r['l' + (i + 1)] || '').trim() === p)) r[lk] = name;
+}
 export const topOf = (n) => (n.depth <= 1 ? n : n.ancestors().find((a) => a.depth === 1));
 /** opacité du fond selon la profondeur (1 = couleur pleine) */
 export const depthAlpha = (d) => [1, 1, 0.7, 0.45, 0.3][Math.min(d, 4)];

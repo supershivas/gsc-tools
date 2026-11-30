@@ -36,6 +36,7 @@ import {
   stripMk,
   inkOn,
   calloutBlock,
+  editVal,
   calloutFields,
   calloutValue,
   seriesLegend,
@@ -334,7 +335,7 @@ export default {
     const GF = { none: 0, tight: 0.5, normal: 1, loose: 2 },
       rGap = VIZ.hRowGap * (GF[o.rowSpace] ?? 1),
       sGap = VIZ.barGap * (GF[o.serSpace] ?? 1);
-    const LG = o.legend && !legIn ? layoutLegend(seriesLegend(series, env), W, T) : null,
+    const LG = o.legend && !legIn ? layoutLegend(seriesLegend(series, env, o), W, T) : null,
       legBlock = LG ? VIZ.legendGap + LG.h : 0,
       gaps = Math.max(0, rows.length - 1) * rGap;
     const natBh = VIZ.hBar * ({ thin: 0.6, thick: 1.5, xthick: 2 }[o.barSize] ?? 1),
@@ -390,7 +391,7 @@ export default {
     const nSeg = Math.max(0, Math.min(20, Math.floor(+o.segments || 0)));
     /* graduations (traits de séparation des segments) et libellé dans la barre */
     const NUMF = { 'font-size': numPx, 'font-weight': 700, style: { fontFamily: 'var(--t-captionNum-family)' } };
-    const decor = (yy, w, lab, valTxt) => {
+    const decor = (yy, w, lab, valTxt, vi = null, vj = null) => {
       for (let q = 1; q < nSeg; q++) {
         const xx = x0 + (span * q) / nSeg;
         if (xx < x0 + w - 0.5) svg.append(s('line', { x1: xx, y1: yy, x2: xx, y2: yy + bh, stroke: 'currentColor', 'stroke-width': SW }));
@@ -404,7 +405,15 @@ export default {
           s('text', { x: x0 + VIZ.iconGap, y: yy + bh / 2 + 0.33 * f.size, 'font-size': f.size, 'font-weight': T.caption.weight }, f.text),
         );
       }
-      if (fitsVal) svg.append(s('text', { ...NUMF, x: x0 + w - VIZ.iconGap, y: yy + bh / 2 + 0.33 * numPx, 'text-anchor': 'end' }, valTxt));
+      if (fitsVal)
+        svg.append(
+          editVal(
+            s('text', { ...NUMF, x: x0 + w - VIZ.iconGap, y: yy + bh / 2 + 0.33 * numPx, 'text-anchor': 'end' }, valTxt),
+            env,
+            vi,
+            vj,
+          ),
+        );
       return fitsVal;
     };
     const rowEnd = []; // bord droit de chaque ligne (barres et valeurs écrites après) : départ du pointillé de l'accolade
@@ -506,20 +515,27 @@ export default {
             w,
             [j === 0 && o.labelIn ? stripMk(r.label) : '', legIn || (o.labelIn && !r.label) ? sr.name : ''].filter(Boolean).join(' · '),
             o.showValues ? vTxt : '',
+            i,
+            j,
           );
           rowEnd[i] = Math.max(rowEnd[i], o.showValues && !ins ? valRight(x0 + w, vTxt) : x0 + w);
           if (o.showValues && !ins)
             svg.append(
-              s(
-                'text',
-                {
-                  x: x0 + w + VIZ.barGap * 1.5,
-                  y: yy + bh / 2 + 0.33 * numPx,
-                  'font-size': numPx,
-                  'font-weight': 700,
-                  style: { fontFamily: 'var(--t-captionNum-family)' },
-                },
-                fmt(numVal(r, j), env.locale, o.decimals) + suffix,
+              editVal(
+                s(
+                  'text',
+                  {
+                    x: x0 + w + VIZ.barGap * 1.5,
+                    y: yy + bh / 2 + 0.33 * numPx,
+                    'font-size': numPx,
+                    'font-weight': 700,
+                    style: { fontFamily: 'var(--t-captionNum-family)' },
+                  },
+                  fmt(numVal(r, j), env.locale, o.decimals) + suffix,
+                ),
+                env,
+                i,
+                j,
               ),
             );
         });
@@ -563,7 +579,7 @@ export default {
     if (LG) {
       if (LG.lines.length > 1)
         drawLegendWrap(svg, LG, H - LG.h); // noms trop longs pour une ligne : la légende passe à la ligne, au même corps
-      else drawLegend(svg, seriesLegend(series, env), H - VIZ.legendH, W, null, null, T);
+      else drawLegend(svg, seriesLegend(series, env, o), H - VIZ.legendH, W, null, null, T);
     }
     rows.forEach((_, i) => svg.append(reorderHit(env, 'rows', i, 'y', 0, rowY[i] - rGap / 2, W, slots[i] + rGap)));
     /* éditeur : trait à tirer entre libellés et barres (largeur des libellés), jamais exporté */
@@ -694,8 +710,8 @@ function renderPanels(o, W, env) {
         tw = mw(txt, 700, '"Source Serif 4", serif', numPx),
         pad = VIZ.iconGap * 0.67; // 6 px
       if (w >= tw + pad * 1.5)
-        svg.append(s('text', { ...NUMF, x: x + pad, y: mid + 0.33 * numPx, fill: inkOn(env, key) }, txt)); // dans la barre
-      else svg.append(s('text', { ...NUMF, x: Math.min(x + w + pad, x + pw - tw), y: mid + 0.33 * numPx }, txt)); // après la barre
+        svg.append(editVal(s('text', { ...NUMF, x: x + pad, y: mid + 0.33 * numPx, fill: inkOn(env, key) }, txt), env, i, j)); // dans la barre
+      else svg.append(editVal(s('text', { ...NUMF, x: Math.min(x + w + pad, x + pw - tw), y: mid + 0.33 * numPx }, txt), env, i, j)); // après la barre
     });
   });
   rows.forEach((_, i) => svg.append(reorderHit(env, 'rows', i, 'y', 0, rowY[i] - rGap / 2, W, slots[i] + rGap)));

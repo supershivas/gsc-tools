@@ -242,7 +242,16 @@ function dropCardBullets(card) {
 /** Dataviz lue dans un fichier (colonne ou dataviz seule) : absente ou sans réglages → dataviz neuve ; clés anciennes complétées */
 export function migrateViz(v) {
   if (!v || typeof v !== 'object') return newViz('bars');
-  if (!v.opts) return newViz(v.kind);
+  if (!v.opts) {
+    const nv = newViz(VIZ_TYPES[v.kind] ? v.kind : 'bars');
+    if (v.head && typeof v.head === 'object')
+      nv.head = {
+        title: String(v.head.title || ''),
+        source: String(v.head.source || ''),
+        ...(v.head.style ? { style: v.head.style } : {}),
+      }; // titre et source gardés
+    return nv;
+  }
   /* clés de « Axes et grille » absentes (fichier d'avant la carte) : écrites avec l'aspect d'alors, le panneau montre ce qui est dessiné */
   withAxesOrigin(v, true);
   /* réglages des types quittés (`switchKind`) : on ne garde que les types connus, avec des réglages en objet */

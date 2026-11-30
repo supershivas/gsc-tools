@@ -16,12 +16,14 @@ import {
   hierKey,
   topColorPath,
   topLegend,
+  renameHierNode,
 } from './hier.js';
 import { t } from '../i18n.js';
 import { nodeLabel } from './labelstyle.js';
 
 export default {
   label: 'Bulles hiérarchiques',
+  renameNode: renameHierNode, // nom d'un nœud réécrit dans l'aperçu
   icon: 'chart-bubble',
   family: 'hier',
   defaults: () => ({

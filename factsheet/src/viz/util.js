@@ -445,8 +445,23 @@ export const typeIn = (env) => (env && env.rc && env.rc.type) || TYPE;
     `line` = { dashOf(série) → tirets ou null, w } : légende de courbes avec au moins une série en tirets, la pastille devient un trait (même tirets, même épaisseur)
     traversé d'un point de la couleur de la série, comme dans le graphique */
 /** Colonnes d'un tableau « libellé × colonnes » pour la légende : pastille cliquable dans l'éditeur (couleur de la colonne) */
-export const seriesLegend = (series, env) =>
-  env && env.ui ? (series || []).map((sr, j) => ({ ...sr, cpath: `series.${j}.color` })) : series || [];
+export const seriesLegend = (series, env, o) =>
+  (series || []).map((sr, j) => ({
+    ...sr,
+    st: o ? styleOfLeg(o, sr) : null, // style du nom posé dans l'aperçu (canal `leg`)
+    ...(env && env.ui ? { cpath: `series.${j}.color`, text: `series.${j}@leg` } : {}),
+  }));
+/* style d'un nom de colonne en légende : tous (`namesOf.leg`) puis la colonne (`stOf.leg`) — même règle que styleOf (labelstyle.js) */
+const styleOfLeg = (o, sr) => {
+  const all = (o.namesOf || {}).leg || {},
+    own = (sr.stOf || {}).leg || {},
+    out = {};
+  for (const k of ['size', 'bold', 'italic', 'underline', 'color']) {
+    const v = own[k] ?? all[k];
+    if (v !== undefined && v !== '' && v !== 0 && (v !== false || k === 'bold')) out[k] = v;
+  }
+  return out;
+};
 export function drawLegend(svg, series, y, W = Infinity, line = null, scale = null, T = TYPE) {
   if (scale) return drawClassBar(svg, y, W, scale, T);
   const base = pxOf(T.caption.size),
@@ -502,10 +517,30 @@ export function drawLegend(svg, series, y, W = Infinity, line = null, scale = nu
           'stroke-width': SW,
         }),
       );
+    /* nom de la colonne : style posé dans l'aperçu (`sr.st`, seriesLegend), cliquable dans l'éditeur (`sr.text`) */
+    const st = sr.st || {},
+      px = +st.size > 0 ? pxOf(+st.size) : capPx,
+      wt = st.bold ? 700 : st.bold === false ? 400 : T.caption.weight;
     const lx = x + fixed,
-      t = need(base) > W ? ellipsize(names[i], T.caption.weight, SANS, capPx, room) : names[i];
-    g.append(s('text', { x: lx, y: y + VIZ.legendH / 2 + 0.33 * capPx, 'font-size': capPx, 'font-weight': T.caption.weight }, t));
-    x = lx + mw(t, T.caption.weight, SANS, capPx) + gap;
+      t = need(base) > W ? ellipsize(names[i], wt, SANS, px, room) : names[i];
+    g.append(
+      s(
+        'text',
+        {
+          'data-text': sr.text || null,
+          x: lx,
+          y: y + VIZ.legendH / 2 + 0.33 * px,
+          'font-size': px,
+          'font-weight': wt,
+          'font-style': st.italic ? 'italic' : null,
+          'text-decoration': st.underline ? 'underline' : null,
+          fill: st.color ? colorRef(st.color) : null,
+          style: sr.text ? { cursor: 'text' } : null,
+        },
+        t,
+      ),
+    );
+    x = lx + mw(t, wt, SANS, px) + gap;
   });
   svg.append(g);
 }
@@ -724,6 +759,15 @@ export const loadFonts = () =>
       ? Promise.all(FONT_SPECS.map((f) => document.fonts.load(f, 'AaÉé€0123 ').catch(() => {}))).then(() => document.fonts.ready)
       : Promise.resolve());
 
+/** Valeur d'une cellule écrite dans le graphique : cliquable dans l'éditeur pour la réécrire (`data-text="val:rows.<i>.v.<j>"`, vizeditor.js) ;
+    `j` null (total d'une barre empilée) : non modifiable */
+export function editVal(node, env, i, j) {
+  if (node && env && env.ui && j != null) {
+    node.setAttribute('data-text', `val:rows.${i}.v.${j}`);
+    node.style.cursor = 'text';
+  }
+  return node;
+}
 /** Rectangle invisible posé sur un élément réordonnable (éditeur seulement : `env.ui`) — voir vizreorder.js */
 export function reorderHit(env, key, i, axis, x, y, w, h) {
   if (!env || !env.ui) return null;
