@@ -245,3 +245,23 @@ test('bloc tableau : le petit bouton « Table… » de la barre au survol ouvre 
   await expect(page.locator('.te details.te-card summary').first()).toHaveText('Selection');
   expect(errors).toEqual([]);
 });
+
+test('éditeur : poignées de déplacement — une colonne prise d’emblée, sans sélection préalable ; flèches = un rang', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openApp(page, 'table');
+  await page.locator('[data-sel="col:0:0:0"]').first().dblclick();
+  await expect(page.locator('.te')).toBeVisible();
+  expect(await headTexts(page)).toEqual(['Country', 'Budget', 'Share', 'Trend']);
+  await expect(page.locator('.te .te-grip-row')).not.toHaveCount(0);
+  /* glisser la poignée de la colonne A sur la colonne B : réarrangement en direct, puis dépôt */
+  await drag(page, '.te .te-grip-col[data-i="0"]', '.te .te-ch[data-col="1"]', { drop: false });
+  await expect(page.locator('.te .drag-obj')).toHaveCount(1);
+  await expect(page.locator('.te .te-drop')).toHaveCount(1);
+  await page.mouse.up();
+  expect(await headTexts(page)).toEqual(['Budget', 'Country', 'Share', 'Trend']);
+  /* clavier : la poignée de la colonne B, flèche gauche = un rang */
+  await page.locator('.te .te-grip-col[data-i="1"]').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(() => headTexts(page)).toEqual(['Country', 'Budget', 'Share', 'Trend']);
+  expect(errors).toEqual([]);
+});

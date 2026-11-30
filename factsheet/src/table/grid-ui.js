@@ -2,7 +2,7 @@
    qu'à l'édition : calque de sélection, en-têtes de colonnes (A, B…) et de lignes (1, 2…), poignées de largeur (moteur commun
    `editor/split.js`) et de hauteur. Rien de tout cela n'est dans le document. La sélection appartient à l'éditeur (`getSel`/`setSel`) :
    { a: { r, c } (cellule active), b: { r, c } (autre coin) } ; le rectangle affiché l'agrandit aux fusions qu'il coupe (`mergeRect`). */
-import { h } from '../render.js';
+import { ico, h } from '../render.js';
 import { t } from '../i18n.js';
 import { renderTable, layoutTable, trackEdges } from './render.js';
 import { cellAt, mergeRect, moveTracks } from './model.js';
@@ -79,6 +79,32 @@ export function createGridUi({ holder, host, getTable, getEnv, getSel, setSel, s
           dataset: { row: i },
         }),
       );
+    /* poignées de déplacement : saisissent toute la ligne ou la colonne (même geste que la grille de données) ; flèches = un rang */
+    const grip = (axis, i, style) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'te-grip te-grip-' + axis,
+          style,
+          title: t(
+            axis === 'row' ? 'Glisser pour déplacer la ligne (flèches : un rang)' : 'Glisser pour déplacer la colonne (flèches : un rang)',
+          ),
+          'aria-label': t(axis === 'row' ? 'Déplacer la ligne' : 'Déplacer la colonne'),
+          dataset: { grip: axis, i },
+          onkeydown: (e) => {
+            const d = axis === 'row' ? { ArrowUp: -1, ArrowDown: 1 }[e.key] : { ArrowLeft: -1, ArrowRight: 1 }[e.key],
+              n = axis === 'row' ? R : C;
+            if (!d) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (i + d >= 0 && i + d < n) onReorder({ axis, a: i, b: i, to: i + d });
+          },
+        },
+        ico(axis === 'row' ? 'grip-vertical' : 'grip-horizontal'),
+      );
+    if (R > 1) for (let i = 0; i < R; i++) kids.push(grip('row', i, { top: (ys[i] + ys[i + 1]) / 2 - 8 + 'px' }));
+    if (C > 1) for (let j = 0; j < C; j++) kids.push(grip('col', j, { left: (xs[j] + xs[j + 1]) / 2 - 8 + 'px' }));
     for (let j = 1; j < C; j++)
       kids.push(
         h('div', { class: 'te-cw', style: { left: xs[j] + 'px' }, title: t('Glisser pour régler la largeur'), dataset: { split: j - 1 } }),
@@ -132,6 +158,16 @@ export function createGridUi({ holder, host, getTable, getEnv, getSel, setSel, s
     const tg = e.target;
     if (tg.closest('.te-edit')) return; // saisie en cours : le curseur se place dans le texte
     if (tg.closest('.te-cw')) return colResize(e, tg.closest('.te-cw'));
+    const gp = tg.closest('.te-grip');
+    if (gp) {
+      /* poignée : la ligne (colonne) entière est prise d'emblée, sans la sélectionner d'abord */
+      const hd = gp.dataset.grip === 'row' ? { row: +gp.dataset.i } : { col: +gp.dataset.i };
+      setSel(lineSel(hd));
+      const ro = reorderable(hd);
+      if (ro) return startReorder(e, ro, hd);
+      e.preventDefault();
+      return;
+    }
     if (tg.closest('.te-rh')) return rowResize(e, tg.closest('.te-rh'));
     if (tg.closest('[data-all]')) {
       e.preventDefault();

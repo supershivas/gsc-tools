@@ -916,3 +916,12 @@ td.dg-slot,th.dg-slot{background:var(--ui-bg);border-left:1px dashed var(--ui-mu
 .dg-ghost-grid{display:grid}
 .dg-ghost-cell{display:flex;align-items:center;min-width:0;overflow:hidden;padding:2px 4px;border:1px solid var(--ui-line);font-size:var(--fs-sm)}
 .dg-ghost-cell input,.dg-ghost-cell textarea,.dg-ghost-cell .dg-rich{width:100%;min-width:0;border:0;background:none}
+/* Éditeur de tableau : poignées de déplacement d'une ligne (à gauche des numéros) et d'une colonne (au-dessus des lettres) */
+.te-grip{position:absolute;display:flex;align-items:center;justify-content:center;width:16px;height:16px;padding:0;border:0;border-radius:var(--radius-xs);background:none;color:var(--ui-mute);cursor:grab;opacity:.5;touch-action:none}
+.te-grip .ti{font-size:var(--fs-sm)}
+.te-grip-row{left:-40px}
+.te-grip-col{top:-38px}
+.te-grip:focus-visible{opacity:1;outline:2px solid var(--ui-ink);outline-offset:1px}
+@media (hover:hover){.te-grip:hover{opacity:1;background:var(--ui-line)}}
+@media (pointer:coarse){.te-grip{opacity:1}}
+body.dragging .te-grip{cursor:grabbing}

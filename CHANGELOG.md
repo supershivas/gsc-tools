@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.158.0 — 2026-11-30
+- Éditeur de tableau : une poignée à gauche de chaque ligne et au-dessus de chaque colonne permet de la glisser d'emblée (sans la sélectionner d'abord), avec réorganisation en direct ; les flèches du clavier la déplacent d'un rang
+
 ## 1.157.0 — 2026-11-30
 - Tableau de données des dataviz : une poignée à côté du numéro de ligne ou de la lettre de colonne permet de glisser toute la ligne ou la colonne à une autre place ; les autres se réorganisent en direct, Échap annule, les flèches du clavier déplacent d'un rang
 - Les valeurs et les couleurs d'une colonne la suivent ; la colonne de référence de la heatmap aussi
