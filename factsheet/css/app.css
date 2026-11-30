@@ -874,3 +874,23 @@ dialog.modal.vtp[open]{display:flex;flex-direction:column}
 .vt-in:focus-visible,.vt-style:focus-visible{outline:2px solid var(--ui-ink);outline-offset:1px}
 .vt-style{height:32px;max-width:150px;border:1px solid var(--ui-line);border-radius:var(--radius-sm);background:var(--ui-panel);color:var(--ui-ink);font:inherit;font-size:var(--fs-sm)}
 .vt-note{padding:0 6px;font-size:var(--fs-xs)}
+/* Accueil d'un projet dataviz (vizsolo.js) : panneau sur l'éditeur, à droite de la colonne du projet */
+.ve-body{position:relative}
+.vp-home{position:absolute;top:0;bottom:0;left:220px;right:0;z-index:5;overflow:auto;background:var(--ui-bg);padding:20px 24px 40px}
+.vp-home-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}.vp-home-head h2{margin:0;font-size:var(--fs-xl)}
+.vp-home h3{margin:20px 0 8px;font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.06em;color:var(--ui-mute)}
+.vp-home section>.hint{margin:0 0 8px}
+.vp-home-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.vp-thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.vp-thumb{display:flex;flex-direction:column;gap:6px;min-height:44px;padding:8px;border:1px solid var(--ui-line);border-radius:var(--radius-md);background:var(--ui-panel);color:var(--ui-ink);font:inherit;text-align:left;cursor:pointer}
+.vp-thumb.on{border-color:var(--ui-ink)}
+.vp-thumb span{font-weight:600;font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (hover:hover){.vp-thumb:hover{border-color:var(--ui-ink)}}
+.vp-thumb-view{height:130px;overflow:hidden;border-radius:var(--radius-sm);border:1px solid var(--ui-line);pointer-events:none}
+.vp-thumb-sheet{transform-origin:0 0;padding:12px;box-shadow:none}
+.vp-pal{background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:var(--radius-md);padding:12px}
+.vp-strow{display:grid;grid-template-columns:minmax(0,1fr) 90px 110px;align-items:center;gap:8px;min-height:36px;font-size:var(--fs-sm)}
+label.vp-strow{grid-template-columns:minmax(0,1fr) 90px}
+.vp-sthead{min-height:0;font-size:var(--fs-xs);color:var(--ui-mute)}
+.vp-num{width:100%}
+.vp-home-btn{justify-content:flex-start}

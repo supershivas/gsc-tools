@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.153.0 — 2026-11-30
+- Projets dataviz : « Accueil du projet » réunit ses dataviz en vignettes (un clic pour ouvrir), ses couleurs, ses styles de texte (titre de section, sous-section, texte, légende, source, chiffre clé, taille de tous les textes) et le fond des dataviz, enregistrés avec le projet
+
 ## 1.152.0 — 2026-11-30
 - Dataviz : un clic sur un texte de la visualisation ouvre sa barre avec son texte à réécrire (libellés, noms de colonnes en légende, nœuds du sankey et des hiérarchiques, titre, source) ; un clic sur une valeur permet de changer le nombre
 - Barre de mise en forme : menu des styles du document (titre de section, sous-section, texte, légende, source…), en plus du gras, de l'italique, du souligné, de la taille et de la couleur

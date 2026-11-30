@@ -283,3 +283,42 @@ test('factsheet : une colonne qui devient dataviz demande son type, puis ouvre s
   await expect(page.locator('.ve-typecard .pp-card-h')).toContainText('Line');
   expect(errors).toEqual([]);
 });
+
+test('accueil du projet : dataviz en vignettes, couleurs, styles de texte et fond enregistrés avec le projet', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openApp(page, 'default');
+  await menu(page, 'New dataviz project…');
+  await page.locator('.vtp-opt[data-kind="bars"]').click();
+  await page.locator('.ve-side').getByRole('button', { name: 'New dataviz' }).click();
+  await page.locator('.vtp-opt[data-kind="line"]').click();
+  await page.locator('.ve-side').getByRole('button', { name: 'Project home' }).click();
+  const home = page.locator('.vp-home');
+  await expect(home).toBeVisible();
+  await expect(home.locator('.vp-thumb')).toHaveCount(2);
+  await expect(home.locator('.vp-thumb svg').first()).toBeVisible();
+  await expect(home.locator('.vp-pal .pal2-sw').first()).toBeVisible(); // palette du projet, modifiable sur place
+  // corps des légendes de dataviz (axes, libellés) : 11 pt
+  await home.locator('[data-style="caption"] input').first().fill('11');
+  await home.locator('[data-style="caption"] input').first().press('Tab');
+  // fond : une couleur du projet
+  await home.locator('.vp-bg .cs').click();
+  await page.locator('.cs-pop .cs-opt').nth(2).click();
+  await expect
+    .poll(async () => {
+      const [p] = await projects(page);
+      return p && p.textSet && p.textSet.styles.caption && p.textSet.styles.caption.size;
+    })
+    .toBe(11);
+  const [p] = await projects(page);
+  expect(p.bg).not.toBe('none');
+  // retour à la dataviz : redessinée avec le fond et les styles du projet
+  await home.getByRole('button', { name: 'Back to the dataviz' }).click();
+  await expect(page.locator('.vp-home')).toHaveCount(0);
+  await expect(page.locator('.ve-stage .viz-sheet')).toHaveAttribute('style', new RegExp(`var\\(--c-${p.bg}\\)`));
+  // un clic sur une vignette ouvre cette dataviz
+  await page.locator('.ve-side').getByRole('button', { name: 'Project home' }).click();
+  await page.locator('.vp-thumb').first().click();
+  await expect(page.locator('.vp-home')).toHaveCount(0);
+  await expect(page.locator('.ve-side .vp-cur input')).toHaveValue('Dataviz 1');
+  expect(errors).toEqual([]);
+});

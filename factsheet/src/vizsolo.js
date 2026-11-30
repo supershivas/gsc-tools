@@ -12,7 +12,12 @@ import { newViz, VIZ_TYPES } from './viz/index.js';
 import { migrateViz, uid } from './state.js';
 import { openVizEditor } from './vizeditor.js';
 import { pickVizType } from './viztypepicker.js';
-import { colWidth, densityGaps } from './tokens.js';
+import { colWidth, densityGaps, textSetOf, TYPE, baseType, cssVars, applyVars, paletteOf, textSetFor } from './tokens.js';
+import { renderVizFull } from './viz/index.js';
+import { renderCtx } from './renderctx.js';
+import { buildPalette } from './palette.js';
+import { paletteOptions } from './editor.js';
+import { richSelect } from './colorselect.js';
 import { stripMk } from './viz/util.js';
 import { confirmBox } from './dialogs.js';
 import { h, ico } from './render.js';
@@ -47,6 +52,9 @@ export function migrateProject(p) {
     at: +p.at || Date.now(),
     active: items.some((x) => x.id === p.active) ? p.active : items[0].id,
     palette: p.palette && typeof p.palette === 'object' ? palOf(p.palette) : null,
+    /* réglages du texte du projet (même format que `doc.textSet`) ; absent = ceux du document actif (projet d'avant l'accueil) */
+    ...(p.textSet && typeof p.textSet === 'object' ? { textSet: textSetOf(p.textSet) } : {}),
+    bg: typeof p.bg === 'string' && /^[a-z][\w-]*$/.test(p.bg) ? p.bg : 'none', // fond des dataviz du projet (clé de couleur, `none` = blanc)
     items,
   };
 }
@@ -152,15 +160,32 @@ export const palOf = (d) => ({
 });
 /** document de rendu du projet : celui du document actif (police, densité, texte) avec les couleurs du projet ; ni sections ni
     header partagés, pour qu'aucune opération sur les couleurs (`remapColors`) ne touche la factsheet ouverte */
-const projectDoc = (real, palette) => ({ ...real, sections: [], header: { ...(real.header || {}) }, colors: {}, ...palOf(palette) });
+const projectDoc = (real, p) => ({
+  ...real,
+  sections: [],
+  header: { ...(real.header || {}) },
+  colors: {},
+  ...palOf(p.palette),
+  textSet: p.textSet !== undefined ? p.textSet : real.textSet, // styles de texte du projet (accueil du projet)
+});
 
 /* ---------- Création ---------- */
 export function newProjectName(d = new Date()) {
   const p = (n) => String(n).padStart(2, '0');
   return String(d.getFullYear()).slice(2) + p(d.getMonth() + 1) + p(d.getDate()) + '_dataviz';
 }
-function makeProject(items, palette = null) {
-  return { id: uid('p'), schemaVersion: SCHEMA, name: newProjectName(), at: Date.now(), active: items[0].id, palette, items };
+function makeProject(items, palette = null, textSet = null) {
+  return {
+    id: uid('p'),
+    schemaVersion: SCHEMA,
+    name: newProjectName(),
+    at: Date.now(),
+    active: items[0].id,
+    palette,
+    textSet: textSetOf(textSet), // copiés du document actif à la création, puis propres au projet
+    bg: 'none',
+    items,
+  };
 }
 const defaultWidth = (ctx) => colWidth('1-1', 0, densityGaps(ctx.getDoc().density).columns);
 const newItem = (n, width, kind = 'bars') => ({ id: uid('v'), name: `Dataviz ${n}`, width, viz: newViz(kind) });
@@ -228,13 +253,13 @@ export async function openVizProject(ctx, id = null, { item } = {}) {
     /* nouveau projet : on choisit d'abord le type de la 1re dataviz (Annuler = pas de projet) */
     const kind = await pickVizType({ doc: ctx.getDoc() });
     if (!kind || document.querySelector('.ve')) return;
-    p = makeProject([newItem(1, defaultWidth(ctx), kind)], palOf(ctx.getDoc()));
+    p = makeProject([newItem(1, defaultWidth(ctx), kind)], palOf(ctx.getDoc()), ctx.getDoc().textSet);
     await rawPut(p);
     fresh = true;
   }
   if (!p.palette) p.palette = palOf(ctx.getDoc()); // projet d'avant les couleurs enregistrées : il garde celles d'aujourd'hui
   /* contexte de l'éditeur : le document du projet ; une modification des couleurs est enregistrée dans le projet */
-  const pdoc = projectDoc(ctx.getDoc(), p.palette);
+  const pdoc = projectDoc(ctx.getDoc(), p);
   const savePal = () => {
     p.palette = palOf(pdoc);
     touch(true);
@@ -258,7 +283,7 @@ function openItem(itemId, startTab = null) {
   touch();
   session.ed = openVizEditor({
     col,
-    bg: 'none',
+    bg: p.bg || 'none',
     width: it.width,
     ctx: vctx,
     fileStem: (x) => itemStem(it)(x),
@@ -386,6 +411,12 @@ function sidebar(cur) {
     'div',
     { class: 'vp-side' },
     h('div', { class: 'vp-head' }, h('span', { class: 'hint', textContent: t('Projet dataviz') }), nameIn),
+    h(
+      'button',
+      { type: 'button', class: 'pp-btn vp-home-btn', onclick: () => openHome(cur) },
+      ico('home'),
+      h('span', { textContent: t('Accueil du projet') }),
+    ),
     h('ul', { class: 'vp-list', 'aria-label': t('Dataviz du projet') }, ...p.items.map(row)),
     h(
       'button',
@@ -405,4 +436,204 @@ function sidebar(cur) {
       h('span', { textContent: t('Nouvelle dataviz') }),
     ),
   );
+}
+
+/* ---------- Accueil du projet : ses dataviz, ses couleurs, ses styles de texte, son fond ----------
+   Panneau posé sur l'éditeur (pas une fenêtre modale : les éditeurs de couleur de la palette s'ouvrent par-dessus).
+   Tout est enregistré dans le projet à chaque changement ; en refermant l'accueil, la dataviz se rouvre avec les nouveaux réglages. */
+const HOME_STYLES = [
+  ['section', 'Titre de section'],
+  ['subsection', 'Sous-section'],
+  ['body', 'Texte'],
+  ['small', 'Texte petit'],
+  ['caption', 'Légende (axes, libellés)'],
+  ['source', 'Source'],
+  ['figure', 'Chiffre clé'],
+];
+function openHome(cur) {
+  if (!session || document.querySelector('.vp-home')) return;
+  const { p, vctx } = session,
+    pdoc = vctx.getDoc(),
+    body = document.querySelector('.ve-body'),
+    veRoot = document.querySelector('.ve');
+  if (!body) return;
+  const refreshVars = () => applyVars(veRoot, cssVars(pdoc.theme, pdoc.colors, pdoc.density, textSetFor(pdoc.textSet, 'viz')));
+  let timer = 0;
+  const changed = () => {
+    refreshVars();
+    p.palette = palOf(pdoc);
+    p.textSet = pdoc.textSet;
+    touch();
+    clearTimeout(timer);
+    timer = setTimeout(drawThumbs, 150);
+  };
+  /* dataviz du projet en vignettes : un clic l'ouvre */
+  const grid = h('div', { class: 'vp-thumbs' });
+  function drawThumbs() {
+    const env = { locale: pdoc.locale || 'en-GB', pal: paletteOf(pdoc.theme, pdoc.colors), rc: renderCtx(pdoc).forType('viz') };
+    grid.replaceChildren(
+      ...p.items.map((it) => {
+        const box = h('div', { class: 'vp-thumb-view' });
+        try {
+          const r = renderVizFull(it.viz, it.width, env),
+            k = Math.min(1, 220 / (it.width + 24));
+          if (r && r.node)
+            box.append(
+              h(
+                'div',
+                {
+                  class: 'page viz-sheet vp-thumb-sheet',
+                  style: {
+                    width: it.width + 24 + 'px',
+                    transform: `scale(${k})`,
+                    background: p.bg && p.bg !== 'none' ? `var(--c-${p.bg})` : '#fff',
+                  },
+                },
+                h('div', { class: 'col col-viz', style: { width: it.width + 'px' } }, r.node),
+              ),
+            );
+        } catch (e) {
+          /* vignette absente : le nom suffit */
+        }
+        return h(
+          'button',
+          {
+            type: 'button',
+            class: 'vp-thumb' + (it === cur ? ' on' : ''),
+            'data-id': it.id,
+            title: t('Ouvrir cette dataviz'),
+            onclick: () => {
+              close(false);
+              switchTo(it.id);
+            },
+          },
+          box,
+          h('span', { class: 'no-i18n', textContent: it.name }),
+        );
+      }),
+    );
+  }
+  /* couleurs : la palette du projet, modifiable sur place */
+  const palBox = h('div', { class: 'vp-pal' });
+  const palCtx = { getDoc: () => pdoc, changed, restructure: changed };
+  const drawPal = () => palBox.replaceChildren(buildPalette(palCtx, drawPal));
+  drawPal();
+  /* styles de texte : corps (pt) et interlignage (px) par style, et taille de tous les textes */
+  const ts = () => textSetOf(pdoc.textSet);
+  const setTs = (fn) => {
+    const d = JSON.parse(JSON.stringify(ts()));
+    fn(d);
+    pdoc.textSet = textSetOf(d);
+    changed();
+  };
+  const numIn = (value, ph, onSet, attrs = {}) =>
+    h('input', {
+      type: 'number',
+      class: 'pp-num vp-num',
+      value: value ?? '',
+      placeholder: String(ph),
+      ...attrs,
+      onchange: (e) => onSet(e.target.value === '' ? null : +e.target.value),
+    });
+  const scaleRow = h(
+    'label',
+    { class: 'vp-strow' },
+    h('span', { textContent: t('Taille de tous les textes (%)') }),
+    numIn(Math.round((ts().scale || 1) * 100), 100, (v) => setTs((d) => (d.scale = v ? v / 100 : 1)), { min: 50, max: 150, step: 5 }),
+  );
+  const styleRows = HOME_STYLES.map(([k, label]) => {
+    const st = ts().styles[k] || {},
+      base = baseType(k, null);
+    return h(
+      'div',
+      { class: 'vp-strow', 'data-style': k },
+      h('span', { textContent: t(label) }),
+      numIn(
+        st.size,
+        base.size,
+        (v) =>
+          setTs((d) => {
+            const o = (d.styles[k] ||= {});
+            if (v) o.size = v;
+            else delete o.size;
+          }),
+        { 'aria-label': `${t(label)} · ${t('Corps (pt)')}`, step: 0.5 },
+      ),
+      numIn(
+        st.lh,
+        base.lh,
+        (v) =>
+          setTs((d) => {
+            const o = (d.styles[k] ||= {});
+            if (v) o.lh = v;
+            else delete o.lh;
+          }),
+        { 'aria-label': `${t(label)} · ${t('Interlignage (px)')}`, step: 1.5 },
+      ),
+    );
+  });
+  /* fond des dataviz du projet (aperçu et export) */
+  const bgSel = richSelect({
+    value: p.bg || 'none',
+    options: { none: t('Aucun (blanc)'), ...paletteOptions(pdoc) },
+    text: true,
+    lead: (k) => h('i', { class: 'cs-dot', style: { background: k === 'none' ? '#fff' : `var(--c-${k})` } }),
+    onChange: (k) => {
+      p.bg = k;
+      changed();
+    },
+  });
+  const panel = h(
+    'div',
+    { class: 'vp-home', role: 'region', 'aria-label': t('Accueil du projet') },
+    h(
+      'div',
+      { class: 'vp-home-head' },
+      h('h2', { class: 'no-i18n', textContent: p.name }),
+      h('span', { class: 'pp-sp' }),
+      h(
+        'button',
+        { type: 'button', class: 'primary', onclick: () => close(true) },
+        ico('arrow-back-up'),
+        h('span', { textContent: t('Revenir à la dataviz') }),
+      ),
+    ),
+    h('section', {}, h('h3', { textContent: t('Dataviz du projet') }), grid),
+    h(
+      'div',
+      { class: 'vp-home-cols' },
+      h('section', {}, h('h3', { textContent: t('Couleurs du projet') }), palBox),
+      h(
+        'section',
+        {},
+        h('h3', { textContent: t('Styles de texte') }),
+        h('p', { class: 'hint', textContent: t('Vide = style du gabarit. Corps en pt, interlignage en px.') }),
+        scaleRow,
+        h(
+          'div',
+          { class: 'vp-strow vp-sthead' },
+          h('span'),
+          h('span', { textContent: t('Corps (pt)') }),
+          h('span', { textContent: t('Interlignage (px)') }),
+        ),
+        ...styleRows,
+        h('h3', { textContent: t('Fond') }),
+        h('div', { class: 'vp-bg' }, bgSel),
+      ),
+    ),
+  );
+  function close(reopen) {
+    clearTimeout(timer);
+    panel.remove();
+    if (reopen && session) switchTo(cur.id); // la dataviz se redessine avec les réglages du projet
+  }
+  panel.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || document.querySelector('.ce, .cs-pop, dialog[open]')) return;
+    e.preventDefault();
+    e.stopPropagation(); // Échap referme l'accueil, pas l'éditeur
+    close(true);
+  });
+  body.append(panel);
+  drawThumbs();
+  panel.querySelector('button.primary').focus();
 }
