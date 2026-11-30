@@ -394,12 +394,16 @@ test('textes : réglages dans l’éditeur (carte Textes, colonnes de ligne), ex
   await grid.locator(`select[data-r="0"][data-c="${ns - 5}"]`).selectOption('heading');
   await grid.locator(`select[data-r="1"][data-c="${ns - 4}"]`).selectOption('on');
   await grid.locator(`select[data-r="3"][data-c="${ns - 5}"]`).selectOption('total');
-  // carte Textes : noms à 40 %, en-têtes en gras
+  // carte Étiquettes : sous-section des noms ; en-têtes en gras par la barre de mise en forme de l'aperçu (« Tous les libellés »)
   await page.locator('.ve-tab[data-tab=viz]').click();
   await page.locator('.ve-form .pp-q').fill(' ');
   await expect(page.locator('.ve-form .pp-sub', { hasText: 'Row names' })).toHaveCount(1);
-  await page.locator('.ve-form .pp-switchrow', { hasText: 'Bold headers' }).locator('button[role=switch]').click();
   await page.locator('.ve-form .pp-q').fill('');
+  await page.locator('#ve-stage [data-text="series.0@head"]').first().click();
+  await page.locator('.vt-bar .vt-scope', { hasText: 'All labels' }).click();
+  await page.locator('.vt-bar button[aria-label="Bold"]').click();
+  await expect(page.locator('#ve-stage [data-text="series.1@head"]').first()).toHaveAttribute('font-weight', '700');
+  await page.keyboard.press('Escape');
   const stage = page.locator('#ve-stage svg');
   await expect(stage.locator('path.hm-band')).toHaveCount(2);
   expect(await stage.locator('text.hm-name').count()).toBeGreaterThan(5);
@@ -417,7 +421,7 @@ test('textes : réglages dans l’éditeur (carte Textes, colonnes de ligne), ex
       fr.onload = () => res(String(fr.result).split(',')[1]);
       fr.readAsDataURL(new Blob([bytes]));
     });
-    return { b64, missing, rows: viz.opts.rows, headBold: viz.opts.headBold, viz };
+    return { b64, missing, rows: viz.opts.rows, headBold: (viz.opts.namesOf || {}).head && viz.opts.namesOf.head.bold, viz };
   }, DOC_KEY);
   expect(r.rows[0]).toMatchObject({ label: LONG, kind: 'heading' });
   expect(r.rows[1].fmt).toEqual({ bold: true });

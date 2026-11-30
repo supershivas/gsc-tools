@@ -26,6 +26,7 @@ import {
   refRoom,
   refH,
   typeIn,
+  seriesLegend,
 } from './util.js';
 import { axesFields, axisTitleFields, refFields } from './axes.js';
 import { t } from '../i18n.js';
@@ -398,7 +399,7 @@ export default {
     if (legend)
       drawLegend(
         svg,
-        series,
+        seriesLegend(series, env),
         H - VIZ.legendH,
         W,
         series.some((sr) => dashOf(sr, lw)) ? { dashOf: (sr) => dashOf(sr, lw), w: lw } : null,

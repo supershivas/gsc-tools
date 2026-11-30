@@ -21,7 +21,7 @@ import { gridEditor, tableAdapter, recordsAdapter } from './vizdata.js';
 import { t } from './i18n.js';
 import { openVizExport } from './vizexport.js';
 import { CARDS, groupOf, fieldsOf, subsections, SUBS } from './vizgroups.js';
-import { styleOf } from './viz/labelstyle.js';
+import { styleOf, splitText, allOf, ownOf } from './viz/labelstyle.js';
 
 const W_MIN = 40,
   W_MAX = 4000; // largeur libre de l'aperçu, en px CSS
@@ -849,7 +849,11 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
       }
     });
   const colorAt = (ev) => {
-    const n = document.elementsFromPoint(ev.clientX, ev.clientY).find((x) => x.getAttribute && x.getAttribute('data-color'));
+    /* forme sous le pointeur, ou son groupe qui porte la couleur (pictogrammes : `<g data-color>` autour des tracés) */
+    const n = document
+      .elementsFromPoint(ev.clientX, ev.clientY)
+      .map((x) => (x.closest ? x.closest('[data-color]') : null))
+      .find((x) => x && holder.contains(x));
     if (!n) {
       if (selEls.size) {
         selEls.clear();
@@ -907,21 +911,92 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
     tScope = 'one';
   const textNode = () => {
     if (!textSel) return null;
-    const ns = holder.querySelectorAll(`[data-text="${textSel}"]`);
+    const ns = holder.querySelectorAll(`[data-text="${CSS.escape(textSel)}"]`);
     return ns[textIdx] || ns[0] || null;
   };
-  const textItem = () => (textSel && textSel !== '*' ? getPath(col.viz.opts, textSel.split('.')) : null);
-  const scopeAll = () => textSel === '*' || tScope === 'all';
-  /** éléments qui portent un libellé dessiné (pour retirer leurs styles propres) */
-  const labelItems = () =>
-    [...new Set([...holder.querySelectorAll('[data-text]')].map((n) => n.getAttribute('data-text')))]
-      .filter((p) => p !== '*')
-      .map((p) => getPath(col.viz.opts, p.split('.')))
+  /* canal du libellé choisi (`segments.2@title` → chemin `segments.2`, canal `title` ; voir viz/labelstyle.js) */
+  const textPart = () => splitText(textSel || '');
+  /* élément d'un chemin ; `node:<nom>` = nœud calculé (sankey, treemap…) : élément virtuel dont le style vit dans `opts.nodeSt[nom]` */
+  const itemAt = (path) => {
+    if (path.startsWith('node:')) {
+      const key = path.slice(5),
+        o = col.viz.opts;
+      return { node: key, get st() { return (o.nodeSt || {})[key]; } }; // prettier-ignore
+    }
+    return getPath(col.viz.opts, path.split('.'));
+  };
+  const textItem = () => {
+    const { path } = textPart();
+    return path && path !== '*' ? itemAt(path) : null;
+  };
+  const scopeAll = () => textPart().path === '*' || tScope === 'all';
+  /** éléments qui portent un libellé dessiné du même canal (pour retirer leurs styles propres) */
+  const labelItems = () => {
+    const chan = textPart().chan;
+    return [...new Set([...holder.querySelectorAll('[data-text]')].map((n) => n.getAttribute('data-text')))]
+      .map(splitText)
+      .filter((p) => p.path !== '*' && p.chan === chan)
+      .map((p) => itemAt(p.path))
       .filter((x) => x && typeof x === 'object');
+  };
+  /** style propre d'un élément pour le canal courant : lecture, écriture (objet vide = retiré) */
+  const ownSt = (it) => ownOf(it, textPart().chan);
+  const putOwn = (it, st) => {
+    const chan = textPart().chan,
+      empty = !st || !Object.keys(st).length;
+    if (it.node !== undefined) {
+      const o = col.viz.opts,
+        m = { ...(o.nodeSt || {}) };
+      if (empty) delete m[it.node];
+      else m[it.node] = st;
+      if (Object.keys(m).length) o.nodeSt = m;
+      else delete o.nodeSt;
+      return;
+    }
+    if (!chan) {
+      if (empty) delete it.st;
+      else it.st = st;
+      return;
+    }
+    const m = { ...(it.stOf || {}) };
+    if (empty) delete m[chan];
+    else m[chan] = st;
+    if (Object.keys(m).length) it.stOf = m;
+    else delete it.stOf;
+  };
+  const putAll = (st) => {
+    const o = col.viz.opts,
+      chan = textPart().chan,
+      empty = !st || !Object.keys(st).length;
+    if (!chan) {
+      if (empty) delete o.names;
+      else o.names = st;
+      return;
+    }
+    const m = { ...(o.namesOf || {}) };
+    if (empty) delete m[chan];
+    else m[chan] = st;
+    if (Object.keys(m).length) o.namesOf = m;
+    else delete o.namesOf;
+  };
+  /** anciens réglages du type qui jouaient le même rôle (`legacyNames` : { canal: { size: clé, bold: clé } }) : retirés quand on règle tous les libellés */
+  const dropLegacy = (k) => {
+    const L = ((VIZ_TYPES[col.viz.kind] || {}).legacyNames || {})[textPart().chan || ''];
+    if (!L) return;
+    for (const [sk, ok] of Object.entries(L)) if (!k || k === sk) delete col.viz.opts[ok];
+  };
   const dropOwn = (it, k) => {
-    if (!it.st) return;
-    if (k) delete it.st[k];
-    if (!k || !Object.keys(it.st).length) delete it.st;
+    const st = ownSt(it);
+    if (!st) return;
+    const n = { ...st };
+    if (k) delete n[k];
+    putOwn(it, k ? n : null);
+  };
+  /** le libellé cliqué est-il dessiné en gras (style de base compris) ? */
+  const nodeBold = () => {
+    const n = textNode(),
+      x = n && (n.querySelector('tspan') || n.querySelector('text') || n);
+    return !!x && (parseInt(getComputedStyle(x).fontWeight, 10) || 400) >= 700;
   };
   const basePt = () => {
     const ty = renderCtx(doc).forType('viz').type;
@@ -933,27 +1008,27 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
     tring.hidden = true;
     document.querySelectorAll('.cpop').forEach((n) => n.remove());
   }
+  /* `bold: false` est gardé (retire le gras d'un libellé gras par son style de base) ; les autres valeurs vides sont retirées */
+  const blank = (k, v) => v === undefined || v === '' || v === 0 || (v === false && k !== 'bold');
   function setSt(k, v) {
     if (scopeAll()) {
       /* tous les libellés : réglage commun ; les styles propres de cette clé s'effacent pour que tous suivent */
-      const o = col.viz.opts,
-        names = o.names || {};
-      if (v === undefined || v === false || v === '' || v === 0) delete names[k];
+      const names = { ...(allOf(col.viz.opts, textPart().chan) || {}) };
+      if (blank(k, v)) delete names[k];
       else names[k] = v;
-      if (Object.keys(names).length) o.names = names;
-      else delete o.names;
+      putAll(names);
+      dropLegacy(k);
       labelItems().forEach((x) => dropOwn(x, k));
       fctx.changed();
       return;
     }
     const it = textItem();
     if (!it) return;
-    const all = (col.viz.opts.names || {})[k],
-      st = it.st || {};
-    if ((v || undefined) === (all || undefined) || v === undefined) delete st[k];
+    const all = (allOf(col.viz.opts, textPart().chan) || {})[k],
+      st = { ...(ownSt(it) || {}) };
+    if (blank(k, v) || v === all) delete st[k];
     else st[k] = v;
-    if (Object.keys(st).length) it.st = st;
-    else delete it.st;
+    putOwn(it, st);
     fctx.changed();
   }
   function placeTbar() {
@@ -980,12 +1055,18 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
     });
   }
   function buildTbar() {
-    const it = textItem();
-    if (!it && textSel !== '*') return closeTbar();
+    const it = textItem(),
+      chan = textPart().chan;
+    if (!it && textPart().path !== '*') return closeTbar();
     const all = scopeAll(),
-      eff = styleOf(col.viz.opts, all ? null : it),
-      own = (it && it.st) || {},
-      anyStyle = !!col.viz.opts.names || labelItems().some((x) => x.st);
+      eff = styleOf(col.viz.opts, all ? null : it, chan),
+      own = ownSt(it) || {},
+      legacy = (VIZ_TYPES[col.viz.kind] || {}).legacyNames || {},
+      anyStyle =
+        !!allOf(col.viz.opts, chan) ||
+        labelItems().some((x) => ownSt(x)) ||
+        Object.values(legacy[chan] || {}).some((k) => col.viz.opts[k] !== undefined);
+    eff.bold = nodeBold(); // gras tel que dessiné (le style de base des titres de l'anneau est gras)
     const tog = (k, icon, label) =>
       h(
         'button',
@@ -1058,7 +1139,7 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
         },
       });
     const scope =
-      textSel === '*'
+      textPart().path === '*'
         ? h('span', { class: 'vt-scope on', textContent: t('Tous les libellés') })
         : h(
             'span',
@@ -1067,65 +1148,68 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
             scopeBtn('all', 'Tous les libellés'),
           );
     tbar.replaceChildren(
-      scope,
-      sep(),
-      tog('bold', 'bold', 'Gras'),
-      tog('italic', 'italic', 'Italique'),
-      tog('underline', 'underline', 'Souligné'),
-      sep(),
-      step(-0.5, 'minus', 'Réduire la taille'),
-      size,
-      step(0.5, 'plus', 'Agrandir la taille'),
-      sep(),
-      colorBtn,
-      sep(),
-      it && textBoxes.has(it)
-        ? h(
-            'button',
-            {
-              type: 'button',
-              class: 'vt-b',
-              title: t('Modifier le texte'),
-              'aria-label': t('Modifier le texte'),
-              onclick: () => {
-                const acc = (accs[col.viz.kind] ||= { cur: null, first: null });
-                acc.cur = 'dv-head';
-                shut.delete('dv-head');
-                buildForm();
-                const box = textBoxes.get(it);
-                if (box) {
-                  box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-                  const f = box.querySelector('input, [contenteditable="true"], textarea');
-                  if (f) f.focus();
-                }
+      ...[
+        scope,
+        sep(),
+        tog('bold', 'bold', 'Gras'),
+        tog('italic', 'italic', 'Italique'),
+        tog('underline', 'underline', 'Souligné'),
+        sep(),
+        step(-0.5, 'minus', 'Réduire la taille'),
+        size,
+        step(0.5, 'plus', 'Agrandir la taille'),
+        sep(),
+        colorBtn,
+        sep(),
+        it && textBoxes.has(it)
+          ? h(
+              'button',
+              {
+                type: 'button',
+                class: 'vt-b',
+                title: t('Modifier le texte'),
+                'aria-label': t('Modifier le texte'),
+                onclick: () => {
+                  const acc = (accs[col.viz.kind] ||= { cur: null, first: null });
+                  acc.cur = 'dv-head';
+                  shut.delete('dv-head');
+                  buildForm();
+                  const box = textBoxes.get(it);
+                  if (box) {
+                    box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                    const f = box.querySelector('input, [contenteditable="true"], textarea');
+                    if (f) f.focus();
+                  }
+                },
               },
+              ico('pencil'),
+            )
+          : null,
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'vt-b',
+            title: t(all ? 'Rétablir le style d’origine de tous les libellés' : 'Revenir au style de tous les libellés'),
+            'aria-label': t(all ? 'Rétablir le style d’origine de tous les libellés' : 'Revenir au style de tous les libellés'),
+            'aria-disabled': String(all ? !anyStyle : !Object.keys(own).length),
+            onclick: () => {
+              if (all) {
+                if (!anyStyle) return;
+                putAll(null);
+                dropLegacy();
+                labelItems().forEach((x) => dropOwn(x));
+              } else {
+                if (!ownSt(it)) return;
+                putOwn(it, null);
+              }
+              fctx.changed();
             },
-            ico('pencil'),
-          )
-        : null,
-      h(
-        'button',
-        {
-          type: 'button',
-          class: 'vt-b',
-          title: t(all ? 'Rétablir le style d’origine de tous les libellés' : 'Revenir au style de tous les libellés'),
-          'aria-label': t(all ? 'Rétablir le style d’origine de tous les libellés' : 'Revenir au style de tous les libellés'),
-          'aria-disabled': String(all ? !anyStyle : !Object.keys(own).length),
-          onclick: () => {
-            if (all) {
-              if (!anyStyle) return;
-              delete col.viz.opts.names;
-              labelItems().forEach((x) => dropOwn(x));
-            } else {
-              if (!it.st) return;
-              delete it.st;
-            }
-            fctx.changed();
           },
-        },
-        ico('rotate-2'),
-      ),
-      h('button', { type: 'button', class: 'vt-b', title: t('Fermer (Échap)'), 'aria-label': t('Fermer'), onclick: closeTbar }, ico('x')),
+          ico('rotate-2'),
+        ),
+        h('button', { type: 'button', class: 'vt-b', title: t('Fermer (Échap)'), 'aria-label': t('Fermer'), onclick: closeTbar }, ico('x')),
+      ].filter(Boolean), // sans élément dans la carte Textes : pas de bouton « Modifier le texte » (jamais de texte « null »)
     );
     placeTbar();
   }
@@ -1139,7 +1223,7 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
         draw();
       }
       textSel = tn.getAttribute('data-text');
-      textIdx = [...holder.querySelectorAll(`[data-text="${textSel}"]`)].indexOf(tn);
+      textIdx = [...holder.querySelectorAll(`[data-text="${CSS.escape(textSel)}"]`)].indexOf(tn);
       buildTbar();
       return;
     }

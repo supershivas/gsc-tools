@@ -37,6 +37,7 @@ import {
   wrapLabel,
   labelLh,
   drawLabel,
+  seriesLegend,
 } from './util.js';
 import { styleOf, needsRich, styledLines, drawStyled, tagText } from './labelstyle.js';
 import { axesFields, axisTitleFields, refFields } from './axes.js';
@@ -278,7 +279,7 @@ export default {
       linesH = (l, i) => (richOf(i) ? l.reduce((a, x) => a + x.lh, 0) : l.length * labLh),
       catMore = Math.max(0, ...catLines.map((l, i) => linesH(l, i) - labLh)),
       catH = catH0 + catMore;
-    const LG = o.legend && !legIn ? layoutLegend(series, W, T) : null;
+    const LG = o.legend && !legIn ? layoutLegend(seriesLegend(series, env), W, T) : null;
     const baseY = H - (LG ? VIZ.legendGap + LG.h : 0) - catH - xT,
       plotTop = VIZ.plotTop + yT,
       plotH = baseY - plotTop;
@@ -498,7 +499,7 @@ export default {
     if (LG) {
       if (LG.lines.length > 1)
         drawLegendWrap(svg, LG, H - LG.h); // noms trop longs pour une ligne : la légende passe à la ligne, au même corps
-      else drawLegend(svg, series, H - VIZ.legendH, W, null, null, T);
+      else drawLegend(svg, seriesLegend(series, env), H - VIZ.legendH, W, null, null, T);
     }
     rows.forEach((_, i) => svg.append(reorderHit(env, 'rows', i, 'x', px0 + slot * i, 0, slot, baseY + catH)));
     return { node: svg };

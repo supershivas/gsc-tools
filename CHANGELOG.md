@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.149.0 — 2026-11-30
+- Dataviz : un clic sur un libellé ouvre sa barre de mise en forme pour tous les types (frise, gaufre, enquête, sankey, soleil, bulles, treemap, liste d'icônes), un clic sur une couleur (formes, flux, pastilles de légende) ouvre le choix de couleur
+- Anneau : titres et textes des libellés réglés à part dans l'aperçu (gras retirable) ; heatmap : noms des lignes et en-têtes de colonnes aussi ; la carte Textes ne garde que les textes
+- Nuage de points : couleur de chaque groupe au choix (colonne « Couleur du groupe » ou clic sur un point)
+
 ## 1.148.0 — 2026-11-30
 - Barres horizontales : accolade « évolution » à droite (carte Accolade et liaison), comme pour les barres
 - Grille de pourcentage (waffle) : option « Valeurs dans la légende », avec décimales et unité

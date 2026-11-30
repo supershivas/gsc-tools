@@ -136,10 +136,10 @@ function outlinable(o, key, icons) {
 }
 /** pictogramme rempli à `frac` (0–1) : fond estompé + copie découpée ; dir = 'v' (de bas en haut) ou 'h' (de gauche à droite) ;
     env.rc : icônes du document et identifiant du clipPath */
-function partial(o, key, x, y, w, h, color, frac, dir, env) {
+function partial(o, key, x, y, w, h, color, frac, dir, env, cpath = null) {
   const icons = env.rc.icons;
   frac = Math.max(0, Math.min(1, frac));
-  const g = s('g');
+  const g = s('g', { 'data-color': cpath }); // couleur de la ligne, cliquable dans l'aperçu
   if (o.emptyStyle === 'outline' && outlinable(o, key, icons)) g.append(iconNode(o, key, x, y, w, h, color, icons, true));
   else g.append(s('g', { opacity: 0.22 }, iconNode(o, key, x, y, w, h, color, icons)));
   if (frac <= 0) return g;
@@ -344,11 +344,13 @@ function make(variant) {
     panel: pictoPanel,
     render(o, W, env) {
       const T = typeIn(env); // styles du document (menu Texte)
-      const rows = (o.rows || []).map((r) => ({
+      const rows = (o.rows || []).map((r, ri) => ({
+        ri,
         label: String(r.label || ''),
         value: Math.max(0, +r.value || 0),
         color: r.color || o.color || 'blue',
       }));
+      const cp = (r) => (env.ui ? `rows.${r.ri}.color` : null); // couleur de la ligne (vide : celle des pictogrammes)
       const capPx = pxOf(T.caption.size),
         numPx = pxOf(T.captionNum.size),
         suffix = o.suffix || '',
@@ -417,6 +419,7 @@ function make(variant) {
                 Math.min(1, n - i),
                 'h',
                 env,
+                cp(r),
               ),
             );
           if (o.showValues) svg.append(valTxt(labW + Math.min(Math.ceil(n), perLine) * (sz + G) + 3, y + sz / 2 + 0.33 * numPx, r.value));
@@ -439,7 +442,7 @@ function make(variant) {
             n = r.value / per,
             base = top + stackH;
           for (let k = 0; k < Math.ceil(n); k++)
-            svg.append(partial(o, o.icon, cx - sz / 2, base - (k + 1) * sz - k * G, sz, sz, r.color, Math.min(1, n - k), 'v', env));
+            svg.append(partial(o, o.icon, cx - sz / 2, base - (k + 1) * sz - k * G, sz, sz, r.color, Math.min(1, n - k), 'v', env, cp(r)));
           if (o.showValues) svg.append(valTxt(cx, base - Math.ceil(n) * (sz + G) + G - 3, r.value, 'middle'));
           svg.append(label(i, cx, base + 6 + capPx * 0.6, cw - 4, 'middle'));
           svg.append(reorderHit(env, 'rows', i, 'x', cw * i, 0, cw, H));
@@ -457,7 +460,7 @@ function make(variant) {
         rows.forEach((r, i) => {
           const cx = cw * (i + 0.5),
             y = top + (box - sz) / 2 + 0;
-          svg.append(partial(o, o.icon, cx - sz / 2, y, sz, sz, r.color, r.value / per, 'v', env));
+          svg.append(partial(o, o.icon, cx - sz / 2, y, sz, sz, r.color, r.value / per, 'v', env, cp(r)));
           if (o.showValues) svg.append(valTxt(cx, numPx, r.value, 'middle'));
           svg.append(label(i, cx, top + box + 6 + capPx * 0.6, cw - 4, 'middle'));
           svg.append(reorderHit(env, 'rows', i, 'x', cw * i, 0, cw, H));
@@ -474,7 +477,7 @@ function make(variant) {
       rows.forEach((r, i) => {
         const y = i * (rh + 9) + (rh - sz) / 2;
         svg.append(label(i, 0, i * (rh + 9) + rh / 2, labW - VIZ.iconGap));
-        svg.append(partial(o, o.icon, labW, y, sz, sz, r.color, r.value / per, 'h', env));
+        svg.append(partial(o, o.icon, labW, y, sz, sz, r.color, r.value / per, 'h', env, cp(r)));
         if (o.showValues) svg.append(valTxt(labW + sz + 6, i * (rh + 9) + rh / 2 + 0.33 * numPx, r.value));
         svg.append(reorderHit(env, 'rows', i, 'y', 0, i * (rh + 9) - 4, W, rh + 8));
       });

@@ -29,8 +29,9 @@ export const FIELD_ORDER = [
   // Étiquettes
   'legend', 'legendPos', 'legendNote', 'legendNoteText', 'showPercent', 'segValues', 'segDecimals', 'segPrefix', 'segSuffix', 'showValues', 'stackValues', 'showPct', 'showDelta', 'valuesIn', 'labelIn', 'showLabels', 'groupLabels', 'showDates', 'showTotal',
   'cmpLegend', 'cmpTitle1', 'cmpTitle2', 'layout', 'leading', 'totalTpl', 'refText', 'pendingText', 'decimals', 'suffix',
-  // Textes (mise en forme des noms et en-têtes)
-  'labelTitle', 'labelTitleSize', 'labelTitleWeight', 'labelText', 'labelTextSize', 'labelTextWeight', 'cmpTitleStyle', 'nameWidth', 'nameWrap', 'nameSize', 'nameBold', 'nameAlign', 'headWrap', 'headSize', 'headBold',
+  // (suite des Étiquettes) styles de paragraphe des libellés, place et passage à la ligne des noms et en-têtes.
+  // La carte Textes ne porte que les textes : le style des libellés se règle dans l'aperçu (viz/labelstyle.js).
+  'labelTitle', 'labelText', 'cmpTitleStyle', 'totalStyle', 'nameWidth', 'nameWrap', 'nameAlign', 'headWrap',
   // Couleurs
   'color', 'color2', 'trackBg', 'classes', 'emptyStyle', 'fillTone', 'linkOpacity', 'pointOpacity',
   // Accolade et liaison

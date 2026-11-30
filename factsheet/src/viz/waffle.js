@@ -5,7 +5,7 @@ import { s, SW, colorRef, layoutLegend, drawLegendWrap, typeIn, fmt } from './ut
 import { ICONS, customChoices } from './icons.js';
 import { iconNode } from './picto.js';
 import { t } from '../i18n.js';
-import { itemTexts } from './labelstyle.js';
+import { itemTexts, styleOf } from './labelstyle.js';
 
 const MARKS = {
   none: 'Aucun',
@@ -139,9 +139,12 @@ export default {
     const LG =
         o.legend && cats.length > 1
           ? layoutLegend(
-              cats.map((c) => ({
+              cats.map((c, i) => ({
                 name: o.showValues ? `${c.label} ${fmt(c.value, env.locale, o.decimals)}${o.suffix || ''}`.trim() : c.label,
                 color: c.color,
+                st: styleOf(o, o.rows[i]), // style posé dans l'aperçu (barre de mise en forme)
+                text: env.ui ? `rows.${i}` : null,
+                cpath: env.ui ? `rows.${i}.color` : null,
               })),
               W,
               T,

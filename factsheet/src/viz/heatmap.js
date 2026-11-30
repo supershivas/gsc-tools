@@ -3,6 +3,7 @@
    une teinte = la couleur de palette à opacité réduite posée sur une case blanche, donc relue par l'export PDF avec les encres exactes de la palette (`makeInk`).
    Une cellule vide est « en attente » : contour en tirets, sans fond. Données : tableau à séries (colonnes = séries), cellules vides gardées (`blank`). */
 import { VIZ, TYPE } from '../tokens.js';
+import { styleOf, tagText, applyText } from './labelstyle.js';
 import { t } from '../i18n.js';
 import {
   s,
@@ -311,6 +312,8 @@ const HEADS_WHY = 'Affichez les noms des colonnes (Axes et grille) pour les mett
 
 export default {
   label: 'Heatmap (écarts à une référence)',
+  /** anciens réglages de tous les noms / en-têtes (carte Textes avant le réglage dans l'aperçu) : lus au dessin, retirés quand on règle le canal */
+  legacyNames: { '': { size: 'nameSize', bold: 'nameBold' }, head: { size: 'headSize', bold: 'headBold' } },
   icon: 'table',
   family: 'compare',
   defaults: () => ({
@@ -538,7 +541,7 @@ export default {
     { k: 'classes', g: 'colors', t: 'select', label: 'Nombre de classes de couleur', options: CLASSES, def: LOOK.classes },
     {
       k: 'nameWidth',
-      g: 'texts',
+      g: 'labels',
       s: 'rownames',
       t: 'select',
       label: 'Largeur des noms',
@@ -547,22 +550,19 @@ export default {
       when: hasNames,
       why: NAMES_WHY,
     },
-    { k: 'nameWrap', g: 'texts', s: 'rownames', t: 'bool', label: 'Noms sur plusieurs lignes', def: false, when: hasNames, why: NAMES_WHY },
     {
-      k: 'nameSize',
-      g: 'texts',
+      k: 'nameWrap',
+      g: 'labels',
       s: 'rownames',
-      t: 'select',
-      label: 'Taille des noms',
-      options: SIZES,
-      def: 'normal',
+      t: 'bool',
+      label: 'Noms sur plusieurs lignes',
+      def: false,
       when: hasNames,
       why: NAMES_WHY,
     },
-    { k: 'nameBold', g: 'texts', s: 'rownames', t: 'bool', label: 'Noms en gras', def: false, when: hasNames, why: NAMES_WHY },
     {
       k: 'nameAlign',
-      g: 'texts',
+      g: 'labels',
       s: 'rownames',
       t: 'select',
       label: 'Alignement des noms',
@@ -573,7 +573,7 @@ export default {
     },
     {
       k: 'headWrap',
-      g: 'texts',
+      g: 'labels',
       s: 'colheads',
       t: 'bool',
       label: 'En-têtes sur plusieurs lignes',
@@ -581,18 +581,6 @@ export default {
       when: hasHeads,
       why: HEADS_WHY,
     },
-    {
-      k: 'headSize',
-      g: 'texts',
-      s: 'colheads',
-      t: 'select',
-      label: 'Taille des en-têtes',
-      options: SIZES,
-      def: 'normal',
-      when: hasHeads,
-      why: HEADS_WHY,
-    },
-    { k: 'headBold', g: 'texts', s: 'colheads', t: 'bool', label: 'En-têtes en gras', def: false, when: hasHeads, why: HEADS_WHY },
     {
       t: 'table',
       k: 'rows',
@@ -638,8 +626,11 @@ export default {
       indentOf = (r) => (levels ? levelOf(r) * INDENT : 0),
       fmts = rows.map((r) => rowFmt(r, levels)),
       nameK = SIZE_K[o.nameSize] ?? 1,
-      namePx = (f) => capPx * nameK * (SIZE_K[f.size] ?? 1),
-      nameWt = (f) => weightOf(f.bold, o.nameBold),
+      /* style posé dans l'aperçu (barre de mise en forme) : tous les noms (`names`) puis chaque ligne (`rows[i].st`) ;
+         il remplace les anciens réglages `nameSize` / `nameBold` ; le type de ligne (titre, total) garde son rapport de taille */
+      stN = rows.map((r) => styleOf(o, r)),
+      namePx = (f, i) => (+stN[i].size > 0 ? pxOf(+stN[i].size) : capPx * nameK) * (SIZE_K[f.size] ?? 1),
+      nameWt = (f, i) => (f.bold === undefined && stN[i].bold === false ? 400 : weightOf(f.bold, stN[i].bold ?? o.nameBold)),
       wrapNames = !!o.nameWrap;
     const share = NAME_W[o.nameWidth];
     const nameW = rowNames
@@ -647,18 +638,25 @@ export default {
         ? W * share
         : Math.min(
             W * 0.35,
-            Math.max(...rows.map((r, i) => indentOf(r) + mw(String(r.label || ''), nameWt(fmts[i]), SANS, namePx(fmts[i])))) + 9,
+            Math.max(...rows.map((r, i) => indentOf(r) + mw(String(r.label || ''), nameWt(fmts[i], i), SANS, namePx(fmts[i], i)))) + 9,
           )
       : 0;
     /* noms des lignes : une ligne réduite (aspect d'origine) ou passage à la ligne (`nameWrap`) */
     const nameLines = rows.map((r, i) =>
-      rowNames && wrapNames ? wrapText(String(r.label || ''), nameWt(fmts[i]), SANS, namePx(fmts[i]), nameW - 9 - indentOf(r)) : null,
+      rowNames && wrapNames ? wrapText(String(r.label || ''), nameWt(fmts[i], i), SANS, namePx(fmts[i], i), nameW - 9 - indentOf(r)) : null,
     );
     /* en-têtes de colonnes : même principe (`headWrap`, `headBold`, `headSize`) ; un en-tête vide n'ajoute pas de hauteur */
-    const headPx = capPx * (SIZE_K[o.headSize] ?? 1),
-      headWt = weightOf(undefined, o.headBold),
+    /* en-têtes : canal `head` (tous : `namesOf.head`, une colonne : `series[j].stOf.head`), sinon `headSize` / `headBold` */
+    const stH = series.map((sr) => styleOf(o, sr, 'head')),
+      stHAll = styleOf(o, null, 'head'),
+      headPxOf = (st) => (+st.size > 0 ? pxOf(+st.size) : capPx * (SIZE_K[o.headSize] ?? 1)),
+      headWtOf = (st) => (st.bold === false ? 400 : weightOf(undefined, st.bold ?? o.headBold)),
+      headPx = Math.max(headPxOf(stHAll), ...stH.map(headPxOf)),
       cw0 = Math.max(4, (W - nameW - gap * (nc - 1)) / nc),
-      headLines = colNames && o.headWrap ? series.map((sr) => wrapText(String(sr.name || ''), headWt, SANS, headPx, cw0 - 2, 3)) : null,
+      headLines =
+        colNames && o.headWrap
+          ? series.map((sr, j) => wrapText(String(sr.name || ''), headWtOf(stH[j]), SANS, headPxOf(stH[j]), cw0 - 2, 3))
+          : null,
       headN = headLines ? Math.max(1, ...headLines.map((l) => l.length)) : 1;
     const namesH = !colNames
       ? 0
@@ -675,7 +673,7 @@ export default {
     const lgH = lg ? classBarHeight(W, lg, T) + VIZ.legendGap : 0; // la légende est dessinée en bas ; « en haut » la remonte (legendTop)
     /* hauteur des lignes : égale (aspect d'origine), sauf si un nom sur plusieurs lignes demande plus ; les autres lignes se partagent le reste */
     const avail = H - lgH - headH - gap * (nr - 1);
-    const need = rows.map((r, i) => (nameLines[i] && nameLines[i].length > 1 ? nameLines[i].length * namePx(fmts[i]) * LH + 4 : 0));
+    const need = rows.map((r, i) => (nameLines[i] && nameLines[i].length > 1 ? nameLines[i].length * namePx(fmts[i], i) * LH + 4 : 0));
     /* tableau hiérarchisé : les lignes de niveau 1 ont une case plus haute, le total ne change pas */
     const wts = rows.map((r) => (levels && levelOf(r) === 0 ? TOP_H : 1)),
       wsum = wts.reduce((a, b) => a + b, 0);
@@ -712,21 +710,20 @@ export default {
         const cx = x0 + j * (cw + gap) + cw / 2,
           base = headH - capPx * 0.6;
         if (!String(sr.name || '').trim()) return;
+        const hp = headPxOf(stH[j]),
+          hw = headWtOf(stH[j]),
+          put = (n) => svg.append(tagText(applyText(n, { ...stH[j], bold: undefined }), env, `series.${j}`, 'head'));
         if (headLines) {
           const ls = headLines[j];
           ls.forEach((l, k) =>
-            svg.append(
-              s(
-                'text',
-                { x: cx, y: base - (ls.length - 1 - k) * headPx * LH, 'text-anchor': 'middle', 'font-size': headPx, 'font-weight': headWt },
-                l,
-              ),
+            put(
+              s('text', { x: cx, y: base - (ls.length - 1 - k) * hp * LH, 'text-anchor': 'middle', 'font-size': hp, 'font-weight': hw }, l),
             ),
           );
           return;
         }
-        const f = fitText(String(sr.name || ''), headWt, SANS, headPx, cw - 2, 0.6);
-        svg.append(s('text', { x: cx, y: base, 'text-anchor': 'middle', 'font-size': f.size, 'font-weight': headWt }, f.text));
+        const f = fitText(String(sr.name || ''), hw, SANS, hp, cw - 2, 0.6);
+        put(s('text', { x: cx, y: base, 'text-anchor': 'middle', 'font-size': f.size, 'font-weight': hw }, f.text));
       });
 
     runs.forEach((g) => {
@@ -819,8 +816,9 @@ export default {
         svg.append(s('path', { d, fill: colorRef(NEUTRAL), 'fill-opacity': BAND_ALPHA, class: 'hm-band' }));
       }
       if (rowNames) {
-        const px = namePx(fm),
-          wt = nameWt(fm),
+        const px = namePx(fm, i),
+          wt = nameWt(fm, i),
+          putN = (n) => svg.append(tagText(applyText(n, { ...stN[i], bold: undefined }), env, `rows.${i}`)),
           al = fm.align || o.nameAlign || 'left',
           ind = indentOf(r),
           pad = (fm.band ? 4 : 0) + ind,
@@ -834,7 +832,7 @@ export default {
           else if (fm.band) ls = wrapText(String(r.label || ''), wt, SANS, px, tw);
           const top = y + ch / 2 - (ls.length * px * LH) / 2;
           ls.forEach((l, k) =>
-            svg.append(
+            putN(
               s(
                 'text',
                 {
@@ -851,7 +849,7 @@ export default {
           );
         } else {
           const f = fitText(String(r.label || ''), wt, SANS, px, tw, 0.6);
-          svg.append(
+          putN(
             s(
               'text',
               { x: tx, y: y + ch / 2 + 0.33 * f.size, 'text-anchor': anchor, 'font-size': f.size, 'font-weight': wt, class: 'hm-name' },

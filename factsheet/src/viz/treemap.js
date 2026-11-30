@@ -3,9 +3,22 @@ import { layoutLegend, drawLegendWrap, typeIn } from './util.js';
 import { treemap, treemapSquarify } from 'd3-hierarchy';
 import { VIZ } from '../tokens.js';
 import { s, SW, colorRef, pxOf, fmt, mw, SANS, drawLegend, fitText, heightOf, inkOn, round3 } from './util.js';
-import { HIER_DATA, hierRows, buildHier, topOf, depthAlpha, lineAttrs, toneAlpha, LINE_FIELD, TONE_FIELD } from './hier.js';
+import {
+  HIER_DATA,
+  hierRows,
+  buildHier,
+  topOf,
+  depthAlpha,
+  lineAttrs,
+  toneAlpha,
+  LINE_FIELD,
+  TONE_FIELD,
+  hierKey,
+  topColorPath,
+  topLegend,
+} from './hier.js';
 import { t } from '../i18n.js';
-import { allLabels } from './labelstyle.js';
+import { nodeLabel } from './labelstyle.js';
 
 export default {
   label: 'Treemap',
@@ -72,15 +85,9 @@ export default {
     const T = typeIn(env); // styles du document (menu Texte)
     const { root, tops } = buildHier(o.rows),
       capPx = pxOf(T.caption.size),
-      LS = allLabels(o, capPx, 400, env), // style de tous les libellés (carte Textes)
+      LS = (n) => nodeLabel(o, hierKey(n), capPx, 400, env), // style d'un nœud (posé dans l'aperçu : tous, puis ce nœud)
       numPx = pxOf(T.captionNum.size),
-      LG = o.legend
-        ? layoutLegend(
-            buildHier(o.rows).tops.map((x) => ({ name: x.name, color: x.color })),
-            W,
-            T,
-          )
-        : null,
+      LG = o.legend ? layoutLegend(topLegend(o, buildHier(o.rows).tops, env), W, T) : null,
       legH = LG ? VIZ.legendGap + LG.h : 0;
     const H = heightOf(o, W, env, null, '3:2');
     const svg = s('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, style: { display: 'block', overflow: 'visible' } });
@@ -115,18 +122,37 @@ export default {
           rx: o.corners === 'square' ? 0 : Math.min(VIZ.barRadius, w / 2, h / 2),
           fill: colorRef(key),
           'fill-opacity': a,
+          'data-color': env.ui ? topColorPath(o.rows, topOf(n).data.name) : null, // couleur du niveau 1, cliquable dans l'aperçu
           ...lineAttrs(o),
         }),
       );
       const ink = inkOn(env, key, a);
       if (!leaf && n.depth === 1 && o.groupLabels) {
-        const f = fitText(n.data.name, 700, SANS, LS.px, w - 8, 0.7);
+        const L = LS(n),
+          f = fitText(n.data.name, L.st.bold === false ? 400 : 700, SANS, L.px, w - 8, 0.7);
         labels.append(
-          s('text', { x: n.x0 + 5, y: n.y0 + head / 2 + 0.33 * f.size, 'font-size': f.size, 'font-weight': 700, ...LS.attrs }, f.text),
+          s(
+            'text',
+            {
+              x: n.x0 + 5,
+              y: n.y0 + head / 2 + 0.33 * f.size,
+              'font-size': f.size,
+              'font-weight': L.st.bold === false ? 400 : 700,
+              ...L.attrs,
+            },
+            f.text,
+          ),
         );
       } else if (leaf && o.showLabels && w > 28 && h > capPx * 1.3) {
-        const f = fitText(n.data.name, LS.weight, SANS, LS.px, w - 8, 0.6);
-        labels.append(s('text', { x: n.x0 + 4, y: n.y0 + 3 + 0.9 * f.size, 'font-size': f.size, fill: ink, ...LS.attrs }, f.text));
+        const L = LS(n),
+          f = fitText(n.data.name, L.weight, SANS, L.px, w - 8, 0.6);
+        labels.append(
+          s(
+            'text',
+            { x: n.x0 + 4, y: n.y0 + 3 + 0.9 * f.size, 'font-size': f.size, fill: ink, 'font-weight': L.weight, ...L.attrs },
+            f.text,
+          ),
+        );
         if (o.showValues && h > capPx * 2.7)
           labels.append(
             s(

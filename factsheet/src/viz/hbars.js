@@ -36,6 +36,7 @@ import {
   stripMk,
   inkOn,
   calloutBlock,
+  seriesLegend,
 } from './util.js';
 import { styleOf, needsRich, styledLines, styledW, drawStyled, tagText } from './labelstyle.js';
 import { iconNode, iconImportPanel } from './picto.js';
@@ -168,7 +169,7 @@ export default {
     { k: 'labelIn', g: 'labels', t: 'bool', label: 'Libellés dans les barres' },
     {
       k: 'nameWidth',
-      g: 'texts',
+      g: 'labels',
       t: 'select',
       label: 'Largeur des libellés (se règle aussi en tirant le trait entre libellés et barres)',
       options: NAME_W_OPTIONS,
@@ -356,7 +357,7 @@ export default {
     const GF = { none: 0, tight: 0.5, normal: 1, loose: 2 },
       rGap = VIZ.hRowGap * (GF[o.rowSpace] ?? 1),
       sGap = VIZ.barGap * (GF[o.serSpace] ?? 1);
-    const LG = o.legend && !legIn ? layoutLegend(series, W, T) : null,
+    const LG = o.legend && !legIn ? layoutLegend(seriesLegend(series, env), W, T) : null,
       legBlock = LG ? VIZ.legendGap + LG.h : 0,
       gaps = Math.max(0, rows.length - 1) * rGap;
     const natBh = VIZ.hBar * ({ thin: 0.6, thick: 1.5, xthick: 2 }[o.barSize] ?? 1),
@@ -585,7 +586,7 @@ export default {
     if (LG) {
       if (LG.lines.length > 1)
         drawLegendWrap(svg, LG, H - LG.h); // noms trop longs pour une ligne : la légende passe à la ligne, au même corps
-      else drawLegend(svg, series, H - VIZ.legendH, W, null, null, T);
+      else drawLegend(svg, seriesLegend(series, env), H - VIZ.legendH, W, null, null, T);
     }
     rows.forEach((_, i) => svg.append(reorderHit(env, 'rows', i, 'y', 0, rowY[i] - rGap / 2, W, slots[i] + rGap)));
     /* éditeur : trait à tirer entre libellés et barres (largeur des libellés), jamais exporté */

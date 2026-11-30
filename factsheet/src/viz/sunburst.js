@@ -3,12 +3,25 @@ import { layoutLegend, drawLegendWrap, typeIn } from './util.js';
 import { partition } from 'd3-hierarchy';
 import { VIZ } from '../tokens.js';
 import { s, SW, colorRef, pxOf, fmt, mw, SANS, drawLegend, fitText, heightOf, inkOn } from './util.js';
-import { HIER_DATA, hierRows, buildHier, topOf, depthAlpha, lineAttrs, toneAlpha, LINE_FIELD, TONE_FIELD } from './hier.js';
+import {
+  HIER_DATA,
+  hierRows,
+  buildHier,
+  topOf,
+  depthAlpha,
+  lineAttrs,
+  toneAlpha,
+  LINE_FIELD,
+  TONE_FIELD,
+  hierKey,
+  topColorPath,
+  topLegend,
+} from './hier.js';
 
 /** séparation radiale des anneaux, en px (def : aucune) */
 const RING_GAP = { none: 0, thin: 2, wide: 5 };
 import { t } from '../i18n.js';
-import { allLabels } from './labelstyle.js';
+import { nodeLabel } from './labelstyle.js';
 
 const pt = (r, a) => [r * Math.sin(a), -r * Math.cos(a)];
 function arc(a0, a1, r0, r1) {
@@ -86,14 +99,8 @@ export default {
     const T = typeIn(env); // styles du document (menu Texte)
     const { root, tops } = buildHier(o.rows),
       capPx = pxOf(T.caption.size),
-      LS = allLabels(o, capPx, 400, env), // style de tous les libellés (carte Textes)
-      LG = o.legend
-        ? layoutLegend(
-            buildHier(o.rows).tops.map((x) => ({ name: x.name, color: x.color })),
-            W,
-            T,
-          )
-        : null,
+      LS = (n) => nodeLabel(o, hierKey(n), capPx, 400, env), // style d'un nœud (posé dans l'aperçu : tous, puis ce nœud)
+      LG = o.legend ? layoutLegend(topLegend(o, buildHier(o.rows).tops, env), W, T) : null,
       legH = LG ? VIZ.legendGap + LG.h : 0;
     const H = heightOf(o, W, env, null, '1:1');
     const svg = s('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, style: { display: 'block', overflow: 'visible' } });
@@ -120,6 +127,7 @@ export default {
           d: arc(n.x0, n.x1, r0 + rg, r1),
           fill: colorRef(key),
           'fill-opacity': a,
+          'data-color': env.ui ? topColorPath(o.rows, topOf(n).data.name) : null, // couleur du niveau 1, cliquable dans l'aperçu
           ...lineAttrs(o),
           'stroke-linejoin': 'round',
         }),
@@ -130,8 +138,9 @@ export default {
           arcLen = (n.x1 - n.x0) * rm,
           name = n.data.name;
         if (arcLen < 14 || ring < 14) continue;
-        const f = fitText(name, LS.weight, SANS, LS.px, Math.min(ring * 1.5, arcLen - 6), 0.62);
-        if (f.text !== name || mw(f.text, LS.weight, SANS, f.size) > arcLen - 4) continue;
+        const L = LS(n),
+          f = fitText(name, L.weight, SANS, L.px, Math.min(ring * 1.5, arcLen - 6), 0.62);
+        if (f.text !== name || mw(f.text, L.weight, SANS, f.size) > arcLen - 4) continue;
         const [x, y] = pt(rm, mid);
         labels.append(
           s(
@@ -142,8 +151,9 @@ export default {
               'text-anchor': 'middle',
               'font-size': f.size,
               fill: inkOn(env, key, a),
-              ...LS.attrs,
-              style: { pointerEvents: 'none' },
+              'font-weight': L.weight,
+              ...L.attrs,
+              style: env.ui ? { cursor: 'text' } : { pointerEvents: 'none' },
             },
             f.text,
           ),

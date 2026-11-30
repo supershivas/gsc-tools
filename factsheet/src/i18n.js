@@ -822,8 +822,9 @@ const EN = {
     'One row per flow. Nodes are created from the names; a flow takes its source colour unless one is chosen.',
   'Une ligne par groupe et par réponse. L’ordre des réponses va du centre vers l’extérieur ; laissez le groupe vide pour un seul nuage.':
     'One row per group and answer. Answers run from the centre outwards; leave the group empty for a single cloud.',
-  'Une ligne par point. Le groupe donne la couleur ; la taille (facultative) en fait une bulle.':
-    'One row per point. The group sets the colour; the (optional) size makes it a bubble.',
+  'Une ligne par point. Le groupe donne la couleur (automatique, ou choisie sur une ligne du groupe : elle vaut pour tout le groupe) ; la taille (facultative) en fait une bulle.':
+    'One row per point. The group sets the colour (automatic, or chosen on one row of the group: it applies to the whole group); the (optional) size makes it a bubble.',
+  'Couleur du groupe': 'Group colour',
   'Nuage de points': 'Scatter plot',
   Hiérarchies: 'Hierarchies',
   Flux: 'Flows',

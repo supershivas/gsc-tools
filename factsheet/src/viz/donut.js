@@ -21,7 +21,7 @@ import {
   stripMk,
 } from './util.js';
 import { t } from '../i18n.js';
-import { itemTexts } from './labelstyle.js';
+import { itemTexts, styleOf, wrapStyled } from './labelstyle.js';
 
 const LEAD = { tight: 15, normal: 18, loose: 21 }; // interlignage des textes (px) : « normal » = 18, un peu plus serré que le corps de texte (21)
 const rad = (d) => (d * Math.PI) / 180;
@@ -97,13 +97,38 @@ function tuneSpec(spec, size, weight, T, LH, scale) {
   }
   return out;
 }
-/** Styles du titre et du texte des libellés d'un anneau (style du document, puis taille et graisse choisies) */
+/** Style posé dans l'aperçu (barre de mise en forme, canal `title` ou `text` : viz/labelstyle.js) sur un style de libellé :
+    corps en pt (interlignage au même rapport), gras forcé ou retiré ; italique, souligné et couleur passent par `wrapStyled`. */
+function styledSpec(spec, st) {
+  const out = { ...spec };
+  if (+st.size > 0) {
+    const px = pxOf(+st.size),
+      ratio = spec.lh / spec.size;
+    out.size = px;
+    out.lh = Math.max(Math.ceil((px * 1.05) / 1.5) * 1.5, Math.round((px * ratio) / 1.5) * 1.5);
+  }
+  if (st.bold === true || st.bold === false) {
+    out.weight = st.bold ? 700 : 400;
+    out.bold = false;
+  }
+  return out;
+}
+/** Styles du titre et du texte des libellés d'un anneau (style du document, anciens réglages de taille et graisse,
+    puis style de tous les libellés du canal et du segment, posés dans l'aperçu). `specOf(g, 'title' | 'text')` ; `lines(g, chan, maxW, tag)`. */
 function labelSpecs(o, T, LH, env) {
   const scale = (env && env.rc && env.rc.textSet && env.rc.textSet.scale) || 1;
-  return {
-    titleSpec: tuneSpec(labelSpec(T, o.labelTitle || 'bold', LH, true), o.labelTitleSize, o.labelTitleWeight, T, LH, scale),
-    textSpec: tuneSpec(labelSpec(T, o.labelText || 'body', LH, false), o.labelTextSize, o.labelTextWeight, T, LH, scale),
+  const titleSpec = tuneSpec(labelSpec(T, o.labelTitle || 'bold', LH, true), o.labelTitleSize, o.labelTitleWeight, T, LH, scale),
+    textSpec = tuneSpec(labelSpec(T, o.labelText || 'body', LH, false), o.labelTextSize, o.labelTextWeight, T, LH, scale);
+  const specOf = (g, chan) => styledSpec(chan === 'title' ? titleSpec : textSpec, styleOf(o, g, chan));
+  /** lignes d'une partie du libellé ; `tag` (éditeur) = chemin cliquable posé sur chaque ligne (`data-text`, drawRich) */
+  const lines = (g, chan, maxW, tag) => {
+    const txt = g[chan];
+    if (!String(txt || '').trim()) return [];
+    const out = richLines(wrapStyled(txt, styleOf(o, g, chan)), specOf(g, chan), maxW);
+    if (tag && env && env.ui) out.forEach((l) => (l.tag = `${tag}@${chan}`));
+    return out;
   };
+  return { titleSpec, textSpec, specOf, lines };
 }
 
 /** Comparaison : deux anneaux côte à côte (valeurs `value` puis `value2` de chaque segment), chacun avec son titre et ses libellés.
@@ -137,22 +162,22 @@ function renderCompare(o, W, env) {
   const pos = ['top', 'bottom', 'left', 'right'].includes(o.cmpLegend) ? o.cmpLegend : null;
   const BODY = pxOf(T.body.size),
     LH = Math.round(((LEAD[o.leading] || LEAD.normal) * (T.body.size / TYPE.body.size)) / 1.5) * 1.5;
-  const { titleSpec, textSpec } = labelSpecs(o, T, LH, env);
+  const LS = labelSpecs(o, T, LH, env);
   const legItems = pos
     ? segs
         .filter((g) => (+g.value > 0 || +g.value2 > 0) && hasLabel(g))
-        .map((g) => (String(g.text || '').trim() ? { g, text: g.text, spec: textSpec } : { g, text: g.title, spec: titleSpec }))
+        .map((g) => ({ g, chan: String(g.text || '').trim() ? 'text' : 'title' }))
     : [];
   const sw = VIZ.legendSwatch,
     tx = sw + VIZ.iconGap;
   const side = pos === 'left' || pos === 'right';
-  const natW = Math.max(0, ...legItems.map((it) => Math.max(0, ...richLines(it.text, it.spec, 1e6).map((l) => l.w)))) + tx;
+  const natW = Math.max(0, ...legItems.map((it) => Math.max(0, ...LS.lines(it.g, it.chan, 1e6).map((l) => l.w)))) + tx;
   const legW = side ? Math.max(120, Math.min(W * 0.4, natW)) : W;
   /* légende : colonnes (en haut ou en bas, autant que la largeur en permet) ou une seule colonne (à gauche ou à droite) */
   const cols = side ? 1 : Math.max(1, Math.min(legItems.length, Math.floor((W + gapX) / (Math.min(natW, 260) + gapX)))),
     colW = (legW - (cols - 1) * gapX) / cols;
   const placed = legItems.map((it) => {
-    const lines = richLines(it.text, it.spec, Math.max(24, colW - tx));
+    const lines = LS.lines(it.g, it.chan, Math.max(24, colW - tx), `segments.${segs.indexOf(it.g)}`);
     return { ...it, lines, h: lines.reduce((a, l) => a + l.lh, 0) };
   });
   const rowsH = [];
@@ -229,6 +254,11 @@ function renderCompare(o, W, env) {
 
 const DONUT = {
   label: 'Anneau / camembert',
+  /** anciens réglages de « tous les libellés » (carte Textes avant le réglage dans l'aperçu) : lus au dessin, retirés quand on règle le canal */
+  legacyNames: {
+    title: { size: 'labelTitleSize', bold: 'labelTitleWeight' },
+    text: { size: 'labelTextSize', bold: 'labelTextWeight' },
+  },
   icon: 'chart-donut',
   family: 'part',
   boxed: true,
@@ -400,7 +430,8 @@ const DONUT = {
     },
     {
       k: 'cmpTitleStyle',
-      g: 'texts',
+      g: 'labels',
+      s: 'names',
       when: (o) => !!o.compare,
       why: 'Activez la comparaison pour régler le style des titres des camemberts.',
       t: 'select',
@@ -410,7 +441,8 @@ const DONUT = {
     },
     {
       k: 'labelTitle',
-      g: 'texts',
+      g: 'labels',
+      s: 'names',
       when: (o) => o.layout !== 'none',
       t: 'select',
       label: 'Style des titres des libellés',
@@ -425,51 +457,14 @@ const DONUT = {
       def: 'bold',
     },
     {
-      k: 'labelTitleSize',
-      g: 'texts',
-      when: (o) => o.layout !== 'none',
-      t: 'number',
-      label: 'Taille des titres des libellés (pt)',
-      min: 6,
-      max: 28,
-      step: 0.5,
-    },
-    {
-      k: 'labelTitleWeight',
-      g: 'texts',
-      when: (o) => o.layout !== 'none',
-      t: 'select',
-      label: 'Graisse des titres des libellés',
-      options: { auto: 'Selon le style', ...WEIGHTS },
-      def: 'auto',
-    },
-    {
       k: 'labelText',
-      g: 'texts',
+      g: 'labels',
+      s: 'names',
       when: (o) => o.layout !== 'none',
       t: 'select',
       label: 'Style des textes des libellés',
       options: { body: 'Texte', small: 'Texte petit', caption: 'Légende' },
       def: 'body',
-    },
-    {
-      k: 'labelTextSize',
-      g: 'texts',
-      when: (o) => o.layout !== 'none',
-      t: 'number',
-      label: 'Taille des textes des libellés (pt)',
-      min: 6,
-      max: 28,
-      step: 0.5,
-    },
-    {
-      k: 'labelTextWeight',
-      g: 'texts',
-      when: (o) => o.layout !== 'none',
-      t: 'select',
-      label: 'Graisse des textes des libellés',
-      options: { auto: 'Selon le style', ...WEIGHTS },
-      def: 'auto',
     },
     { ...LINE_FIELD, label: 'Contour des segments' },
     {
@@ -491,7 +486,8 @@ const DONUT = {
     },
     {
       k: 'totalStyle',
-      g: 'texts',
+      g: 'labels',
+      s: 'names',
       when: (o) => o.style !== 'pie' && o.showTotal !== false,
       why: 'Affichez le texte au centre de l’anneau pour régler sa taille.',
       t: 'select',
@@ -733,11 +729,11 @@ const DONUT = {
       kBody = T.body.size / TYPE.body.size;
     const LH = Math.round(((LEAD[o.leading] || LEAD.normal) * kBody) / 1.5) * 1.5;
     /* libellés : titre puis texte, chacun dans un style du document (`labelTitle`, `labelText`) ; défaut = texte gras puis texte, interlignage `leading` */
-    const { titleSpec, textSpec } = labelSpecs(o, T, LH, env);
-    const labelLines = (g, maxW) => [
-      ...(String(g.title || '').trim() ? richLines(g.title, titleSpec, maxW) : []),
-      ...(String(g.text || '').trim() ? richLines(g.text, textSpec, maxW) : []),
-    ];
+    const LS = labelSpecs(o, T, LH, env);
+    const labelLines = (g, maxW) => {
+      const tag = `segments.${(o.segments || []).indexOf(g)}`;
+      return [...LS.lines(g, 'title', maxW, tag), ...LS.lines(g, 'text', maxW, tag)];
+    };
     const hOf = (lines) => lines.reduce((a, l) => a + l.lh, 0);
     const segs = (o.segments || []).filter((g) => +g.value > 0);
     const total = segs.reduce((a, g) => a + +g.value, 0);

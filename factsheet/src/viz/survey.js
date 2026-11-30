@@ -3,7 +3,7 @@
 import { VIZ } from '../tokens.js';
 import { s, colorRef, pxOf, fmt, SANS, layoutLegend, drawLegendWrap, fitText, autoColor, round3, typeIn } from './util.js';
 import { t } from '../i18n.js';
-import { allLabels } from './labelstyle.js';
+import { nodeLabel, styleOf } from './labelstyle.js';
 
 const SQ3 = Math.sqrt(3);
 /** diamètre d'un point en part de la case du réseau hexagonal ; « Normaux » = 86 %, la taille d'avant */
@@ -113,7 +113,7 @@ export default {
       }))
       .filter((r) => r.answer && r.count > 0);
     const capPx = pxOf(T.caption.size),
-      LS = allLabels(o, capPx, 700, env); // style de tous les libellés (noms des groupes, carte Textes)
+      LS = (g) => nodeLabel(o, g, capPx, 700, env); // style du nom d'un groupe (posé dans l'aperçu : tous, puis ce groupe)
     const mk = (H) => s('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, style: { display: 'block', overflow: 'visible' } });
     if (!rows.length) {
       const v = mk(60);
@@ -123,6 +123,8 @@ export default {
     const answers = [...new Set(rows.map((r) => r.answer))],
       groups = [...new Set(rows.map((r) => r.group))];
     const colorOf = (a) => autoColor((rows.find((r) => r.answer === a && r.color) || {}).color, answers.indexOf(a));
+    /* ligne des données qui porte une réponse (la 1re) : son libellé et sa couleur se règlent dans l'aperçu */
+    const srcOf = (a) => (o.rows || []).findIndex((r) => String(r.answer || '').trim() === a);
     const sums = groups.map((g) => rows.filter((r) => r.group === g).reduce((a, r) => a + r.count, 0)),
       maxTotal = Math.max(...sums);
     const perDot = +o.perDot > 0 ? +o.perDot : Math.max(1, Math.ceil(maxTotal / 420));
@@ -139,7 +141,7 @@ export default {
       Rcell = cw / 2,
       d = Rcell * Math.sqrt((2 * Math.PI) / (SQ3 * nMax)) * 0.97,
       dotR = (d / 2) * (DOT_K[o.dotSize] ?? DOT_K.normal);
-    const nameH = o.groupLabels && groups.some(Boolean) ? Math.ceil(LS.px * 1.5) + 6 : 0,
+    const nameH = o.groupLabels && groups.some(Boolean) ? Math.ceil(Math.max(...groups.map((g) => LS(g).px)) * 1.5) + 6 : 0,
       rowsN = Math.ceil(groups.length / per);
     const clusterR = Math.min(Rcell, d * Math.sqrt((nMax * SQ3) / (2 * Math.PI)) + d),
       rowH = nameH + clusterR * 2 + 6;
@@ -150,6 +152,9 @@ export default {
             answers.map((a, i) => ({
               name: o.showPercent ? `${a} · ${fmt((all[i] / tot) * 100, env.locale, o.decimals)} %` : a,
               color: colorOf(a),
+              st: styleOf(o, o.rows[srcOf(a)]),
+              text: env.ui ? `rows.${srcOf(a)}` : null,
+              cpath: env.ui ? `rows.${srcOf(a)}.color` : null,
             })),
             W,
             T,
@@ -163,22 +168,25 @@ export default {
         row = Math.floor(gi / per),
         cx = col * (cw + gap) + Rcell,
         y0 = row * (rowH + 6);
-      if (nameH && g)
+      if (nameH && g) {
+        const L = LS(g);
         svg.append(
           s(
             'text',
-            { x: cx, y: y0 + LS.px, 'text-anchor': 'middle', 'font-size': LS.px, 'font-weight': 700, ...LS.attrs },
-            fitText(g, 700, SANS, LS.px, cw, 0.7).text,
+            { x: cx, y: y0 + L.px, 'text-anchor': 'middle', 'font-size': L.px, 'font-weight': L.weight, ...L.attrs },
+            fitText(g, L.weight, SANS, L.px, cw, 0.7).text,
           ),
         );
+      }
       const cy = y0 + nameH + clusterR,
         pts = hexDisc(totals[gi], d),
         gEl = s('g');
       let i = 0;
       answers.forEach((a, ai) => {
-        const c = colorRef(colorOf(a));
+        const c = colorRef(colorOf(a)),
+          cp = env.ui ? `rows.${srcOf(a)}.color` : null; // couleur de la réponse, cliquable dans l'aperçu
         for (let k = 0; k < counts[gi][ai] && i < pts.length; k++, i++)
-          gEl.append(s('circle', { cx: cx + pts[i][0], cy: cy + pts[i][1], r: dotR, fill: c }));
+          gEl.append(s('circle', { cx: cx + pts[i][0], cy: cy + pts[i][1], r: dotR, fill: c, 'data-color': cp }));
       });
       svg.append(gEl);
     });

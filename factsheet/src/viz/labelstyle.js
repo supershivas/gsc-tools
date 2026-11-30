@@ -13,14 +13,28 @@ import { t } from '../i18n.js';
 export const ST_KEYS = ['size', 'bold', 'italic', 'underline', 'color'];
 const MK = /\*\*|__|~~|\^\^|,,|\{[a-z]+(?::[^|{}]*)?\|/;
 
-/** style effectif d'un libellé : celui de l'élément, sinon celui de tous les libellés */
-export function styleOf(o, item) {
-  const all = (o && o.names) || {},
-    own = (item && item.st) || {},
+/* Canaux : un type peut avoir plusieurs familles de libellés réglées à part (anneau : titres et textes ; heatmap : noms des lignes
+   et en-têtes de colonnes). Le chemin cliquable s'écrit alors `<élément>@<canal>` (`segments.2@title`, `*@head`) ; sans canal,
+   rien ne change. Tous les libellés d'un canal : `opts.namesOf[canal]` ; un libellé : `item.stOf[canal]`. */
+/** { path, chan } d'un chemin `data-text` */
+export const splitText = (p) => {
+  const x = String(p || ''),
+    i = x.indexOf('@');
+  return i < 0 ? { path: x, chan: '' } : { path: x.slice(0, i), chan: x.slice(i + 1) };
+};
+/** style de tous les libellés d'un canal (objet, peut être absent) */
+export const allOf = (o, chan) => (chan ? ((o && o.namesOf) || {})[chan] : o && o.names);
+/** style propre d'un élément pour un canal (objet, peut être absent) */
+export const ownOf = (item, chan) => (!item ? null : chan ? (item.stOf || {})[chan] : item.st);
+/** style effectif d'un libellé : celui de l'élément, sinon celui de tous les libellés (du canal).
+    `bold: false` est gardé : il retire le gras d'un libellé dont le style de base est gras (titres de l'anneau). */
+export function styleOf(o, item, chan = '') {
+  const all = allOf(o, chan) || {},
+    own = ownOf(item, chan) || {},
     out = {};
   for (const k of ST_KEYS) {
     const v = own[k] ?? all[k];
-    if (v !== undefined && v !== '' && v !== 0 && v !== false) out[k] = v;
+    if (v !== undefined && v !== '' && v !== 0 && (v !== false || k === 'bold')) out[k] = v;
   }
   return out;
 }
@@ -53,7 +67,7 @@ export function drawStyled(lines, x, yMid, align = 'start') {
 }
 /** attributs d'un <text> d'une ligne (types qui ajustent le texte dans une forme) : gras, italique, souligné, couleur */
 export const textAttrs = (st) => ({
-  'font-weight': st.bold ? 700 : undefined,
+  'font-weight': st.bold ? 700 : st.bold === false ? 400 : undefined,
   'font-style': st.italic ? 'italic' : undefined,
   'text-decoration': st.underline ? 'underline' : undefined,
   fill: st.color ? colorRef(st.color) : undefined,
@@ -63,10 +77,10 @@ export function applyText(node, st) {
   for (const [k, v] of Object.entries(textAttrs(st))) if (v !== undefined) node.setAttribute(k, v);
   return node;
 }
-/** marque un libellé cliquable dans l'éditeur (`path` = chemin de l'élément dans les réglages, ex. `rows.2`) */
-export function tagText(node, env, path) {
+/** marque un libellé cliquable dans l'éditeur (`path` = chemin de l'élément dans les réglages, ex. `rows.2` ; `chan` = canal) */
+export function tagText(node, env, path, chan) {
   if (node && env && env.ui) {
-    node.setAttribute('data-text', path);
+    node.setAttribute('data-text', chan ? `${path}@${chan}` : path);
     node.style.cursor = 'text';
   }
   return node;
@@ -93,11 +107,23 @@ export function labelNode({ env, o, item, path, text, x, yMid, maxW, anchor = 's
 /** Libellés sans élément propre (nœuds calculés : treemap, bulles, soleil, flux, enquête) : style de tous les libellés seulement.
     { px, weight (mesure), attrs } — `attrs` à poser sur le <text> (gras, italique, souligné, couleur ; dans l'éditeur, `data-text="*"` :
     un clic ouvre la barre de mise en forme sur « Tous les libellés ») */
-export function allLabels(o, basePx, weight, env) {
-  const st = styleOf(o, null),
+export function allLabels(o, basePx, weight, env, chan = '') {
+  const st = styleOf(o, null, chan),
     attrs = Object.fromEntries(Object.entries(textAttrs(st)).filter(([, v]) => v !== undefined));
-  if (env && env.ui) attrs['data-text'] = '*';
-  return { st, px: labelPx(st, basePx), weight: st.bold ? 700 : weight, attrs };
+  if (env && env.ui) attrs['data-text'] = chan ? `*@${chan}` : '*';
+  return { st, px: labelPx(st, basePx), weight: st.bold ? 700 : st.bold === false ? 400 : weight, attrs };
+}
+/** Nœuds calculés (sankey, treemap, bulles, soleil, groupes de l'enquête) : pas d'élément dans les données, le style d'un nœud est rangé
+    sous son nom dans `opts.nodeSt` (`{ [nom]: style }`) ; chemin cliquable `node:<nom>` (vizeditor.js). Même retour que `allLabels`. */
+export const nodeKey = (key) => `node:${key}`;
+export function nodeLabel(o, key, basePx, weight, env) {
+  const st = styleOf(o, { st: ((o && o.nodeSt) || {})[key] }),
+    attrs = Object.fromEntries(Object.entries(textAttrs(st)).filter(([, v]) => v !== undefined));
+  if (env && env.ui) {
+    attrs['data-text'] = nodeKey(key);
+    attrs.style = { cursor: 'text' };
+  }
+  return { st, px: labelPx(st, basePx), weight: st.bold ? 700 : st.bold === false ? 400 : weight, attrs };
 }
 /** `textItems` d'un type : un champ par texte de chaque élément d'une liste, montré dans la carte Textes.
     `list` = clé de la liste ; `keys` = clé du texte, ou [[clé, nom], …] pour plusieurs textes par élément (titre et texte…) */

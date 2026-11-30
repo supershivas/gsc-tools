@@ -1,10 +1,10 @@
 /* Liste à icônes : pastille ronde 0,5 pt + pictogramme + texte. */
 import { VIZ } from '../tokens.js';
-import { s, el, SW, pxOf, inlineMk, typeIn } from './util.js';
+import { s, el, SW, pxOf, inlineMk, typeIn, colorRef } from './util.js';
 import { ICONS, ICON_OPTIONS, customChoices } from './icons.js';
 import { iconNode, iconImportPanel } from './picto.js';
 import { t } from '../i18n.js';
-import { itemTexts } from './labelstyle.js';
+import { itemTexts, styleOf, tagText } from './labelstyle.js';
 
 /** traits en multiples de 0,5 pt ; « Fin » = l'aspect d'avant */
 const STROKE_K = { thin: 1, medium: 2, thick: 3 };
@@ -103,6 +103,18 @@ export default {
       bodyPx = pxOf(T.body.size) * sc,
       cw = SW * (STROKE_K[o.circleWidth] ?? 1),
       iw = SW * (STROKE_K[o.iconStroke] ?? 1);
+    /* style du texte posé dans l'aperçu (barre de mise en forme : `items[i].st`, tous : `names`) ; vrai style CSS du bloc, lu par l'export PDF */
+    const textStyle = (it) => {
+      const st = styleOf(o, it),
+        px = +st.size > 0 ? pxOf(+st.size) : sc !== 1 ? bodyPx : 0,
+        out = {};
+      if (px) Object.assign(out, { fontSize: px + 'px', lineHeight: (T.body.lh * px) / pxOf(T.body.size) + 'px' });
+      if (st.bold === true || st.bold === false) out.fontWeight = st.bold ? '700' : '400';
+      if (st.italic) out.fontStyle = 'italic';
+      if (st.underline) out.textDecoration = 'underline';
+      if (st.color) out.color = colorRef(st.color);
+      return Object.keys(out).length ? out : null;
+    };
     const list = el('div', { class: 'viz-icons', style: o.rowGap === 'tight' ? { gap: '3px' } : o.rowGap === 'none' ? { gap: '0' } : {} });
     (o.items || []).forEach((it, idx) => {
       const k = G / 24,
@@ -133,11 +145,15 @@ export default {
             ...(env && env.ui ? { 'data-reorder': `items:${idx}`, 'data-axis': 'y' } : {}),
           },
           svg,
-          el('div', {
-            class: 'vi-text',
-            style: sc !== 1 ? { fontSize: bodyPx + 'px', lineHeight: T.body.lh * sc + 'px' } : null,
-            innerHTML: inlineMk(it.text, false, env.rc.typo),
-          }),
+          tagText(
+            el('div', {
+              class: 'vi-text',
+              style: textStyle(it),
+              innerHTML: inlineMk(it.text, false, env.rc.typo),
+            }),
+            env,
+            `items.${idx}`,
+          ),
         ),
       );
     });

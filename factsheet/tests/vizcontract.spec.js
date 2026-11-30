@@ -4,28 +4,28 @@ const { test, expect } = require('@playwright/test');
    - grid      : les données se saisissent dans la grille tableur (`t: 'table'` ou `data`) ;
    - text      : chaque libellé d'élément est cliquable dans l'aperçu (`data-text="<liste>.<i>"`), pas seulement « Tous les libellés » ;
    - color     : au moins une couleur se choisit dans l'aperçu (`data-color`) ;
-   - noStyle   : la carte Textes ne porte aucun champ de style (corps, graisse, gras, style) : le style se règle dans l'aperçu.
+   - noStyle   : aucun champ de réglage dans la carte Textes (elle ne porte que les textes) : le style se règle dans l'aperçu.
    GAPS liste les manques connus, type par type. Le test exige l'égalité exacte : un manque corrigé doit être retiré de la liste
    (elle se vide lot après lot), un nouveau type ou une régression la fait échouer. */
 const GAPS = {
   bars: [],
   hbars: [],
   line: [],
-  heatmap: ['text', 'noStyle'],
-  donut: ['text', 'noStyle'],
-  waffle: ['text'],
-  pictoH: ['color'],
-  pictoV: ['color'],
-  pictoBars: ['color'],
-  pictoCols: ['color'],
-  scatter: ['color'],
-  survey: ['text', 'color'],
-  timeline: ['text', 'color'],
-  sankey: ['text', 'color'],
-  sunburst: ['text', 'color'],
-  bubbles: ['text', 'color'],
-  treemap: ['text', 'color'],
-  icons: ['grid', 'text', 'color'],
+  heatmap: [],
+  donut: [],
+  waffle: [],
+  pictoH: [],
+  pictoV: [],
+  pictoBars: [],
+  pictoCols: [],
+  scatter: [],
+  survey: [],
+  timeline: [],
+  sankey: [],
+  sunburst: [],
+  bubbles: [],
+  treemap: [],
+  icons: ['grid', 'color'],
 };
 
 test('contrat des dataviz : grille, libellés et couleurs dans l’aperçu, pas de style dans Textes', async ({ page }) => {
@@ -34,10 +34,9 @@ test('contrat des dataviz : grille, libellés et couleurs dans l’aperçu, pas 
   const gaps = await page.evaluate(() => {
     const { VIZ_TYPES, renderCtx, defaultDoc } = window.FSTEST;
     const rc = renderCtx(defaultDoc()).forType('viz');
-    const STYLE = /(Size|Weight|Bold|Style)$/;
     const out = {};
     for (const [kind, ty] of Object.entries(VIZ_TYPES)) {
-      const o = { ...ty.defaults(), showLabels: true }; // noms affichés (nuage de points : masqués par défaut)
+      const o = { ...ty.defaults(), showLabels: true, legend: true }; // noms et légende affichés (masqués par défaut dans certains types)
       const res = ty.render(o, 400, { locale: 'en-GB', ui: { sel: -1, drag: null }, rc });
       const host = document.createElement('div');
       if (res && res.node) host.append(res.node);
@@ -45,9 +44,9 @@ test('contrat des dataviz : grille, libellés et couleurs dans l’aperçu, pas 
       const texts = [...host.querySelectorAll('[data-text]')].map((n) => n.getAttribute('data-text'));
       const miss = [];
       if (!(ty.data || (ty.fields || []).some((f) => f.t === 'table'))) miss.push('grid');
-      if (!texts.some((p) => /^[\w.]+\.\d+$/.test(p))) miss.push('text');
+      if (!texts.some((p) => /^([\w.]+\.\d+(@\w+)?|node:.+)$/.test(p))) miss.push('text'); // élément, élément@canal ou nœud calculé
       if (!host.querySelector('[data-color]')) miss.push('color');
-      if ((ty.fields || []).some((f) => f.g === 'texts' && STYLE.test(f.k || ''))) miss.push('noStyle');
+      if ((ty.fields || []).some((f) => f.g === 'texts')) miss.push('noStyle'); // la carte Textes ne porte que le titre, la source et les textes (`textItems`)
       out[kind] = miss;
       host.remove();
     }

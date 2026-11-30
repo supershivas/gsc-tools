@@ -348,7 +348,8 @@ export function drawRich(lines, x, y0, align = 'start') {
       y: y + l.lh / 2 + 0.33 * l.size,
       'font-size': l.size,
       'text-anchor': align === 'start' ? null : align,
-      style: { whiteSpace: 'pre', ...(l.fam ? { fontFamily: l.fam } : {}) },
+      'data-text': l.tag || null, // ligne d'un libellé cliquable dans l'éditeur (chemin posé par le type, ex. anneau)
+      style: { whiteSpace: 'pre', ...(l.fam ? { fontFamily: l.fam } : {}), ...(l.tag ? { cursor: 'text' } : {}) },
     });
     for (const r of l.runs)
       t.append(
@@ -385,6 +386,9 @@ export const typeIn = (env) => (env && env.rc && env.rc.type) || TYPE;
 /** Légende commune (pastille arrondie 0,5 pt + libellé), posée à la hauteur y.
     `line` = { dashOf(série) → tirets ou null, w } : légende de courbes avec au moins une série en tirets, la pastille devient un trait (même tirets, même épaisseur)
     traversé d'un point de la couleur de la série, comme dans le graphique */
+/** Colonnes d'un tableau « libellé × colonnes » pour la légende : pastille cliquable dans l'éditeur (couleur de la colonne) */
+export const seriesLegend = (series, env) =>
+  env && env.ui ? (series || []).map((sr, j) => ({ ...sr, cpath: `series.${j}.color` })) : series || [];
 export function drawLegend(svg, series, y, W = Infinity, line = null, scale = null, T = TYPE) {
   if (scale) return drawClassBar(svg, y, W, scale, T);
   const base = pxOf(T.caption.size),
@@ -417,6 +421,7 @@ export function drawLegend(svg, series, y, W = Infinity, line = null, scale = nu
           'stroke-dasharray': dash || null,
         }),
         s('circle', {
+          'data-color': sr.cpath || null,
           cx: x + swW / 2,
           cy,
           r: VIZ.legendSwatch / 2 - SW / 2,
@@ -428,6 +433,7 @@ export function drawLegend(svg, series, y, W = Infinity, line = null, scale = nu
     } else
       g.append(
         s('rect', {
+          'data-color': sr.cpath || null,
           x: x + SW / 2,
           y: y + (VIZ.legendH - VIZ.legendSwatch) / 2 + SW / 2,
           width: VIZ.legendSwatch - SW,
@@ -571,6 +577,9 @@ export function heightOf(o, W, env, auto, ratioDef = '16:9') {
 }
 
 /* ---------- Légende qui passe à la ligne ---------- */
+/** Légende sur plusieurs lignes. Un élément : { name, color } et, au choix (éditeur et style des libellés) :
+    `text` (chemin `data-text` : nom cliquable, barre de mise en forme), `cpath` (chemin `data-color` : pastille cliquable),
+    `st` (style du nom : { size pt, bold, italic, underline, color }, voir viz/labelstyle.js). */
 export function layoutLegend(items, W, T = TYPE) {
   const capPx = pxOf(T.caption.size),
     fixed = VIZ.legendSwatch + VIZ.barGap * 2,
@@ -578,13 +587,16 @@ export function layoutLegend(items, W, T = TYPE) {
     lines = [[]];
   let x = 0;
   for (const it of items) {
-    const name = ellipsize(it.name || '', T.caption.weight, SANS, capPx, Math.max(30, W - fixed)),
-      w = fixed + mw(name, T.caption.weight, SANS, capPx);
+    const st = it.st || {},
+      px = +st.size > 0 ? pxOf(+st.size) : capPx,
+      wt = st.bold ? 700 : st.bold === false ? 400 : T.caption.weight,
+      name = ellipsize(it.name || '', wt, SANS, px, Math.max(30, W - fixed)),
+      w = fixed + mw(name, wt, SANS, px);
     if (x > 0 && x + w > W) {
       lines.push([]);
       x = 0;
     }
-    lines[lines.length - 1].push({ color: it.color, name, x, w });
+    lines[lines.length - 1].push({ color: it.color, name, x, w, px, wt, st, text: it.text || null, cpath: it.cpath || null });
     x += w + gap;
   }
   return { lines, h: lines.length * VIZ.legendH + (lines.length - 1) * 3, capPx, fixed, weight: T.caption.weight };
@@ -593,9 +605,12 @@ export function drawLegendWrap(svg, L, y) {
   const g = s('g', { class: 'lg', 'data-y': y, 'data-reserve': L.lines.length * (VIZ.legendH + 3) + VIZ.legendGap });
   L.lines.forEach((line, i) =>
     line.forEach((e) => {
-      const yy = y + i * (VIZ.legendH + 3);
+      const yy = y + i * (VIZ.legendH + 3),
+        st = e.st || {},
+        px = e.px || L.capPx;
       g.append(
         s('rect', {
+          'data-color': e.cpath,
           x: e.x + SW / 2,
           y: yy + (VIZ.legendH - VIZ.legendSwatch) / 2 + SW / 2,
           width: VIZ.legendSwatch - SW,
@@ -607,7 +622,21 @@ export function drawLegendWrap(svg, L, y) {
         }),
       );
       g.append(
-        s('text', { x: e.x + L.fixed, y: yy + VIZ.legendH / 2 + 0.33 * L.capPx, 'font-size': L.capPx, 'font-weight': L.weight }, e.name),
+        s(
+          'text',
+          {
+            'data-text': e.text,
+            x: e.x + L.fixed,
+            y: yy + VIZ.legendH / 2 + 0.33 * px,
+            'font-size': px,
+            'font-weight': e.wt || L.weight,
+            'font-style': st.italic ? 'italic' : null,
+            'text-decoration': st.underline ? 'underline' : null,
+            fill: st.color ? colorRef(st.color) : null,
+            style: e.text ? { cursor: 'text' } : null,
+          },
+          e.name,
+        ),
       );
     }),
   );

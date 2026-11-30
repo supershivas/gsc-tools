@@ -127,23 +127,28 @@ export default {
       { k: 'x', label: 'X', t: 'number', def: 0 },
       { k: 'y', label: 'Y', t: 'number', def: 0 },
       { k: 'size', label: 'Taille (facultatif)', t: 'number', def: 0 },
+      { k: 'color', label: 'Couleur du groupe', t: 'color', auto: true, def: '' },
     ],
-    item: () => ({ label: '', group: '', x: 0, y: 0, size: 0 }),
+    item: () => ({ label: '', group: '', x: 0, y: 0, size: 0, color: '' }),
   },
-  dataHint: 'Une ligne par point. Le groupe donne la couleur ; la taille (facultative) en fait une bulle.',
+  dataHint:
+    'Une ligne par point. Le groupe donne la couleur (automatique, ou choisie sur une ligne du groupe : elle vaut pour tout le groupe) ; la taille (facultative) en fait une bulle.',
   render(o, W, env) {
     const T = typeIn(env); // styles du document (menu Texte)
     const pts = (o.rows || [])
       .map((r, i) => ({ ...r, ri: i, x: +r.x, y: +r.y, size: +r.size || 0, group: String(r.group || '').trim() }))
       .filter((r) => isFinite(r.x) && isFinite(r.y));
     const groups = [...new Set(pts.map((p) => p.group))],
+      /* couleur d'un groupe : la 1re couleur choisie dans ses lignes, sinon automatique ; elle se règle sur la 1re ligne du groupe */
+      gColor = (g) => autoColor((pts.find((p) => p.group === g && p.color) || {}).color || '', groups.indexOf(g)),
+      gPath = (g) => (env.ui ? `rows.${pts.find((p) => p.group === g).ri}.color` : null),
       capPx = pxOf(T.caption.size),
       numPx = pxOf(T.captionNum.size),
       suffix = o.suffix || '';
     const legend = o.legend && groups.filter(Boolean).length > 1,
       LG = legend
         ? layoutLegend(
-            groups.filter(Boolean).map((g) => ({ name: g, color: autoColor('', groups.indexOf(g)) })),
+            groups.filter(Boolean).map((g) => ({ name: g, color: gColor(g), cpath: gPath(g) })),
             W,
             T,
           )
@@ -241,7 +246,7 @@ export default {
     [...pts]
       .sort((a, b) => b.size - a.size)
       .forEach((p) => {
-        const c = colorRef(autoColor('', groups.indexOf(p.group))),
+        const c = colorRef(gColor(p.group)),
           r = rOf(p),
           cx = sx(p.x),
           cy = sy(p.y);
@@ -251,6 +256,7 @@ export default {
             cy,
             r,
             fill: c,
+            'data-color': gPath(p.group),
             'fill-opacity': o.pointOpacity === 'semi' ? 0.5 : hasSize ? 0.8 : 1,
             stroke: 'currentColor',
             'stroke-width': SW,

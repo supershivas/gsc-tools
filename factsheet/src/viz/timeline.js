@@ -3,7 +3,7 @@
 import { VIZ } from '../tokens.js';
 import { reorderHit, s, SW, colorRef, pxOf, fmt, mw, SANS, SERIF, textLines, drawLines, heightOf, typeIn } from './util.js';
 import { t } from '../i18n.js';
-import { itemTexts } from './labelstyle.js';
+import { itemTexts, styleOf, tagText, applyText } from './labelstyle.js';
 
 /** Valeurs d'origine : trait 0,5 pt, repères de 5 px de rayon */
 const LOOK = { lineWidth: 'thin', markSize: 'medium' };
@@ -104,9 +104,36 @@ export default {
         },
         txt,
       );
-    const dot = (cx, cy, color) =>
-      s('circle', { cx, cy, r: R, fill: colorRef(color || 'blue'), stroke: 'currentColor', 'stroke-width': SW });
-    const block = (it, maxW) => ({ lines: textLines(it.title || '', it.text || '', capPx, maxW), dateH: showDates && it.date ? lh : 0 });
+    const dot = (cx, cy, color, it) =>
+      s('circle', {
+        cx,
+        cy,
+        r: R,
+        fill: colorRef(color || 'blue'),
+        stroke: 'currentColor',
+        'stroke-width': SW,
+        'data-color': env.ui && it ? `rows.${idxOf(it)}.color` : null, // couleur de l'événement, cliquable dans l'aperçu
+      });
+    /* bloc d'un événement : titre (gras) puis texte, au style posé dans l'aperçu (`rows[i].st`, tous : `names`) ; corps et interligne à l'échelle */
+    const block = (it, maxW) => {
+      const st = styleOf(o, it),
+        px = +st.size > 0 ? pxOf(+st.size) : capPx,
+        blh = (lh * px) / capPx;
+      let lines = textLines(it.title || '', it.text || '', px, maxW);
+      if (st.bold === true || st.bold === false) lines = lines.map((l) => ({ ...l, runs: l.runs.map((r) => ({ ...r, b: st.bold })) }));
+      const dateH = showDates && it.date ? lh : 0;
+      return { lines, dateH, px, blh, st, h: dateH + lines.length * blh };
+    };
+    const idxOf = (it) => (o.rows || []).indexOf(it);
+    /* texte et date posés, marqués cliquables dans l'éditeur (date : canal `date`) */
+    const textNode = (it, b, x, y, anchor) =>
+      tagText(applyText(drawLines(b.lines, x, y, b.blh, b.px, anchor), { ...b.st, bold: undefined }), env, `rows.${idxOf(it)}`);
+    const dateOf = (it, x, y, anchor) => {
+      const st = styleOf(o, it, 'date'),
+        n = dateNode(it.date, x, y, anchor);
+      if (+st.size > 0) n.setAttribute('font-size', pxOf(+st.size));
+      return tagText(applyText(n, st), env, `rows.${idxOf(it)}`, 'date');
+    };
     const stretch = (natural) =>
       o.hmode === 'fixed' || o.hmode === 'fill' || o.hmode === 'match' ? Math.max(0, heightOf(o, W, env, natural) - natural) : 0;
 
@@ -140,7 +167,7 @@ export default {
       items.forEach((it, i) => {
         const left = alt && i % 2 === 1,
           b = block(it, side),
-          h = b.dateH + b.lines.length * lh,
+          h = b.h,
           k = left ? 'l' : 'r';
         const y = Math.max(end[k], prevY + lh * 1.6);
         end[k] = y + h + 12;
@@ -164,9 +191,9 @@ export default {
         const y = yOf(l, i),
           x = l.left ? lineX - R - 10 : lineX + R + 10,
           anchor = l.left ? 'end' : 'start';
-        svg.append(dot(lineX, y + lh / 2, l.it.color));
-        if (l.b.dateH) svg.append(dateNode(l.it.date, x, y, anchor));
-        svg.append(drawLines(l.b.lines, x, y + l.b.dateH, lh, capPx, anchor));
+        svg.append(dot(lineX, y + lh / 2, l.it.color, l.it));
+        if (l.b.dateH) svg.append(dateOf(l.it, x, y, anchor));
+        svg.append(textNode(l.it, l.b, x, y + l.b.dateH, anchor));
       });
       laid.forEach((l, i) =>
         svg.append(reorderHit(env, 'rows', (o.rows || []).indexOf(l.it), 'y', 0, yOf(l, i) - 4, W, Math.max(l.h, lh) + 8)),
@@ -187,9 +214,9 @@ export default {
     const twAt = (i) =>
       anchorAt(i) !== 'middle' ? Math.max(36, Math.min(tw, W)) : Math.max(36, Math.min(tw, 2 * Math.min(xs[i], W - xs[i]) - 4));
     const blocks = items.map((it, i) => block(it, twAt(i))),
-      hOf = (b) => b.dateH + b.lines.length * lh;
+      hOf = (b) => b.h;
     const up = alt ? Math.max(0, ...blocks.filter((_, i) => i % 2 === 1).map(hOf)) : showDates ? lh : 0,
-      down = Math.max(0, ...blocks.filter((_, i) => !alt || i % 2 === 0).map((b) => (alt ? hOf(b) : b.lines.length * lh)));
+      down = Math.max(0, ...blocks.filter((_, i) => !alt || i % 2 === 0).map((b) => (alt ? hOf(b) : b.lines.length * b.blh)));
     const lineY = up + (up ? 10 : 0) + R + 1,
       natural = lineY + R + 8 + down,
       extra = stretch(natural),
@@ -205,14 +232,14 @@ export default {
         above = alt && i % 2 === 1,
         an = anchorAt(i),
         x = tx(i, an);
-      svg.append(dot(xs[i], lineY, it.color));
+      svg.append(dot(xs[i], lineY, it.color, it));
       if (alt) {
         const y0 = above ? lineY - R - 8 - hOf(b) : lineY + R + 8;
-        if (b.dateH) svg.append(dateNode(it.date, x, y0, an));
-        svg.append(drawLines(b.lines, x, y0 + b.dateH, lh, capPx, an));
+        if (b.dateH) svg.append(dateOf(it, x, y0, an));
+        svg.append(textNode(it, b, x, y0 + b.dateH, an));
       } else {
-        if (b.dateH) svg.append(dateNode(it.date, x, lineY - R - 8 - lh, an));
-        svg.append(drawLines(b.lines, x, lineY + R + 8, lh, capPx, an));
+        if (b.dateH) svg.append(dateOf(it, x, lineY - R - 8 - lh, an));
+        svg.append(textNode(it, b, x, lineY + R + 8, an));
       }
     });
     items.forEach((it, i) => svg.append(reorderHit(env, 'rows', (o.rows || []).indexOf(it), 'x', xs[i] - pitch / 2, 0, pitch, H)));

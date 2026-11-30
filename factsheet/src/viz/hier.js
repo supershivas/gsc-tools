@@ -2,6 +2,7 @@
 import { hierarchy } from 'd3-hierarchy';
 import { t } from '../i18n.js';
 import { autoColor, SW } from './util.js';
+import { styleOf, nodeKey } from './labelstyle.js';
 
 export const HIER_DATA = {
   k: 'rows',
@@ -55,6 +56,28 @@ export function buildHier(rows) {
   });
   return { root, tops };
 }
+/** Clé d'un nœud (style posé dans l'aperçu, `opts.nodeSt`) : ses noms du niveau 1 au sien, séparés par « / » */
+export const hierKey = (n) =>
+  n
+    .ancestors()
+    .reverse()
+    .slice(1)
+    .map((a) => a.data.name)
+    .join(' / ');
+/** Chemin de la couleur d'un nœud du niveau 1 : la 1re ligne de ce nom (celle qui donne la couleur une fois choisie) */
+export const topColorPath = (rows, name) => {
+  const k = (rows || []).findIndex((r) => String(r.l1 || '').trim() === name);
+  return k < 0 ? null : `rows.${k}.color`;
+};
+/** Éléments de la légende (niveau 1) : nom stylé et cliquable, pastille cliquable dans l'éditeur */
+export const topLegend = (o, tops, env) =>
+  tops.map((x) => ({
+    name: x.name,
+    color: x.color,
+    st: styleOf(o, { st: (o.nodeSt || {})[x.name] }),
+    text: env && env.ui ? nodeKey(x.name) : null,
+    cpath: env && env.ui ? topColorPath(o.rows, x.name) : null,
+  }));
 export const topOf = (n) => (n.depth <= 1 ? n : n.ancestors().find((a) => a.depth === 1));
 /** opacité du fond selon la profondeur (1 = couleur pleine) */
 export const depthAlpha = (d) => [1, 1, 0.7, 0.45, 0.3][Math.min(d, 4)];
