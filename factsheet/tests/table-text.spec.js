@@ -130,7 +130,8 @@ test('éditeur : style, couleur, marges, alignement vertical et colonne numériq
   await page.locator('.te [data-card="text"] [data-seg="pad"][data-v="roomy"]').click();
   expect((await styleOf(page, 2, 0)).pad).toBe('6px 9px');
   await page.locator('.te [data-card="text"] [data-seg="av"][data-v="bottom"]').click();
-  expect((await styleOf(page, 2, 0)).jc).toBe('flex-end');
+  // Chromium récent écrit « flex-end » calculé en « flow-end » : même alignement en bas
+  expect((await styleOf(page, 2, 0)).jc).toMatch(/^(flex|flow)-end$/);
   /* colonne numérique : activer sur la colonne 1, désactiver sur la 2 */
   await click(page, 1, 1);
   await page.locator('.te [data-card="text"] [data-act="numcol"]').click();
