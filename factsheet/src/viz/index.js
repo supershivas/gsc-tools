@@ -20,7 +20,7 @@ import { pictoTypes } from './picto.js';
 import { el, s, heightOf, fmt, inlineMk } from './util.js';
 import { renderFigure } from '../figure.js';
 import { axesOrigin } from './axes.js';
-import { applyLookText, applyValStyle, applyOptStyle } from '../look.js';
+import { applyLookText, applyValStyle, applyOptStyle, projectOpts } from '../look.js';
 
 export const VIZ_TYPES = {
   donut,
@@ -314,8 +314,8 @@ export function renderViz(viz, width, env) {
   const t = viz && VIZ_TYPES[viz.kind];
   if (!t) return null;
   try {
-    const o = viz.opts || t.defaults(),
-      e = env || {};
+    const e = env || {},
+      o = projectOpts(viz.opts || t.defaults(), viz.kind, e.rc && e.rc.look);
     const node = withHead(
       viz,
       composed(viz, width, e, (w) => {
@@ -338,8 +338,8 @@ export function renderVizFull(viz, width, env) {
   const t = viz && VIZ_TYPES[viz.kind];
   if (!t) return null;
   try {
-    const o = viz.opts || t.defaults(),
-      e = env || {},
+    const e = env || {},
+      o = projectOpts(viz.opts || t.defaults(), viz.kind, e.rc && e.rc.look),
       r = composed(viz, width, e, (w) => {
         const q = t.render(o, w, e);
         q.node = legendTop(q.node, o);

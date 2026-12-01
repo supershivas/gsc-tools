@@ -21,6 +21,7 @@ import { gridEditor, tableAdapter, recordsAdapter } from './vizdata.js';
 import { num, decimalOf } from './dataparse.js';
 import { t } from './i18n.js';
 import { openVizExport } from './vizexport.js';
+import { projectDefs } from './look.js';
 import { CARDS, groupOf, fieldsOf, subsections, SUBS } from './vizgroups.js';
 import { styleOf, splitText, allOf, ownOf } from './viz/labelstyle.js';
 
@@ -563,9 +564,13 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
     main.classList.toggle('is-data', tab === 'data');
     /* ↺ : valeur d'origine = celle des réglages par défaut du type (`reset`, jamais lue pour l'affichage) */
     const dflt = ty.defaults ? ty.defaults() : {};
+    /* projet dataviz : un réglage par défaut du projet (accueil du projet, look.js) devient la valeur par défaut du champ */
+    const pdef = projectDefs(doc.look, col.viz.kind);
     const gen = (list) =>
       buildFields(
-        list.map((f) => (f.k && f.def === undefined && f.t !== 'text' && dflt[f.k] !== undefined ? { ...f, reset: dflt[f.k] } : f)),
+        list
+          .map((f) => (f.k && pdef[f.k] !== undefined ? { ...f, def: pdef[f.k] } : f))
+          .map((f) => (f.k && f.def === undefined && f.t !== 'text' && dflt[f.k] !== undefined ? { ...f, reset: dflt[f.k] } : f)),
         col.viz.opts,
         fctx,
         paletteOptions(doc),
@@ -791,6 +796,7 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
       root,
       viz: col.viz,
       doc,
+      defaults: doc.look && doc.look.exp, // export par défaut du projet dataviz (accueil du projet)
       width,
       bgCss: bg && bg !== 'none' ? `var(--c-${bg})` : '#fff',
       render: (v, w = width) =>

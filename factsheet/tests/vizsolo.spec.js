@@ -147,7 +147,7 @@ test('projet dataviz : plusieurs dataviz nommées, dupliquer, supprimer, gardée
   await page.locator('.fs-tab-home').click();
   const card = page.locator('.fs-home .fh-card', { hasText: 'Rapport annuel' });
   await expect(card).toContainText('2 dataviz');
-  await card.click();
+  await card.dblclick();
   await expect(page.locator('.ve-side .vp-cur input')).toHaveValue('Budget');
   expect(errors).toEqual([]);
 });
@@ -235,7 +235,7 @@ test('projet dataviz : une couleur changée juste avant un rechargement est gard
   await hex.press('Enter');
   await page.reload(); // aussitôt : pas le temps d'attendre l'enregistrement différé
   await page.locator('.fs-tab-home').click();
-  await page.locator('.fs-home .fh-card', { hasText: /_dataviz/ }).click();
+  await page.locator('.fs-home .fh-card', { hasText: /_dataviz/ }).dblclick();
   await expect.poll(() => page.locator('.ve').evaluate((n) => n.style.getPropertyValue('--c-sky').trim().toUpperCase())).toBe('#12AB34');
   expect(errors).toEqual([]);
 });
@@ -294,13 +294,24 @@ test('accueil du projet : dataviz en vignettes, couleurs, styles de texte et fon
   await page.locator('.ve-side').getByRole('button', { name: 'Project home' }).click();
   const home = page.locator('.vp-home');
   await expect(home).toBeVisible();
-  await expect(home.locator('.vp-thumb')).toHaveCount(2);
-  await expect(home.locator('.vp-thumb svg').first()).toBeVisible();
+  // aperçu en direct : les deux dataviz du projet ; catégorie Dataviz ouverte d'abord
+  await expect(home.locator('.vh-pitem')).toHaveCount(2);
+  await expect(home.locator('.vh-pitem svg').first()).toBeVisible();
+  await expect(home.locator('.vh-item')).toHaveCount(2);
+  // un clic sélectionne : l'aperçu ne montre que cette dataviz
+  await home.locator('.vh-item').first().click();
+  await expect(home.locator('.vh-pitem')).toHaveCount(1);
+  await home.locator('.vh-item').first().click();
+  await expect(home.locator('.vh-pitem')).toHaveCount(2);
+  await home.locator('.vh-cat[data-cat=colors]').click();
   await expect(home.locator('.vp-pal .pal2-sw').first()).toBeVisible(); // palette du projet, modifiable sur place
-  // corps des légendes de dataviz (axes, libellés) : 11 pt
+  // corps des légendes de dataviz (axes, libellés) : 11 pt ; la catégorie Textes est marquée modifiée
+  await home.locator('.vh-cat[data-cat=text]').click();
   await home.locator('[data-style="caption"] input').first().fill('11');
   await home.locator('[data-style="caption"] input').first().press('Tab');
+  await expect(home.locator('.vh-cat[data-cat=text] .vh-mod')).toHaveCount(1);
   // fond : une couleur du projet
+  await home.locator('.vh-cat[data-cat=bg]').click();
   await home.locator('.vp-bg .cs').click();
   await page.locator('.cs-pop .cs-opt').nth(2).click();
   await expect
@@ -315,9 +326,10 @@ test('accueil du projet : dataviz en vignettes, couleurs, styles de texte et fon
   await home.getByRole('button', { name: 'Back to the dataviz' }).click();
   await expect(page.locator('.vp-home')).toHaveCount(0);
   await expect(page.locator('.ve-stage .viz-sheet')).toHaveAttribute('style', new RegExp(`var\\(--c-${p.bg}\\)`));
-  // un clic sur une vignette ouvre cette dataviz
+  // un double clic sur une dataviz de la liste l'ouvre
   await page.locator('.ve-side').getByRole('button', { name: 'Project home' }).click();
-  await page.locator('.vp-thumb').first().click();
+  await page.locator('.vh-cat[data-cat=viz]').click();
+  await page.locator('.vh-item').first().dblclick();
   await expect(page.locator('.vp-home')).toHaveCount(0);
   await expect(page.locator('.ve-side .vp-cur input')).toHaveValue('Dataviz 1');
   expect(errors).toEqual([]);
@@ -334,8 +346,10 @@ test('accueil du projet : couleur des textes par style, contours et arrondis par
     await home.locator(`${sel} .cs`).click();
     await page.locator('.cs-pop .cs-opt').nth(n).click();
   };
+  await home.locator('.vh-cat[data-cat=text]').click();
   await pickColor('[data-style="all"]', 2); // tous les textes
   await pickColor('[data-style="captionNum"]', 3); // valeurs
+  await home.locator('.vh-cat[data-cat=shapes]').click();
   await pickColor('[data-look="stroke"]', 2); // contours
   await home.locator('[data-look="width"] .cs').click();
   await page.locator('.cs-pop .cs-opt', { hasText: 'Thick' }).click();
@@ -356,5 +370,52 @@ test('accueil du projet : couleur des textes par style, contours et arrondis par
   await expect(bar).toHaveAttribute('stroke', `var(--c-${p.look.stroke})`);
   expect(+(await bar.getAttribute('stroke-width'))).toBeGreaterThan(1);
   expect(await bar.getAttribute('d')).not.toMatch(/A[1-9.]/); // arcs de rayon nul : coins droits
+  expect(errors).toEqual([]);
+});
+
+test('accueil du projet : courbes, barres et export par défaut pour toutes les dataviz', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openApp(page, 'default');
+  await menu(page, 'New dataviz project…');
+  await page.locator('.vtp-opt[data-kind="line"]').click();
+  await page.locator('.ve-side').getByRole('button', { name: 'Project home' }).click();
+  const home = page.locator('.vp-home');
+  // accueil ouvert : ni onglets ni export de la dataviz
+  await expect(page.locator('.ve-tabs')).toBeHidden();
+  await home.locator('.vh-cat[data-cat=shapes]').click();
+  const pick = async (sel, label) => {
+    await home.locator(`${sel} .cs`).click();
+    await page.locator('.cs-pop .cs-opt', { hasText: label }).click();
+  };
+  const strokeW = async () =>
+    home.locator('.vh-pitem svg path[stroke-width]').evaluateAll((ns) => Math.max(...ns.map((n) => +n.getAttribute('stroke-width'))));
+  const before = await strokeW();
+  await pick('[data-look="curveWidth"]', 'Extra thick');
+  await expect.poll(strokeW).toBeGreaterThan(before); // l'aperçu suit
+  await pick('[data-look="barSize"]', 'Thick');
+  await home.locator('.vh-cat[data-cat=export]').click();
+  await pick('[data-exp="format"]', 'SVG');
+  await home.locator('[data-exp="dpi"] input').fill('150');
+  await home.locator('[data-exp="dpi"] input').press('Tab');
+  await expect
+    .poll(async () => ((await projects(page))[0] || {}).look || {})
+    .toMatchObject({
+      curveWidth: 'xthick',
+      barSize: 'thick',
+      exp: { format: 'svg', dpi: 150 },
+    });
+  // la dataviz sans réglage propre prend celui du projet
+  await home.getByRole('button', { name: 'Back to the dataviz' }).click();
+  await expect(page.locator('.ve-tabs')).toBeVisible();
+  await page.locator('.ve-tab[data-tab=viz]').click();
+  const lw = await page
+    .locator('.ve-stage svg path[stroke-width]')
+    .evaluateAll((ns) => Math.max(...ns.map((n) => +n.getAttribute('stroke-width'))));
+  expect(lw).toBeGreaterThan(before * 3); // trait « très épais » du projet
+  // la fenêtre d'export part des valeurs du projet
+  await page.locator('.ve-exp').click();
+  await expect(page.locator('dialog.vexp label.opt', { hasText: 'SVG' }).locator('input')).toBeChecked();
+  await page.locator('dialog.vexp input[name=vexp-f]').first().check(); // PNG transparent : la résolution compte
+  await expect(page.locator('dialog.vexp .vexp-dpi')).toHaveValue('150');
   expect(errors).toEqual([]);
 });

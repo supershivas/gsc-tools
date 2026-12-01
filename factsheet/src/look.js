@@ -1,11 +1,57 @@
 /* Apparence d'un projet dataviz (`project.look`, réglée dans l'accueil du projet, vizsolo.js) ; lue au rendu par `rc.look` (renderctx.js).
    { text: { all, section, subsection, body, caption, captionNum, source, figure } (clés de couleur, vide = couleur du texte),
      stroke (clé de couleur des contours des formes, vide = couleur du texte), lineWidth (contour par défaut : none | thin | medium | thick),
-     radius (arrondi des coins en px, null = celui du gabarit) }.
+     radius (arrondi des coins en px, null = celui du gabarit),
+     curveWidth, pointSize, barSize, barSpace, groupSpace (réglages par défaut des courbes, points et barres : voir `PROJECT_OPTS`),
+     exp: { format, unit, dpi, head, margin, width } (export par défaut des dataviz du projet, vizexport.js ; `width` = largeur des
+     nouvelles dataviz, px) }.
    Un document de factsheet n'a pas de `look` : rien ne change. Un réglage posé sur une dataviz (contour…) garde la priorité. */
 export const LOOK_TEXT_KEYS = ['all', 'section', 'subsection', 'body', 'caption', 'captionNum', 'source', 'figure'];
 const WIDTHS = ['none', 'thin', 'medium', 'thick'];
 const key = (v) => (typeof v === 'string' && /^[a-z][\w-]*$/.test(v) ? v : '');
+
+/* Réglages par défaut du projet appliqués aux champs des dataviz : clé du `look` → { valeurs permises, champs par type }.
+   Au rendu (`projectOpts`), un champ que la dataviz n'a pas réglé prend la valeur du projet ; l'éditeur l'affiche comme valeur par
+   défaut (`projectDefs`). Un réglage posé sur une dataviz garde la priorité. */
+export const PROJECT_OPTS = {
+  curveWidth: { values: ['thin', 'medium', 'thick', 'xthick'], fields: { line: 'lineWidth' } },
+  pointSize: { values: ['small', 'medium', 'large'], fields: { line: 'pointSize', scatter: 'pointSize' } },
+  barSize: { values: ['thin', 'normal', 'thick'], fields: { bars: 'barSize', hbars: 'barSize' } },
+  barSpace: { values: ['none', 'tight', 'normal', 'loose'], fields: { bars: 'serSpace', hbars: 'serSpace' } },
+  groupSpace: { values: ['none', 'tight', 'normal', 'loose'], fields: { bars: 'groupSpace', hbars: 'rowSpace' } },
+};
+/** valeurs par défaut du projet pour un type : { champ: valeur } */
+export function projectDefs(look, kind) {
+  const out = {};
+  if (!look) return out;
+  for (const [k, d] of Object.entries(PROJECT_OPTS)) if (look[k] && d.fields[kind]) out[d.fields[kind]] = look[k];
+  return out;
+}
+/** options de rendu : celles de la dataviz, complétées par les valeurs du projet (même objet s'il n'y a rien à compléter) */
+export function projectOpts(o, kind, look) {
+  const defs = projectDefs(look, kind),
+    miss = Object.keys(defs).filter((k) => o[k] === undefined);
+  if (!miss.length) return o;
+  const out = { ...o };
+  miss.forEach((k) => (out[k] = defs[k]));
+  return out;
+}
+const EXP_FORMATS = ['png-t', 'png', 'jpg', 'svg'],
+  EXP_UNITS = ['px', 'pt', 'mm', 'cm'];
+/** export par défaut du projet (vide = préférences de ce navigateur) */
+export function expOf(e) {
+  const o = e && typeof e === 'object' ? e : {},
+    out = {};
+  if (EXP_FORMATS.includes(o.format)) out.format = o.format;
+  if (EXP_UNITS.includes(o.unit)) out.unit = o.unit;
+  const dpi = Math.round(+o.dpi);
+  if (dpi >= 36 && dpi <= 1200) out.dpi = dpi;
+  if (typeof o.head === 'boolean') out.head = o.head;
+  if (typeof o.margin === 'boolean') out.margin = o.margin;
+  const w = +o.width;
+  if (w >= 40 && w <= 4000) out.width = Math.round(w * 1000) / 1000;
+  return out;
+}
 
 export function lookOf(l) {
   const o = l && typeof l === 'object' ? l : {},
@@ -17,6 +63,8 @@ export function lookOf(l) {
     stroke: key(o.stroke),
     lineWidth: WIDTHS.includes(o.lineWidth) ? o.lineWidth : '',
     radius: Number.isFinite(r) ? Math.max(0, Math.min(24, r)) : null,
+    ...Object.fromEntries(Object.entries(PROJECT_OPTS).map(([k, d]) => [k, d.values.includes(o[k]) ? o[k] : ''])),
+    exp: expOf(o.exp),
   };
 }
 const ref = (k) => `var(--c-${k})`;

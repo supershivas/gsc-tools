@@ -55,8 +55,8 @@ export function createHome({ ctx, ws, project }) {
   function thumb(getDoc) {
     const k = THUMB_W / PAGE.w,
       box = h('div', { class: 'fh-thumb', style: { height: Math.round(PAGE.h * k) + 'px' } });
-    queue.push(async () => {
-      if (!box.isConnected) return;
+    const job = async () => {
+      if (!box.isConnected) return void (box._job = job); // carte masquée (recherche, catégorie) : rendue quand elle reviendra
       try {
         const doc = await getDoc();
         if (!doc || !box.isConnected) return;
@@ -68,15 +68,16 @@ export function createHome({ ctx, ws, project }) {
       } catch (e) {
         box.classList.add('empty');
       }
-    });
+    };
+    queue.push(job);
     return box;
   }
   /* vignette de la dernière dataviz seule : rendue à sa largeur avec les couleurs du document actif, réduite à la carte */
   function vizThumb(solo) {
     const k = Math.min(1, THUMB_W / (solo.width + 24)),
       box = h('div', { class: 'fh-thumb fh-viz', style: { height: '160px' } });
-    queue.push(async () => {
-      if (!box.isConnected) return;
+    const job = async () => {
+      if (!box.isConnected) return void (box._job = job); // carte masquée (recherche, catégorie) : rendue quand elle reviendra
       try {
         const doc = solo.palette ? { ...ctx.getDoc(), ...solo.palette } : ctx.getDoc(), // couleurs du projet dataviz
           r = renderVizFull(solo.viz, solo.width, {
@@ -96,7 +97,8 @@ export function createHome({ ctx, ws, project }) {
       } catch (e) {
         box.classList.add('empty');
       }
-    });
+    };
+    queue.push(job);
     return box;
   }
   function pump() {
@@ -108,19 +110,47 @@ export function createHome({ ctx, ws, project }) {
     });
   }
 
-  const card = ({ name, sub, badge, thumbEl, onOpen, icon }) =>
-    h(
-      'button',
-      { type: 'button', class: 'fh-card', onclick: onOpen },
-      thumbEl || h('div', { class: 'fh-thumb fh-icon' }, ico(icon || 'file')),
-      h(
-        'span',
-        { class: 'fh-meta' },
-        h('span', { class: 'fh-name no-i18n', textContent: name }),
-        sub ? h('span', { class: 'fh-sub', textContent: sub }) : null,
-        badge ? h('span', { class: 'fh-badge', textContent: badge }) : null,
-      ),
-    );
+  /* ---------- vue : catégorie choisie et recherche (préférence de ce navigateur) ---------- */
+  const VIEW = 'factsheet-creator-home-view';
+  const CATS = [
+    ['all', 'layout-grid', 'Tout'],
+    ['open', 'files', 'Ouverts'],
+    ['saved', 'device-floppy', 'Enregistrés'],
+    ['viz', 'chart-bar', 'Projets dataviz'],
+    ['recent', 'history', 'Récents'],
+  ];
+  const SECTION = {
+    open: 'Ouverts',
+    saved: 'Enregistrés dans ce navigateur',
+    viz: 'Projets dataviz',
+    recent: 'Récents (copies locales)',
+  };
+  let cat = 'all',
+    query = '',
+    selKey = null,
+    thumbs = new Map(); // vignettes déjà rendues, gardées d'un affichage à l'autre (recherche, catégorie)
+  try {
+    const v = JSON.parse(localStorage.getItem(VIEW) || '{}');
+    if (CATS.some(([k]) => k === v.cat)) cat = v.cat;
+  } catch (e) {
+    /* préférence non lue */
+  }
+  const saveView = () => {
+    try {
+      localStorage.setItem(VIEW, JSON.stringify({ cat }));
+    } catch (e) {
+      /* préférence non gardée */
+    }
+  };
+  const thumbOf = (key, make) => {
+    if (!thumbs.has(key)) thumbs.set(key, make());
+    const box = thumbs.get(key);
+    if (box._job) {
+      queue.push(box._job);
+      box._job = null;
+    }
+    return box;
+  };
 
   /** ouvre un projet : l'accueil se ferme d'abord (le changement d'onglet est refusé tant qu'une fenêtre est ouverte) */
   const go = (fn) => () => {
@@ -131,108 +161,240 @@ export function createHome({ ctx, ws, project }) {
      fichier n'est lu (le changement d'onglet le referme), et il revient après la dataviz seule (vizsolo.js) */
   const keep = (fn) => () => (ws.empty() ? fn() : go(fn)());
 
-  function build() {
+  /* ---------- les projets de ce navigateur : une liste de fiches { key, cat, name, sub, badge, thumb, open, del } ---------- */
+  function entries() {
     const act = ws.active(),
       savedIds = new Set((ws.recentsOk() ? ws.recents() : []).filter((r) => r.saved).map((r) => r.fileId));
-    const open = ws.tabs.map((tab) =>
-      card({
-        name: ws.nameOf(tab),
-        sub: tab === act ? t('Onglet actif') : t('Onglet ouvert'),
-        badge: ws.isDirty(tab)
-          ? t('Modifié depuis le dernier export')
-          : savedIds.has(tab.doc.fileId)
-            ? t('Enregistré dans ce navigateur.').replace(/\.$/, '')
-            : '',
-        thumbEl: thumb(() => tab.doc),
-        onOpen: go(() => ws.activate(tab.id)),
-      }),
-    );
+    const out = ws.tabs.map((tab) => ({
+      key: 'tab:' + tab.id,
+      cat: 'open',
+      name: ws.nameOf(tab),
+      sub: tab === act ? t('Onglet actif') : t('Onglet ouvert'),
+      badge: ws.isDirty(tab)
+        ? t('Modifié depuis le dernier export')
+        : savedIds.has(tab.doc.fileId)
+          ? t('Enregistré dans ce navigateur.').replace(/\.$/, '')
+          : '',
+      thumb: () => thumb(() => tab.doc),
+      open: go(() => ws.activate(tab.id)),
+    }));
     const openIds = new Set(ws.tabs.map((x) => x.doc.fileId));
     const recents = (ws.recentsOk() ? ws.recents() : []).filter((r) => !openIds.has(r.fileId));
-    /* copie locale : carte + bouton de suppression (deux boutons voisins, jamais un bouton dans un bouton) */
-    const local = (r) =>
-      h(
-        'div',
-        { class: 'fh-cell' },
-        card({
-          name: r.name || t('Sans titre'),
-          sub: when(r.at),
-          thumbEl: thumb(async () => {
-            const x = await readRecent(r.fileId);
-            return x && x.doc ? migrate(x.doc) : null;
-          }),
-          onOpen: go(() => ws.openRecent(r.fileId)),
+    const local = (r) => ({
+      key: 'rec:' + r.fileId,
+      cat: r.saved ? 'saved' : 'recent',
+      name: r.name || t('Sans titre'),
+      sub: when(r.at),
+      thumb: () =>
+        thumb(async () => {
+          const x = await readRecent(r.fileId);
+          return x && x.doc ? migrate(x.doc) : null;
         }),
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'fh-del',
-            title: t('Supprimer cette copie locale'),
-            'aria-label': t('Supprimer cette copie locale'),
-            onclick: async () => {
-              if (
-                !(await confirmBox(t('Supprimer la copie locale « {} » ?').replace('{}', r.name || t('Sans titre')), {
-                  ok: t('Supprimer'),
-                  danger: true,
-                }))
-              )
-                return;
-              await ws.deleteRecent(r.fileId);
-              if (root) build();
-            },
-          },
-          ico('trash'),
-        ),
-      );
-    const saved = recents.filter((r) => r.saved).map(local);
-    const rec = recents.filter((r) => !r.saved).map(local);
+      open: go(() => ws.openRecent(r.fileId)),
+      delLabel: t('Supprimer cette copie locale'),
+      del: async () => {
+        if (
+          !(await confirmBox(t('Supprimer la copie locale « {} » ?').replace('{}', r.name || t('Sans titre')), {
+            ok: t('Supprimer'),
+            danger: true,
+          }))
+        )
+          return;
+        await ws.deleteRecent(r.fileId);
+        if (selKey === 'rec:' + r.fileId) selKey = null;
+        if (root) build();
+      },
+    });
+    out.push(...recents.filter((r) => r.saved).map(local));
     /* projets dataviz : vignette de la dernière dataviz ouverte, nombre de dataviz ; supprimables */
-    const vizProj = (p) => {
-      const it = p.items.find((x) => x.id === p.active) || p.items[0];
-      return h(
-        'div',
-        { class: 'fh-cell' },
-        card({
+    out.push(
+      ...projects.map((p) => {
+        const it = p.items.find((x) => x.id === p.active) || p.items[0];
+        return {
+          key: 'viz:' + p.id,
+          cat: 'viz',
           name: p.name,
           sub: `${p.items.length} dataviz · ${when(p.at)}`,
-          thumbEl: vizThumb({ viz: it.viz, width: it.width || 454, palette: p.palette }),
-          onOpen: go(() => openVizProject(ctx, p.id)),
+          thumb: () => vizThumb({ viz: it.viz, width: it.width || 454, palette: p.palette }),
+          open: go(() => openVizProject(ctx, p.id)),
+          delLabel: t('Supprimer ce projet dataviz'),
+          del: async () => {
+            if (
+              !(await confirmBox(t('Supprimer le projet dataviz « {} » et ses dataviz ?').replace('{}', p.name), {
+                ok: t('Supprimer'),
+                danger: true,
+              }))
+            )
+              return;
+            await deleteVizProject(p.id);
+            projects = projects.filter((x) => x !== p);
+            if (selKey === 'viz:' + p.id) selKey = null;
+            if (root) build();
+          },
+        };
+      }),
+    );
+    out.push(...recents.filter((r) => !r.saved).map(local));
+    return out;
+  }
+
+  /* carte : un clic la sélectionne (panneau de droite), double clic ou Entrée l'ouvre ; suppression à côté (jamais un bouton dans
+     un bouton) */
+  const cardOf = (e) => {
+    const c = h(
+      'button',
+      {
+        type: 'button',
+        class: 'fh-card' + (e.key === selKey ? ' on' : ''),
+        'aria-pressed': e.key === selKey ? 'true' : 'false',
+        'data-key': e.key,
+        onclick: () => select(e.key),
+        ondblclick: e.open,
+        onkeydown: (ev) => {
+          if (ev.key !== 'Enter') return;
+          ev.preventDefault();
+          e.open();
+        },
+      },
+      thumbOf(e.key, e.thumb),
+      h(
+        'span',
+        { class: 'fh-meta' },
+        h('span', { class: 'fh-name no-i18n', textContent: e.name }),
+        e.sub ? h('span', { class: 'fh-sub', textContent: e.sub }) : null,
+        e.badge ? h('span', { class: 'fh-badge', textContent: e.badge }) : null,
+      ),
+    );
+    if (!e.del) return c;
+    return h(
+      'div',
+      { class: 'fh-cell' },
+      c,
+      h('button', { type: 'button', class: 'fh-del', title: e.delLabel, 'aria-label': e.delLabel, onclick: e.del }, ico('trash')),
+    );
+  };
+
+  let list = [];
+  function select(key) {
+    selKey = selKey === key ? null : key;
+    root.querySelectorAll('.fh-card').forEach((c) => {
+      const on = c.dataset.key === selKey;
+      c.classList.toggle('on', on);
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    drawSide();
+  }
+  /* panneau de droite : le projet sélectionné et ses actions */
+  const side = h('aside', { class: 'fh-side', 'aria-label': t('Projet sélectionné') });
+  function drawSide() {
+    const e = list.find((x) => x.key === selKey);
+    side.hidden = !e;
+    root.querySelector('.fh-wrap').classList.toggle('has-sel', !!e);
+    if (!e) return side.replaceChildren();
+    side.replaceChildren(
+      ...[
+        h('h2', { class: 'fh-side-h', textContent: t(SECTION[e.cat]) }),
+        h('p', { class: 'fh-side-n no-i18n', textContent: e.name }),
+        e.sub ? h('p', { class: 'fh-sub', textContent: e.sub }) : null,
+        e.badge ? h('p', { class: 'fh-badge', textContent: e.badge }) : null,
+        h(
+          'div',
+          { class: 'fh-side-acts' },
+          h('button', { type: 'button', class: 'primary', onclick: e.open }, ico('folder-open'), h('span', { textContent: t('Ouvrir') })),
+          e.del
+            ? h('button', { type: 'button', class: 'danger', onclick: e.del }, ico('trash'), h('span', { textContent: t('Supprimer') }))
+            : null,
+          h('button', { type: 'button', onclick: () => select(selKey) }, ico('x'), h('span', { textContent: t('Désélectionner') })),
+        ),
+        h('p', { class: 'hint', textContent: t('Double-cliquez sur une carte pour l’ouvrir directement.') }),
+      ].filter(Boolean),
+    );
+  }
+
+  const grid = h('div', { class: 'fh-main' });
+  function drawGrid() {
+    const q = query.trim().toLowerCase(),
+      shown = list.filter((e) => (cat === 'all' || e.cat === cat) && (!q || e.name.toLowerCase().includes(q)));
+    const parts = [];
+    if (cat === 'all')
+      for (const k of ['open', 'saved', 'viz', 'recent']) {
+        const xs = shown.filter((e) => e.cat === k);
+        if (xs.length) parts.push(h('h2', { textContent: t(SECTION[k]) }), h('div', { class: 'fh-grid' }, ...xs.map(cardOf)));
+      }
+    else if (shown.length) parts.push(h('div', { class: 'fh-grid' }, ...shown.map(cardOf)));
+    if (!shown.length)
+      parts.push(
+        h('p', {
+          class: 'fh-note fh-empty',
+          textContent: q
+            ? t('Aucun projet ne correspond à la recherche.')
+            : cat === 'open' || (cat === 'all' && !list.length)
+              ? t('Aucun document ouvert : créez ou ouvrez un projet.')
+              : t('Aucun projet dans cette catégorie.'),
         }),
+      );
+    grid.replaceChildren(...parts);
+    if (selKey && !shown.some((e) => e.key === selKey)) {
+      selKey = null; // le projet choisi n'est plus montré (recherche, catégorie) : panneau refermé
+      drawSide();
+    }
+    if (!raf && queue.length) raf = requestAnimationFrame(pump);
+  }
+
+  function build() {
+    list = entries();
+    if (selKey && !list.some((e) => e.key === selKey)) selKey = null;
+    const keys = new Set(list.map((e) => e.key));
+    [...thumbs.keys()].forEach((k) => !keys.has(k) && thumbs.delete(k));
+    const count = (k) => (k === 'all' ? list.length : list.filter((e) => e.cat === k).length);
+    const nav = h(
+      'nav',
+      { class: 'fh-cats', 'aria-label': t('Catégories') },
+      ...CATS.map(([k, icon, label]) =>
         h(
           'button',
           {
             type: 'button',
-            class: 'fh-del',
-            title: t('Supprimer ce projet dataviz'),
-            'aria-label': t('Supprimer ce projet dataviz'),
-            onclick: async () => {
-              if (
-                !(await confirmBox(t('Supprimer le projet dataviz « {} » et ses dataviz ?').replace('{}', p.name), {
-                  ok: t('Supprimer'),
-                  danger: true,
-                }))
-              )
-                return;
-              await deleteVizProject(p.id);
-              projects = projects.filter((x) => x !== p);
-              if (root) build();
+            class: 'fh-cat' + (k === cat ? ' on' : ''),
+            'data-cat': k,
+            'aria-current': k === cat ? 'true' : null,
+            onclick: () => {
+              cat = k;
+              saveView();
+              nav.querySelectorAll('.fh-cat').forEach((b) => {
+                b.classList.toggle('on', b.dataset.cat === k);
+                b.toggleAttribute('aria-current', b.dataset.cat === k);
+              });
+              title.textContent = t(label === 'Tout' ? 'Projets' : label);
+              drawGrid();
             },
           },
-          ico('trash'),
+          ico(icon),
+          h('span', { class: 'fh-cat-n', textContent: t(label) }),
+          h('span', { class: 'fh-count', textContent: String(count(k)) }),
         ),
-      );
-    };
-    const vizCards = projects.map(vizProj);
+      ),
+    );
+    const title = h('h1', { textContent: t(cat === 'all' ? 'Projets' : CATS.find(([k]) => k === cat)[2]) });
+    const search = h('input', {
+      type: 'search',
+      class: 'fh-search',
+      value: query,
+      placeholder: t('Rechercher un projet'),
+      'aria-label': t('Rechercher un projet'),
+      oninput: (e) => {
+        query = e.target.value;
+        drawGrid();
+      },
+    });
     const atLaunch = h('input', { type: 'checkbox', checked: homeAtLaunch(), onchange: (e) => setAtLaunch(e.target.checked) });
     root.replaceChildren(
       h(
         'div',
-        { class: 'fh-in' },
+        { class: 'fh-wrap' },
         h(
           'div',
-          { class: 'fh-head' },
-          h('h1', { textContent: t('Projets') }),
+          { class: 'fh-left' },
           h(
             'div',
             { class: 'fh-acts' },
@@ -249,6 +411,28 @@ export function createHome({ ctx, ws, project }) {
               h('span', { textContent: t('Nouveau projet dataviz') }),
             ),
             h('button', { type: 'button', onclick: keep(project.open) }, ico('folder-open'), h('span', { textContent: t('Ouvrir…') })),
+          ),
+          nav,
+          h(
+            'div',
+            { class: 'fh-foot' },
+            h('p', {
+              class: 'fh-note',
+              textContent: t(
+                'Ces projets sont gardés dans ce navigateur seulement. Enregistrez un fichier (.json) pour le garder ailleurs.',
+              ),
+            }),
+            h('label', { class: 'fh-pref' }, atLaunch, ' ' + t('Afficher l’accueil au lancement')),
+          ),
+        ),
+        h(
+          'div',
+          { class: 'fh-center' },
+          h(
+            'div',
+            { class: 'fh-head' },
+            title,
+            search,
             ws.empty()
               ? null
               : h(
@@ -263,20 +447,13 @@ export function createHome({ ctx, ws, project }) {
                   ico('x'),
                 ),
           ),
+          grid,
         ),
-        open.length
-          ? [h('h2', { textContent: t('Ouverts') }), h('div', { class: 'fh-grid' }, ...open)]
-          : h('p', { class: 'fh-note', textContent: t('Aucun document ouvert : créez ou ouvrez un projet.') }),
-        saved.length ? [h('h2', { textContent: t('Enregistrés dans ce navigateur') }), h('div', { class: 'fh-grid' }, ...saved)] : null,
-        vizCards.length ? [h('h2', { textContent: t('Projets dataviz') }), h('div', { class: 'fh-grid' }, ...vizCards)] : null,
-        rec.length ? [h('h2', { textContent: t('Récents (copies locales)') }), h('div', { class: 'fh-grid' }, ...rec)] : null,
-        h('p', {
-          class: 'fh-note',
-          textContent: t('Ces projets sont gardés dans ce navigateur seulement. Enregistrez un fichier (.json) pour le garder ailleurs.'),
-        }),
-        h('label', { class: 'fh-pref' }, atLaunch, ' ' + t('Afficher l’accueil au lancement')),
+        side,
       ),
     );
+    drawGrid();
+    drawSide();
   }
 
   const onKey = (e) => {
@@ -311,6 +488,8 @@ export function createHome({ ctx, ws, project }) {
     root.remove();
     root = null;
     queue = [];
+    thumbs = new Map();
+    selKey = null;
     cancelAnimationFrame(raf);
     raf = 0;
     muted.forEach((n) => (n.inert = false));

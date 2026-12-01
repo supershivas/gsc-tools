@@ -31,8 +31,20 @@ test('accueil : grille des projets, ouverture, nouveau projet daté', async ({ p
   await expect(cards.nth(1)).toContainText(today());
   await expect(page.locator('.app')).toHaveJSProperty('inert', true);
 
+  // un clic sélectionne (panneau de droite), un double clic ouvre ; la recherche filtre
+  await cards.nth(1).click();
+  await expect(home.locator('.fh-side')).toBeVisible();
+  await expect(home.locator('.fh-side')).toContainText(today());
+  await home.locator('.fh-search').fill('zzz');
+  await expect(home.locator('.fh-card')).toHaveCount(0);
+  await expect(home.locator('.fh-side')).toBeHidden();
+  await home.locator('.fh-search').fill('');
+  await home.locator('.fh-cat[data-cat=open]').click();
+  await expect(home.locator('.fh-cat[data-cat=open] .fh-count')).toHaveText('2');
+  await expect(home.locator('.fh-card')).toHaveCount(2);
+  await home.locator('.fh-cat[data-cat=all]').click();
   // ouvrir le premier projet : l'accueil se ferme sur son onglet
-  await cards.nth(0).click();
+  await cards.nth(0).dblclick();
   await expect(home).toHaveCount(0);
   await expect(page.locator('.fs-tab').nth(0)).toHaveClass(/on/);
   await expect(page.locator('.app')).toHaveJSProperty('inert', false);
@@ -146,6 +158,7 @@ test('accueil : projets dataviz avec aperçu', async ({ page }) => {
   const card = page.locator('.fs-home .fh-card', { hasText: /_dataviz/ });
   await expect(card.locator('.fh-viz svg').first()).toBeVisible();
   await card.click();
+  await page.locator('.fh-side button.primary').click();
   await expect(page.locator('.ve-bar')).toBeVisible();
   expect(errors).toEqual([]);
 });

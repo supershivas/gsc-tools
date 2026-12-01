@@ -33,13 +33,15 @@ const W_MIN = 40,
   W_MAX = 4000; // px CSS
 const round = (v, n = 3) => Math.round(v * 10 ** n) / 10 ** n;
 const fmt = (v, n = 3) => String(round(v, n)).replace('.', ',');
-const pref = () => {
+/** préférences d'export : celles de ce navigateur, sauf ce que le projet dataviz fixe (`over`, look.js `exp`) */
+const pref = (over) => {
   let p = {};
   try {
     p = JSON.parse(localStorage.getItem(KEY) || '{}');
   } catch (e) {
     /* préférences non lues */
   }
+  p = { ...p, ...(over || {}) };
   const dpi = Math.round(+p.dpi);
   return {
     format: FORMATS[p.format] ? p.format : 'png-t',
@@ -254,8 +256,8 @@ function vizToSvg(node, unit = 'px') {
 /** Ouvre la boîte d'export. `render(viz, w)` → { node } : rendu de l'éditeur (sans `ui`) à la largeur `w` (px CSS, défaut : celle de l'aperçu) ;
     `bgCss` : fond de la colonne (`var(--c-…)` ou blanc). La largeur se choisit au millième, en px, pt, mm ou cm : la dataviz est
     recomposée à cette largeur (les textes gardent leur corps), le SVG porte cette taille exacte. */
-export function openVizExport({ root, viz, doc, width, bgCss, render, fileStem }) {
-  const p = pref(),
+export function openVizExport({ root, viz, doc, width, bgCss, render, fileStem, defaults }) {
+  const p = pref(defaults),
     hasHead = !!((viz.head && viz.head.title) || (viz.head && viz.head.source)),
     vars = cssVars(doc.theme, doc.colors, doc.density, textSetFor(doc.textSet, 'viz'));
   let W = round(width); // largeur du dessin, px CSS

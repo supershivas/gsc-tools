@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.165.0 — 2026-12-01
+- Projets dataviz : l'accueil du projet est réorganisé (catégories à gauche, réglages au centre, aperçu en direct à droite), avec réinitialisation et reprise des réglages d'un autre projet
+- Projets dataviz : nouveaux réglages communs à toutes les dataviz (épaisseur des courbes, taille des points, épaisseur et espacement des barres) et export par défaut (format, unité, dpi, largeur)
+- Accueil des factsheets : catégories avec leur nombre, recherche, un clic sélectionne et un double clic ouvre
+
 ## 1.164.0 — 2026-12-01
 - Dataviz (barres, barres horizontales, courbes, nuage de points) : la couleur de la grille, des axes et des repères se choisit au clic sur le trait dans la visualisation ; par défaut, ils restent à la couleur du texte
 
