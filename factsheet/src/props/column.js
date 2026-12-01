@@ -6,6 +6,7 @@ import { COL_TYPES, VALIGNS, ALIGNS, newCol, swapCols, allCols, duplicateCol, is
 import { chooseBox } from '../dialogs.js';
 import { VIZ_TYPES, SIDE_FIELDS, newColSide, newViz } from '../viz/index.js';
 import { pickVizType } from '../viztypepicker.js';
+import { applyGrid, gridOf } from '../vizgrid.js';
 import { newCard, cardPresetFor } from '../cardmodel.js';
 import { richSelect } from '../colorselect.js';
 import { buildFields } from '../editor.js';
@@ -123,7 +124,10 @@ export function columnPanel(k, { si, bi, ci, sec, sub, col }) {
       col.stroke = false;
       col.fillColor = 'none';
     }
-    if (kind) col.viz = newViz(kind);
+    if (kind) {
+      col.viz = newViz(kind);
+      applyGrid(col.viz, gridOf(doc.vizGrid)); // grilles réglées pour tout le document (options générales)
+    }
     ctx.restructure();
     if (kind) ctx.editViz({ col, sub, ci, tab: 'data' });
   };

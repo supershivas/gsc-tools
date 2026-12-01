@@ -197,6 +197,12 @@ Plan complet et décisions : `docs/plan-tableau.md`. Type de contenu `table` (`c
 
 **Dernier onglet fermé** : `createWorkspace(…, { onEmpty })` est appelé après la fermeture du dernier onglet (une factsheet vierge le remplace toujours) ; main.js y ouvre l'accueil.
 
+## Grilles des dataviz pour tout un document ou un projet (`src/vizgrid.js`)
+
+Carte « Grilles des dataviz » des options du document (`props/document.js`) et catégorie « Grilles » de l'accueil d'un projet dataviz (`vizhome.js`) : grille affichée ou masquée, style des lignes, intensité, nombre de lignes, couleur (`opts.lines.grid.color`). Les dataviz enregistrent déjà leurs valeurs de grille (`NEW_AXES_KEYS`, écrites par `migrate`), donc une simple valeur par défaut n'aurait aucun effet : un choix **s'écrit tout de suite dans toutes les dataviz à grille** (`applyGrid`, types dont `fields` a `grid` : barres, barres horizontales, courbes, nuage de points — dont la grille `h`/`v`/`both` garde son orientation), en un pas d'historique, et se garde dans `doc.vizGrid` / `project.vizGrid` (`gridOf`) pour les nouvelles dataviz (`changeType` de `props/column.js`, `newItem` de `vizsolo.js` ; un nouveau projet reprend celles de la factsheet ouverte). Chaque dataviz reste réglable à part ; le menu montre « Mixte » quand elles diffèrent (`commonGrid`). `doc.vizGrid.color` suit `remapColors`. Test : `tests/vizgrid.spec.js`.
+
+**Graisses** (`STYLE_WEIGHTS`, `WEIGHT_NAMES` de `tokens.js`) : nommées comme les fichiers de Source Sans 3 / Source Serif 4 (ExtraLight 200 … Black 900), jamais traduites.
+
 ## Enregistrer dans le navigateur
 
 Fichier « Enregistrer dans le navigateur » (Cmd/Ctrl + S, `ws.saveLocal`) : une copie du document dans le magasin `recents` d'IndexedDB avec `saved: true` ; l'indicateur « modifié » repart de zéro comme après un export .json. `pushRecent` (`wsstore.js`) garde les 10 récents non enregistrés **plus** toutes les copies `saved` (jamais évincées), et garde le drapeau quand le même fichier repasse sans lui (ouverture, export .json). L'accueil les montre dans « Enregistrés dans ce navigateur », avec suppression (`ws.deleteRecent`). Comme les récents, ces copies sont **hors export des réglages** : le fichier .json reste le moyen de les garder ailleurs.

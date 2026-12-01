@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.168.0 — 2026-12-01
+- Factsheets et projets dataviz : les grilles de toutes les dataviz (affichage, style, intensité, nombre de lignes, couleur) se règlent d'un coup dans les options du document ou dans l'accueil du projet
+- Graisses des styles de texte nommées comme celles de Source Sans (Regular, Semibold, Bold…), ExtraLight compris
+
 ## 1.167.0 — 2026-12-01
 - Factsheets : la graisse de chaque style de paragraphe se règle dans le menu Texte (Styles de paragraphe)
 

@@ -1,5 +1,6 @@
 /* Modèle de document — un JSON, source unique de tous les exports.
    Les textes acceptent **gras**, une ligne = un paragraphe, "- " = puce. */
+import { gridOf } from './vizgrid.js';
 import { DEFAULT_THEME, GRID, MAX_EXTRA_COLORS, textSetOf, TYPE } from './tokens.js';
 import { newCard, cardPresetFor } from './cardmodel.js';
 import { newViz, withAxesOrigin, VIZ_TYPES } from './viz/index.js';
@@ -286,6 +287,7 @@ export function migrate(j) {
   /* icônes importées : anciennes icônes propres à une dataviz → bibliothèque du document */
   d.customIcons = Array.isArray(j.customIcons) ? j.customIcons : [];
   d.textSet = textSetOf(j.textSet); // absent (ancien fichier) = gabarit
+  d.vizGrid = gridOf(j.vizGrid); // grilles des dataviz réglées pour tout le document (vizgrid.js)
   const ft = j.footer && typeof j.footer === 'object' ? j.footer : {};
   d.footer = { recto: typeof ft.recto === 'string' ? ft.recto : '', verso: typeof ft.verso === 'string' ? ft.verso : '' };
   /* identifiant stable du fichier (espace de travail : un fichier déjà ouvert bascule sur son onglet ; fichiers récents) */
@@ -551,6 +553,7 @@ export function remapColors(doc, fn, bg = fn, fill = bg) {
   const H = doc.header || {};
   H.bg = fn(H.bg);
   H.fg = fn(H.fg);
+  if (doc.vizGrid && doc.vizGrid.color) doc.vizGrid.color = fn(doc.vizGrid.color); // grilles réglées pour tout le document
   const walk = (o) => {
     if (o && typeof o === 'object')
       for (const k of Object.keys(o)) {

@@ -180,8 +180,8 @@ export function openTextStyles(ctx) {
         'aria-label': `${t(p.n)} — ${t('Graisse')}`,
         onchange: () => put({ w: wSel.value ? +wSel.value : null }),
       },
-      h('option', { value: '', textContent: `${t(WEIGHT_NAMES[TYPE[k].weight] || String(TYPE[k].weight))} · ${t('gabarit')}` }),
-      ...STYLE_WEIGHTS.map((w) => h('option', { value: String(w), textContent: t(WEIGHT_NAMES[w]) })),
+      h('option', { value: '', textContent: `${WEIGHT_NAMES[TYPE[k].weight] || TYPE[k].weight} · ${t('gabarit')}` }),
+      ...STYLE_WEIGHTS.map((w) => h('option', { value: String(w), textContent: WEIGHT_NAMES[w] })),
     );
     sizeIn.addEventListener('change', () => setSize(readNum(sizeIn.value)));
     lhIn.addEventListener('change', () => setLh((readNum(lhIn.value) * 4) / 3));

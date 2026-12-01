@@ -15,6 +15,7 @@ import { pickVizType } from './viztypepicker.js';
 import { colWidth, densityGaps, textSetOf } from './tokens.js';
 import { lookOf } from './look.js';
 import { openProjectHome } from './vizhome.js';
+import { gridOf, applyGrid } from './vizgrid.js';
 import { stripMk } from './viz/util.js';
 import { confirmBox } from './dialogs.js';
 import { h, ico } from './render.js';
@@ -53,6 +54,7 @@ export function migrateProject(p) {
     ...(p.textSet && typeof p.textSet === 'object' ? { textSet: textSetOf(p.textSet) } : {}),
     bg: typeof p.bg === 'string' && /^[a-z][\w-]*$/.test(p.bg) ? p.bg : 'none', // fond des dataviz du projet (clé de couleur, `none` = blanc)
     look: lookOf(p.look), // couleurs de texte, contours, arrondis, courbes, barres et export du projet (look.js)
+    vizGrid: gridOf(p.vizGrid), // grilles de toutes les dataviz du projet (vizgrid.js)
     /* accueil du projet (vizhome.js) : catégorie ouverte, dataviz montrée seule dans l'aperçu */
     ...(typeof p.homeCat === 'string' ? { homeCat: p.homeCat } : {}),
     ...(typeof p.homeSel === 'string' ? { homeSel: p.homeSel } : {}),
@@ -187,11 +189,17 @@ function makeProject(items, palette = null, textSet = null) {
     textSet: textSetOf(textSet), // copiés du document actif à la création, puis propres au projet
     bg: 'none',
     look: lookOf(null),
+    vizGrid: {},
     items,
   };
 }
 const defaultWidth = (ctx) => colWidth('1-1', 0, densityGaps(ctx.getDoc().density).columns);
-const newItem = (n, width, kind = 'bars') => ({ id: uid('v'), name: `Dataviz ${n}`, width, viz: newViz(kind) });
+/** nouvelle dataviz ; `grid` = grilles réglées pour tout le projet (vizgrid.js) */
+const newItem = (n, width, kind = 'bars', grid = {}) => {
+  const viz = newViz(kind);
+  applyGrid(viz, grid);
+  return { id: uid('v'), name: `Dataviz ${n}`, width, viz };
+};
 
 /* ---------- Nom de fichier ---------- */
 const stamp = () => {
@@ -256,7 +264,9 @@ export async function openVizProject(ctx, id = null, { item } = {}) {
     /* nouveau projet : on choisit d'abord le type de la 1re dataviz (Annuler = pas de projet) */
     const kind = await pickVizType({ doc: ctx.getDoc() });
     if (!kind || document.querySelector('.ve')) return;
-    p = makeProject([newItem(1, defaultWidth(ctx), kind)], palOf(ctx.getDoc()), ctx.getDoc().textSet);
+    const grid = gridOf(ctx.getDoc().vizGrid); // grilles de la factsheet ouverte, comme ses couleurs et ses textes
+    p = makeProject([newItem(1, defaultWidth(ctx), kind, grid)], palOf(ctx.getDoc()), ctx.getDoc().textSet);
+    p.vizGrid = grid;
     await rawPut(p);
     fresh = true;
   }
@@ -430,7 +440,7 @@ function sidebar(cur) {
         onclick: async () => {
           const kind = await pickVizType({ doc: session.vctx.getDoc(), current: cur.viz.kind }); // couleurs du projet
           if (!kind || !session) return;
-          const it = newItem(p.items.length + 1, newWidth(p, cur), kind);
+          const it = newItem(p.items.length + 1, newWidth(p, cur), kind, p.vizGrid || {});
           p.items.push(it);
           touch();
           switchTo(it.id, 'data');
@@ -490,7 +500,7 @@ function openHome(cur) {
     add: async () => {
       const kind = await pickVizType({ doc: vctx.getDoc(), current: cur.viz.kind });
       if (!kind || !session) return;
-      const it = newItem(p.items.length + 1, newWidth(p, cur), kind);
+      const it = newItem(p.items.length + 1, newWidth(p, cur), kind, p.vizGrid || {});
       p.items.push(it);
       touch();
       open(it.id, 'data');

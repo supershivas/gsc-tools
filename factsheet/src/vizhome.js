@@ -13,6 +13,7 @@ import { lookOf, expOf, PROJECT_OPTS, LOOK_TEXT_KEYS } from './look.js';
 import { paletteOptions } from './editor.js';
 import { richSelect } from './colorselect.js';
 import { alertBox, confirmBox, chooseBox, promptBox } from './dialogs.js';
+import { gridControls, gridColorPick, commonGrid, gridOf, applyGrid } from './vizgrid.js';
 import { UNITS } from './vizexport.js';
 import { h, ico } from './render.js';
 import { t } from './i18n.js';
@@ -43,6 +44,7 @@ const CATS = [
   ['colors', 'palette', 'Couleurs'],
   ['text', 'typography', 'Textes'],
   ['shapes', 'shape', 'Formes'],
+  ['grid', 'grid-dots', 'Grilles'],
   ['bg', 'square', 'Fond'],
   ['export', 'download', 'Export'],
 ];
@@ -120,6 +122,7 @@ export function openProjectHome(api) {
       return !!(L.stroke || L.lineWidth || L.radius != null || Object.keys(PROJECT_OPTS).some((k) => L[k]));
     },
     bg: () => !!p.bg && p.bg !== 'none',
+    grid: () => Object.keys(p.vizGrid || {}).length > 0,
     export: () => Object.keys(look().exp).length > 0,
   };
   const summary = {
@@ -137,6 +140,14 @@ export function openProjectHome(api) {
       const L = look(),
         w = { none: t('Aucun'), thin: t('Fin'), medium: t('Moyen'), thick: t('Épais') }[L.lineWidth] || t('Fin');
       return h('span', { textContent: `${w} · ${L.radius ?? VIZ.barRadius} px` });
+    },
+    grid: () => {
+      const c = commonGrid(
+        p.items.map((x) => x.viz),
+        p.vizGrid,
+      );
+      if (!c.n) return h('span', { textContent: t('Aucune dataviz à grille') });
+      return h('span', { textContent: c.grid === null ? t('Mixte') : c.grid ? t('Affichée') : t('Masquée') });
     },
     bg: () =>
       h(
@@ -214,6 +225,9 @@ export function openProjectHome(api) {
         ['stroke', 'lineWidth', 'radius', ...Object.keys(PROJECT_OPTS)].forEach((x) => (d[x] = L[x]));
       });
       return drawSettings();
+    } else if (k === 'grid') {
+      p.vizGrid = gridOf(src.vizGrid);
+      p.items.forEach((x) => applyGrid(x.viz, p.vizGrid));
     } else if (k === 'bg') p.bg = src.bg || 'none';
     else if (k === 'export') {
       const E = lookOf(src.look).exp;
@@ -394,8 +408,8 @@ export function openProjectHome(api) {
             title: `${t(label)} · ${t('Graisse')}`,
             onchange: (e) => onSet(e.target.value ? +e.target.value : null),
           },
-          h('option', { value: '', textContent: `${t('Gabarit')} · ${t(WEIGHT_NAMES[TYPE[k].weight] || String(TYPE[k].weight))}` }),
-          ...STYLE_WEIGHTS.map((w) => h('option', { value: String(w), textContent: t(WEIGHT_NAMES[w]), selected: w === cur })),
+          h('option', { value: '', textContent: `${t('Gabarit')} · ${WEIGHT_NAMES[TYPE[k].weight] || TYPE[k].weight}` }),
+          ...STYLE_WEIGHTS.map((w) => h('option', { value: String(w), textContent: WEIGHT_NAMES[w], selected: w === cur })),
         );
       const styleRow = (k, label, withSize = true) => {
         const st = ts().styles[k] || {},
@@ -494,6 +508,26 @@ export function openProjectHome(api) {
           { 'data-look': k },
         );
       }
+    },
+    /* grilles de toutes les dataviz du projet (vizgrid.js) : un choix s'écrit tout de suite dans chacune */
+    grid() {
+      p.vizGrid = gridOf(p.vizGrid);
+      const rows = gridControls({
+        h,
+        t,
+        vizs: () => p.items.map((x) => x.viz),
+        store: p.vizGrid,
+        done: () => {
+          changed();
+          drawSettings();
+        },
+        palOpts: paletteOptions(pdoc),
+        colorPick: gridColorPick({ h, t, richSelect }),
+      });
+      return [
+        hint('S’applique tout de suite à toutes les dataviz à grille du projet et aux nouvelles ; chacune reste réglable à part.'),
+        ...rows.map((r) => row(r.label, r.node, { 'data-grid-row': r.k })),
+      ];
     },
     bg() {
       return [

@@ -355,11 +355,21 @@ const EN = {
   Catégories: 'Categories',
   Ouvrir: 'Open',
   /* accueil d'un projet dataviz (vizhome.js) */
+  /* grilles des dataviz pour tout un document ou un projet (vizgrid.js) */
+  Grilles: 'Grids',
+  'Grilles des dataviz': 'Dataviz grids',
+  Mixte: 'Mixed',
+  Affichée: 'Shown',
+  Masquée: 'Hidden',
+  'Aucune dataviz à grille': 'No dataviz with a grid',
+  'Couleur de la grille': 'Grid colour',
+  'S’applique tout de suite à toutes les dataviz à grille du document et aux nouvelles ; chacune reste réglable à part.':
+    'Applies straight away to every dataviz with a grid in the document, and to new ones; each can still be set on its own.',
+  'S’applique tout de suite à toutes les dataviz à grille du projet et aux nouvelles ; chacune reste réglable à part.':
+    'Applies straight away to every dataviz with a grid in the project, and to new ones; each can still be set on its own.',
   Graisse: 'Weight',
   Gabarit: 'Template',
   gabarit: 'template',
-  'Semi-gras': 'Semibold',
-  Noir: 'Black',
   'Réglages du projet': 'Project settings',
   Formes: 'Shapes',
   Modifié: 'Changed',

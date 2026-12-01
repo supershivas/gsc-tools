@@ -193,11 +193,20 @@ export const TEXT_STYLE_KEYS = [
   'figureSm',
 ];
 const HEADER_TYPES = ['overline', 'title', 'subtitle'];
-/** graisses proposées par style (`styles[k].w` ; les polices du PDF existent de 200 à 900) ; les valeurs chiffrées des graphiques
+/** graisses proposées par style (`styles[k].w`, de 200 à 900 comme les polices du PDF) ; les valeurs chiffrées des graphiques
     (`captionNum`) n'ont que la graisse */
-export const STYLE_WEIGHTS = [300, 400, 500, 600, 700, 800, 900];
-/** nom de chaque graisse (clé française, à passer par t()) */
-export const WEIGHT_NAMES = { 300: 'Léger', 400: 'Normal', 500: 'Moyen', 600: 'Semi-gras', 700: 'Gras', 800: 'Extra-gras', 900: 'Noir' };
+export const STYLE_WEIGHTS = [200, 300, 400, 500, 600, 700, 800, 900];
+/** nom de chaque graisse : celui des fichiers de Source Sans 3 et Source Serif 4 (noms propres, jamais traduits) */
+export const WEIGHT_NAMES = {
+  200: 'ExtraLight',
+  300: 'Light',
+  400: 'Regular',
+  500: 'Medium',
+  600: 'Semibold',
+  700: 'Bold',
+  800: 'ExtraBold',
+  900: 'Black',
+};
 const WEIGHT_ONLY_KEYS = ['captionNum'];
 /** types de colonne qu'on peut laisser hors des réglages du texte (`textSet.skip`, « Appliquer aux ») ; tous suivent par défaut */
 export const TEXT_SKIP_KEYS = ['text', 'figure', 'card', 'viz', 'table'];

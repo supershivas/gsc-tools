@@ -8,6 +8,9 @@ import { convertDocNumbers } from '../table/tabular.js';
 import { LOCALES, useLogoFamily, useHeaderImage } from '../state.js';
 import { withAssets, logoFamilies, logoVariantOf } from '../assetlib.js';
 import { assetBrowser, assetDialog, localEntries } from './assetgrid.js';
+import { gridControls, gridColorPick, gridOf } from '../vizgrid.js';
+import { richSelect } from '../colorselect.js';
+import { paletteOptions } from '../editor.js';
 
 export function documentPanel(k) {
   const { doc, ctx, root, title, card, field, pair, switchRow, struct, text } = k;
@@ -122,6 +125,32 @@ export function documentPanel(k) {
     });
   };
 
+  /* grilles de toutes les dataviz du document (vizgrid.js) : un choix s'écrit tout de suite dans chacune, un pas d'historique */
+  const gridBox = () => {
+    const vizs = () =>
+      doc.sections.flatMap((sec) => sec.subs.flatMap((sub) => sub.cols.filter((c) => c.type === 'viz' && c.viz).map((c) => c.viz)));
+    doc.vizGrid = gridOf(doc.vizGrid);
+    const rows = gridControls({
+      h,
+      t,
+      vizs,
+      store: doc.vizGrid,
+      done: () => ctx.restructure(),
+      palOpts: paletteOptions(doc),
+      colorPick: gridColorPick({ h, t, richSelect }),
+    });
+    return [
+      /* jamais un bouton (choix de couleur) dans un <label> : rangées en div */
+      ...rows.map((r) => h('div', { class: 'f', 'data-grid-row': r.k }, h('div', { class: 'hint', textContent: t(r.label) }), r.node)),
+      h('p', {
+        class: 'hint',
+        textContent: t(
+          'S’applique tout de suite à toutes les dataviz à grille du document et aux nouvelles ; chacune reste réglable à part.',
+        ),
+      }),
+    ];
+  };
+
   title(doc.name || 'Document', [], { icon: 'file-text', pill: t('Document') });
   root.append(
     card(
@@ -174,6 +203,7 @@ export function documentPanel(k) {
     ),
     card('doc-colors', 'palette', t('Couleurs du document'), [paletteBox()]),
     card('doc-images', 'photos', t('Images du document'), [imagesBox()]),
+    card('doc-grids', 'grid-dots', t('Grilles des dataviz'), gridBox()),
     card('doc-advanced', 'adjustments', t('Options avancées'), [
       switchRow('Typographie française', !!doc.frTypo, toggle('frTypo')),
       switchRow('Ordinaux et fractions', !!doc.ordinals, toggle('ordinals')),
