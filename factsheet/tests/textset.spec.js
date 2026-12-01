@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { stubExternal, watchErrors, seed } = require('./helpers');
+const { stubExternal, watchErrors, seed, openApp } = require('./helpers');
 
 /* Menu Texte : taille de tous les textes, crans d'interlignage (grille de 1,5 px), césure partout, retour au gabarit (doc.textSet). */
 async function load(page, patch = '') {
@@ -291,5 +291,27 @@ test('carte Document : curseur de taille du texte (80–120 %) et retour à 100 
   await page.waitForTimeout(400);
   expect((await sizes(page)).body).toEqual(s0.body);
   await expect(page.locator('#props .doc-scale input[type=range]')).toHaveValue('100');
+  expect(errors).toEqual([]);
+});
+
+test('styles de paragraphe : graisse d’un style, appliquée aux pages et gardée dans le document', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openApp(page, 'default');
+  await pick(page, 'Paragraph styles');
+  const dlg = page.locator('dialog.tsd');
+  const sec = dlg.locator('.tsd-row[data-style=section]');
+  await expect(sec.locator('select.tsd-w')).toHaveValue('');
+  await sec.locator('select.tsd-w').selectOption('400');
+  await expect(sec.locator('.tsd-sample')).toHaveCSS('font-weight', '400');
+  await dlg.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.locator('#stage .page:not(.ovf-clone) .sec-title').first()).toHaveCSS('font-weight', '400');
+  const doc = await page.evaluate(() => JSON.parse(localStorage.getItem('factsheet-creator-v1')));
+  expect(doc.textSet.styles.section).toEqual({ w: 400 });
+  // revenir au gabarit : la graisse repart avec le reste
+  await pick(page, 'Paragraph styles');
+  await sec.locator('.tsd-reset').click();
+  await expect(sec.locator('select.tsd-w')).toHaveValue('');
+  await dlg.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.locator('#stage .page:not(.ovf-clone) .sec-title').first()).toHaveCSS('font-weight', '700');
   expect(errors).toEqual([]);
 });

@@ -725,7 +725,7 @@ textarea.dg-ml{display:block;width:100%;min-width:90px;min-height:0;border:0;bor
 .fs-ws-status.err{color:var(--danger)}
 
 /* Fenêtre « Styles de paragraphe » (menu Texte, editor/textstyles-ui.js) : ancrée à droite, la page reste visible à gauche et se redessine en direct */
-dialog.tsd{width:min(600px,calc(100vw - 24px));height:calc(100vh - var(--header-h) - 24px);max-height:none;margin:calc(var(--header-h) + 12px) 12px 12px auto;box-shadow:var(--shadow-pop)}
+dialog.tsd{width:min(720px,calc(100vw - 24px));height:calc(100vh - var(--header-h) - 24px);max-height:none;margin:calc(var(--header-h) + 12px) 12px 12px auto;box-shadow:var(--shadow-pop)}
 dialog.tsd[open]{display:flex;flex-direction:column}
 dialog.tsd::backdrop{background:transparent}
 .tsd-head{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 8px var(--modal-padding)}
@@ -733,6 +733,7 @@ dialog.tsd::backdrop{background:transparent}
 .tsd-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:4px var(--modal-padding) 12px;border-bottom:1px solid var(--ui-line)}
 .tsd-ctl{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-sm);color:var(--ui-mute)}
 .tsd-ctl .seg{margin:0}
+.tsd-w{min-height:32px;max-width:160px;font:inherit;font-size:var(--fs-sm)}
 .tsd-ctl input[type=number].pp-num{width:64px;min-height:32px;text-align:center;padding:3px 4px;font-size:var(--fs-md)}
 .tsd-unit{color:var(--ui-mute)}
 .tsd-fit{display:inline-flex;align-items:center;gap:6px;margin-left:6px;min-height:32px;padding:3px 10px;font-size:var(--fs-md)}
@@ -747,7 +748,7 @@ dialog.tsd::backdrop{background:transparent}
 .tsd-lead{margin:0;padding:8px var(--modal-padding) 0;font-size:var(--fs-sm);color:var(--ui-mute)}
 .tsd-list{flex:1;min-height:0;overflow:auto;padding:0 var(--modal-padding) 8px}
 .tsd-group h3{margin:14px 0 4px;font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.06em;color:var(--ui-mute)}
-.tsd-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto 32px;align-items:center;gap:12px;padding:8px 6px;border-top:1px solid var(--ui-line)}
+.tsd-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto 32px;align-items:center;gap:12px;padding:8px 6px;border-top:1px solid var(--ui-line)}
 .tsd-row.unused .tsd-sample{opacity:.55}
 .tsd-name{display:flex;flex-direction:column;gap:2px;min-width:0}
 .tsd-sample{color:var(--ui-ink);line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

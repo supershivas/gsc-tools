@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.167.0 — 2026-12-01
+- Factsheets : la graisse de chaque style de paragraphe se règle dans le menu Texte (Styles de paragraphe)
+
 ## 1.166.0 — 2026-12-01
 - Projets dataviz : chaque style de texte a sa graisse (légendes, valeurs, titres…), réglée dans l'accueil du projet ; la colonne des réglages est plus large
 - Dataviz : une valeur posée sur une barre de couleur claire (teinte) s'écrit en couleur du texte, plus en blanc illisible

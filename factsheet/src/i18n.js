@@ -357,6 +357,7 @@ const EN = {
   /* accueil d'un projet dataviz (vizhome.js) */
   Graisse: 'Weight',
   Gabarit: 'Template',
+  gabarit: 'template',
   'Semi-gras': 'Semibold',
   Noir: 'Black',
   'Réglages du projet': 'Project settings',

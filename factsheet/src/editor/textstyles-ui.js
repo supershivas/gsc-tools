@@ -20,6 +20,8 @@ import {
   textSetIsDefault,
   baseType,
   typeOf,
+  STYLE_WEIGHTS,
+  WEIGHT_NAMES,
 } from '../tokens.js';
 
 /* éléments du document qui portent chaque style (pour compter ses usages dans la page dessinée) */
@@ -157,7 +159,7 @@ export function openTextStyles(ctx) {
     const put = (v) => {
       const styles = { ...draft.styles };
       const st = { ...own(), ...v };
-      for (const x of Object.keys(st)) if (st[x] == null || st[x] === TYPE[k][x]) delete st[x];
+      for (const x of Object.keys(st)) if (st[x] == null || st[x] === TYPE[k][x === 'w' ? 'weight' : x]) delete st[x];
       if (Object.keys(st).length) styles[k] = st;
       else delete styles[k];
       set({ ...draft, styles });
@@ -170,6 +172,17 @@ export function openTextStyles(ctx) {
       if (!(px > 0)) return sync();
       put({ lh: Math.max(LEAD_STEP * 2, Math.round(px / LEAD_STEP) * LEAD_STEP) });
     };
+    /* graisse : vide = celle du gabarit (nommée dans l'option vide) */
+    const wSel = h(
+      'select',
+      {
+        class: 'tsd-w',
+        'aria-label': `${t(p.n)} — ${t('Graisse')}`,
+        onchange: () => put({ w: wSel.value ? +wSel.value : null }),
+      },
+      h('option', { value: '', textContent: `${t(WEIGHT_NAMES[TYPE[k].weight] || String(TYPE[k].weight))} · ${t('gabarit')}` }),
+      ...STYLE_WEIGHTS.map((w) => h('option', { value: String(w), textContent: t(WEIGHT_NAMES[w]) })),
+    );
     sizeIn.addEventListener('change', () => setSize(readNum(sizeIn.value)));
     lhIn.addEventListener('change', () => setLh((readNum(lhIn.value) * 4) / 3));
     const step = (label, icon, fn) =>
@@ -208,7 +221,7 @@ export function openTextStyles(ctx) {
       class: 'mini tsd-reset',
       title: t('Revenir au style du gabarit'),
       'aria-label': `${t(p.n)} — ${t('Revenir au style du gabarit')}`,
-      onclick: () => put({ size: null, lh: null }),
+      onclick: () => put({ size: null, lh: null, w: null }),
     });
     reset.append(ico('restore'));
     const row = h(
@@ -224,9 +237,10 @@ export function openTextStyles(ctx) {
       ),
       h('div', { class: 'tsd-ctl' }, h('span', { textContent: t('Corps') }), sizeCtl),
       h('div', { class: 'tsd-ctl' }, h('span', { textContent: t('Interlignage') }), lhCtl),
+      h('div', { class: 'tsd-ctl' }, h('span', { textContent: t('Graisse') }), wSel),
       reset,
     );
-    rows[k] = { row, sizeIn, lhIn, sample, uses, eff, warn, reset };
+    rows[k] = { row, sizeIn, lhIn, wSel, sample, uses, eff, warn, reset };
     return row;
   };
   for (const g of GROUPS)
@@ -252,6 +266,8 @@ export function openTextStyles(ctx) {
         mod = !!draft.styles[k];
       if (document.activeElement !== r.sizeIn) r.sizeIn.value = b.size;
       if (document.activeElement !== r.lhIn) r.lhIn.value = +pt(b.lh).toFixed(2);
+      r.wSel.value = (draft.styles[k] || {}).w ? String(draft.styles[k].w) : '';
+      r.sample.style.fontWeight = b.weight;
       r.sample.style.fontSize = Math.min((e.size * 4) / 3, 24) + 'px';
       r.row.classList.toggle('mod', mod);
       r.reset.disabled = !mod;
