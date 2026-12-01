@@ -30,6 +30,8 @@ import {
   editVal,
   labelLh,
   tagOpt,
+  lineInk,
+  pickLine,
 } from './util.js';
 import { axesFields, axisTitleFields, refFields } from './axes.js';
 import { t } from '../i18n.js';
@@ -269,11 +271,14 @@ export default {
     if (tk)
       tk.out.forEach((v) => {
         const y = yOf(v);
-        if (grid && !(base && v <= lo)) svg.append(gridLine(o, px0, y, PW, y)); // la ligne de base remplace celle du bas de l'échelle
+        if (grid && !(base && v <= lo)) svg.append(gridLine(o, px0, y, PW, y, env)); // la ligne de base remplace celle du bas de l'échelle
         if (axV) svg.append(s('text', { x: px0 - 6, y: y + 0.33 * capPx, 'text-anchor': 'end', 'font-size': capPx }, tickTxt(v)));
       });
-    if (base) svg.append(s('line', { x1: px0, y1: baseY, x2: PW, y2: baseY, stroke: 'currentColor', 'stroke-width': SW }));
-    if (ref != null) refH(svg, yOf(ref), px0, PW, refText, capPx, refW, env); // par-dessus la grille, sous les courbes et les points
+    if (base)
+      svg.append(
+        pickLine(s('line', { x1: px0, y1: baseY, x2: PW, y2: baseY, stroke: lineInk(o, 'axis'), 'stroke-width': SW }), env, 'axis'),
+      );
+    if (ref != null) refH(svg, yOf(ref), px0, PW, refText, capPx, refW, env, 'refText', lineInk(o, 'ref')); // par-dessus la grille, sous les courbes et les points
     if (o.yTitle)
       svg.append(
         tagOpt(

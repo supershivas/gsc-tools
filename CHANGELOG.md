@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.164.0 — 2026-12-01
+- Dataviz (barres, barres horizontales, courbes, nuage de points) : la couleur de la grille, des axes et des repères se choisit au clic sur le trait dans la visualisation ; par défaut, ils restent à la couleur du texte
+
 ## 1.163.0 — 2026-12-01
 - Sankey : la couleur de chaque nœud se choisit au clic dans la visualisation ; les flux qui en partent (sans couleur propre) la suivent, et elle suit le nœud s'il est renommé
 

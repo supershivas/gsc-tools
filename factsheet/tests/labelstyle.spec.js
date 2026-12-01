@@ -434,3 +434,51 @@ test('sankey : couleur d’un nœud choisie au clic, ses flux la suivent, elle s
   expect(`var(--c-${nc.Total.color})`).toBe(fill);
   expect(errors).toEqual([]);
 });
+
+test('grille, axe et repère : couleur choisie au clic sur le trait', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openApp(page, 'default');
+  await page.evaluate((key) => {
+    const doc = JSON.parse(localStorage.getItem(key));
+    const col = doc.sections.flatMap((s) => s.subs.flatMap((b) => b.cols)).find((c) => c.viz);
+    col.viz = { kind: 'hbars', opts: null, head: { title: '', source: '' }, side: { pos: 'none' } };
+    localStorage.setItem(key, JSON.stringify(doc));
+  }, DOC_KEY);
+  await page.reload();
+  await page.waitForSelector('#stage .page');
+  await page
+    .locator('#tree .col-row', { hasText: /Dataviz/ })
+    .first()
+    .click();
+  const open = page.locator('#props button.primary').first();
+  if (!(await open.count())) await page.locator('#props .pp-chev').first().click();
+  await open.click();
+  await page.locator('.ve-tab[data-tab=viz]').click();
+  // repère affiché (carte Axes et grille)
+  await page.locator('.ve-form .pp-q').fill(' ');
+  await page.locator('.ve-form .pp-switchrow', { hasText: 'Reference line' }).locator('button[role=switch]').click();
+  await page.locator('.ve-form .pp-q').fill(' ');
+  await page.locator('.ve-form button', { hasText: 'Average of the data' }).click(); // repère à la moyenne des données
+  await page.locator('.ve-form .pp-q').fill('');
+  await page.waitForTimeout(300);
+  const picks = {};
+  for (const kind of ['axis', 'grid', 'ref']) {
+    const g = page.locator(`.ve-stage [data-color="lines.${kind}.color"]`).first();
+    await expect(g, kind).toHaveCount(1);
+    await g.click({ force: true });
+    await expect(page.locator('.cpop'), kind).toBeVisible();
+    await page.locator('.cpop .cpop-sw:not(.on)').nth(1).click();
+    picks[kind] = await page.locator(`.ve-stage [data-color="lines.${kind}.color"] line`).first().getAttribute('stroke');
+    expect(picks[kind], kind).toMatch(/^var\(--c-/);
+  }
+  await page.locator('.ve-bar button.primary').click();
+  const lines = await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('factsheet-creator-v1'));
+    return d.sections.flatMap((s) => s.subs.flatMap((b) => b.cols)).find((c) => c.viz).viz.opts.lines;
+  });
+  for (const kind of ['axis', 'grid', 'ref']) expect(`var(--c-${lines[kind].color})`).toBe(picks[kind]);
+  // la page (hors éditeur) dessine les traits à ces couleurs, sans zone de clic
+  await expect(page.locator('#stage .page:not(.ovf-clone) [data-color^="lines."]')).toHaveCount(0);
+  expect(await page.locator(`#stage .page:not(.ovf-clone) line[stroke="${picks.axis}"]`).count()).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});

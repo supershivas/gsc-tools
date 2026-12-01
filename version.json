@@ -1,7 +1,7 @@
 {
-  "version": "1.163.0",
+  "version": "1.164.0",
   "date": "2026-12-01",
   "changes": [
-    "Sankey : la couleur de chaque nœud se choisit au clic dans la visualisation ; les flux qui en partent la suivent"
+    "Dataviz : la couleur de la grille, des axes et des repères se choisit au clic sur le trait dans la visualisation"
   ]
 }

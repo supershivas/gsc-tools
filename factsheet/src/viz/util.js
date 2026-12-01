@@ -933,8 +933,8 @@ export const refRoom = (text, capPx, W) => (text ? Math.ceil(Math.min(W * 0.3, m
 export const REF_DASH = '5 3';
 const refLook = { stroke: 'currentColor', 'stroke-width': SW * 2, 'stroke-dasharray': REF_DASH, class: 'viz-ref' };
 /** Repère horizontal (tirets, encre du document) de x1 à x2 ; le texte suit le bout de la ligne, centré sur elle */
-export function refH(svg, y, x1, x2, text, capPx, room, env, key = 'refText') {
-  svg.append(s('line', { x1, y1: y, x2, y2: y, ...refLook }));
+export function refH(svg, y, x1, x2, text, capPx, room, env, key = 'refText', ink = 'currentColor') {
+  svg.append(pickLine(s('line', { x1, y1: y, x2, y2: y, ...refLook, stroke: ink }), env, 'ref'));
   if (text && room > 8)
     svg.append(
       tagOpt(
@@ -949,8 +949,8 @@ export function refH(svg, y, x1, x2, text, capPx, room, env, key = 'refText') {
     );
 }
 /** Repère vertical de y1 à y2 ; le texte est posé juste au-dessus de la ligne, centré (rabattu pour rester dans [0, W]) */
-export function refV(svg, x, y1, y2, text, capPx, W, env, key = 'refText') {
-  svg.append(s('line', { x1: x, y1, x2: x, y2, ...refLook }));
+export function refV(svg, x, y1, y2, text, capPx, W, env, key = 'refText', ink = 'currentColor') {
+  svg.append(pickLine(s('line', { x1: x, y1, x2: x, y2, ...refLook, stroke: ink }), env, 'ref'));
   if (!text) return;
   const f = fitText(text, 400, SANS, capPx, W * 0.5, 0.7),
     w = mw(f.text, 400, SANS, f.size),
@@ -977,17 +977,37 @@ export function refV(svg, x, y1, y2, text, capPx, W, env, key = 'refText') {
 export const GRID_TONE = { light: 0.3, normal: 0.55, strong: 1 };
 export const GRID_DASH = { solid: null, dashed: '4 3', dotted: '1 3' };
 /** Ligne de grille : vrai <line> SVG, tirets par stroke-dasharray (lus par l'export PDF) */
-export const gridLine = (o, x1, y1, x2, y2) =>
-  s('line', {
-    x1,
-    y1,
-    x2,
-    y2,
-    stroke: 'currentColor',
-    'stroke-width': SW,
-    'stroke-dasharray': GRID_DASH[o.gridStyle] ?? null,
-    opacity: GRID_TONE[o.gridTone] ?? GRID_TONE.light,
-  });
+export const gridLine = (o, x1, y1, x2, y2, env) =>
+  pickLine(
+    s('line', {
+      x1,
+      y1,
+      x2,
+      y2,
+      stroke: lineInk(o, 'grid'),
+      'stroke-width': SW,
+      'stroke-dasharray': GRID_DASH[o.gridStyle] ?? null,
+      opacity: GRID_TONE[o.gridTone] ?? GRID_TONE.light,
+    }),
+    env,
+    'grid',
+  );
+/** Couleur d'un trait du graphique (`kind` : grid | axis | ref) : `opts.lines[kind].color`, choisie au clic dans l'aperçu ; sinon l'encre du texte.
+    Rangée dans un objet `{ color }` : suivie par `remapColors` et le copier-coller comme toute couleur. */
+export const lineInk = (o, kind) => {
+  const c = ((o && o.lines) || {})[kind];
+  return c && c.color ? colorRef(c.color) : 'currentColor';
+};
+/** Trait cliquable dans l'éditeur (choix de sa couleur) : enveloppé avec une zone de clic invisible plus large ; hors éditeur, le trait seul */
+export function pickLine(node, env, kind) {
+  if (!node || !env || !env.ui) return node;
+  const hit = node.cloneNode(false);
+  ['stroke-dasharray', 'opacity', 'class'].forEach((a) => hit.removeAttribute(a));
+  hit.setAttribute('stroke', 'transparent');
+  hit.setAttribute('stroke-width', 8);
+  hit.setAttribute('pointer-events', 'stroke');
+  return s('g', { 'data-color': `lines.${kind}.color` }, node, hit);
+}
 
 /** Contour des formes pleines (bulles, treemap, sunburst, barres, anneau) : trait d'encre de 0,5 pt × cran ; sans clé, le trait d'avant (cran « thin ») */
 export const STROKE_K = { none: 0, thin: 1, medium: 2, thick: 3 };

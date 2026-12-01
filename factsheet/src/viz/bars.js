@@ -43,6 +43,8 @@ import {
   seriesLegend,
   radiusOf,
   tagOpt,
+  lineInk,
+  pickLine,
 } from './util.js';
 import { styleOf, needsRich, styledLines, drawStyled, tagText } from './labelstyle.js';
 import { axesFields, axisTitleFields, refFields } from './axes.js';
@@ -296,14 +298,25 @@ export default {
     if (tk)
       tk.out.forEach((v) => {
         const y = yOf(v);
-        if (grid && !(base && v === 0)) svg.append(gridLine(o, px0, y, x1, y));
+        if (grid && !(base && v === 0)) svg.append(gridLine(o, px0, y, x1, y, env));
         if (axV) svg.append(s('text', { x: px0 - 6, y: y + 0.33 * capPx, 'text-anchor': 'end', 'font-size': capPx }, tickTxt(v)));
       });
     if (base)
       svg.append(
-        s('line', { x1: px0, y1: baseY, x2: x1, y2: baseY, stroke: 'currentColor', 'stroke-width': SW * (STROKE_K[o.baseWidth] || 1) }),
+        pickLine(
+          s('line', {
+            x1: px0,
+            y1: baseY,
+            x2: x1,
+            y2: baseY,
+            stroke: lineInk(o, 'axis'),
+            'stroke-width': SW * (STROKE_K[o.baseWidth] || 1),
+          }),
+          env,
+          'axis',
+        ),
       );
-    if (refOk) refH(svg, yOf(ref), px0, x1, refText, capPx, refW, env); // par-dessus la grille, sous les barres
+    if (refOk) refH(svg, yOf(ref), px0, x1, refText, capPx, refW, env, 'refText', lineInk(o, 'ref')); // par-dessus la grille, sous les barres
     if (o.yTitle)
       svg.append(
         tagOpt(

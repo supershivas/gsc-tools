@@ -41,6 +41,8 @@ import {
   calloutValue,
   seriesLegend,
   radiusOf,
+  lineInk,
+  pickLine,
 } from './util.js';
 import { styleOf, needsRich, styledLines, styledW, drawStyled, tagText } from './labelstyle.js';
 import { iconNode, iconImportPanel } from './picto.js';
@@ -370,7 +372,7 @@ export default {
     if (tk)
       tk.out.forEach((v) => {
         const x = x0 + (v / max) * span;
-        if (grid && !(base && v === 0)) svg.append(gridLine(o, x, 0, x, bodyH));
+        if (grid && !(base && v === 0)) svg.append(gridLine(o, x, 0, x, bodyH, env));
         if (axV) {
           const txt = tickTxt(v),
             w = mw(txt, 400, SANS, capPx),
@@ -386,9 +388,13 @@ export default {
       });
     if (base)
       svg.append(
-        s('line', { x1: x0, y1: 0, x2: x0, y2: bodyH, stroke: 'currentColor', 'stroke-width': SW * (STROKE_K[o.baseWidth] || 1) }),
+        pickLine(
+          s('line', { x1: x0, y1: 0, x2: x0, y2: bodyH, stroke: lineInk(o, 'axis'), 'stroke-width': SW * (STROKE_K[o.baseWidth] || 1) }),
+          env,
+          'axis',
+        ),
       );
-    if (refOk) refV(svg, x0 + (ref / max) * span, 0, bodyH, refText, capPx, W, env); // par-dessus la grille, sous les barres
+    if (refOk) refV(svg, x0 + (ref / max) * span, 0, bodyH, refText, capPx, W, env, 'refText', lineInk(o, 'ref')); // par-dessus la grille, sous les barres
     const nSeg = Math.max(0, Math.min(20, Math.floor(+o.segments || 0)));
     /* graduations (traits de séparation des segments) et libellé dans la barre */
     const NUMF = { 'font-size': numPx, 'font-weight': 700, style: { fontFamily: 'var(--t-captionNum-family)' } };

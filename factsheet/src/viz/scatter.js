@@ -24,6 +24,8 @@ import {
   refV,
   typeIn,
   tagOpt,
+  lineInk,
+  pickLine,
 } from './util.js';
 import { axesFields, axisTitleFields, refFieldsXY } from './axes.js';
 import { t } from '../i18n.js';
@@ -212,22 +214,22 @@ export default {
     Y.out.forEach((v) => {
       const y = sy(v);
       gridG.append(
-        hLines ? gridLine(gO, x0, y, x1, y) : null,
+        hLines ? gridLine(gO, x0, y, x1, y, env) : null,
         axV ? s('text', { x: x0 - 6, y: y + 0.33 * capPx, 'text-anchor': 'end', 'font-size': capPx }, f(v, Y)) : null,
       );
     });
     X.out.forEach((v) => {
       const x = sx(v);
       gridG.append(
-        vLines ? gridLine(gO, x, y0, x, y1) : null,
-        axV ? s('line', { x1: x, x2: x, y1: y1, y2: y1 + 4, stroke: 'currentColor', 'stroke-width': SW }) : null,
+        vLines ? gridLine(gO, x, y0, x, y1, env) : null,
+        axV ? s('line', { x1: x, x2: x, y1: y1, y2: y1 + 4, stroke: lineInk(o, 'axis'), 'stroke-width': SW }) : null,
         axV ? s('text', { x, y: y1 + 6 + capPx, 'text-anchor': 'middle', 'font-size': capPx }, f(v, X)) : null,
       );
     });
     if (base)
       gridG.append(
-        s('line', { x1: x0, x2: x0, y1: y0, y2: y1, stroke: 'currentColor', 'stroke-width': SW }),
-        s('line', { x1: x0, x2: x1, y1: y1, y2: y1, stroke: 'currentColor', 'stroke-width': SW }),
+        pickLine(s('line', { x1: x0, x2: x0, y1: y0, y2: y1, stroke: lineInk(o, 'axis'), 'stroke-width': SW }), env, 'axis'),
+        pickLine(s('line', { x1: x0, x2: x1, y1: y1, y2: y1, stroke: lineInk(o, 'axis'), 'stroke-width': SW }), env, 'axis'),
       );
     if (o.yTitle)
       gridG.append(
@@ -249,8 +251,8 @@ export default {
           'xTitle',
         ),
       );
-    if (refX != null) refV(gridG, sx(refX), y0, y1, refTextX, capPx, W, env, 'refTextX'); // par-dessus la grille, sous les points
-    if (refY != null) refH(gridG, sy(refY), x0, x1, refTextY, capPx, W - 6 - x1, env, 'refTextY');
+    if (refX != null) refV(gridG, sx(refX), y0, y1, refTextX, capPx, W, env, 'refTextX', lineInk(o, 'ref')); // par-dessus la grille, sous les points
+    if (refY != null) refH(gridG, sy(refY), x0, x1, refTextY, capPx, W - 6 - x1, env, 'refTextY', lineInk(o, 'ref'));
     svg.append(gridG);
     const dots = s('g'),
       labs = s('g');
