@@ -166,7 +166,8 @@ export const TYPE = {
 /* ---------- Réglages du texte du document (`doc.textSet`, menu Texte) ----------
    `scale` multiplie le corps de tous les styles (0,5–1,5) ; `lead` = crans d'interlignage de 1,5 px (0 = normal, négatif = serré) ;
    `hyph` = césure automatique dans tous les textes ; `styles` = corps (pt) et interlignage (px) choisis par style
-   (`{ [clé de TYPE]: { size, lh } }`, fenêtre « Styles de paragraphe », seulement les clés de `TEXT_STYLE_KEYS`).
+   (`{ [clé de TYPE]: { size, lh, w } }`, fenêtre « Styles de paragraphe », seulement les clés de `TEXT_STYLE_KEYS` ; `w` = graisse,
+   réglée dans l'accueil d'un projet dataviz, aussi pour `captionNum`).
    Le header (surtitre, titre, sous-titre) ne bouge jamais. L'interlignage reste sur une grille de 1,5 px et jamais sous le corps.
    Sans réglage, `typeOf` rend exactement TYPE. Se lit par le contexte de rendu (`rc.type`) ou par `cssVars`, jamais dans une
    variable de module. */
@@ -192,6 +193,10 @@ export const TEXT_STYLE_KEYS = [
   'figureSm',
 ];
 const HEADER_TYPES = ['overline', 'title', 'subtitle'];
+/** graisses proposées par style (`styles[k].w` ; les polices du PDF existent de 200 à 900) ; les valeurs chiffrées des graphiques
+    (`captionNum`) n'ont que la graisse */
+export const STYLE_WEIGHTS = [300, 400, 500, 600, 700, 800, 900];
+const WEIGHT_ONLY_KEYS = ['captionNum'];
 /** types de colonne qu'on peut laisser hors des réglages du texte (`textSet.skip`, « Appliquer aux ») ; tous suivent par défaut */
 export const TEXT_SKIP_KEYS = ['text', 'figure', 'card', 'viz', 'table'];
 export const STYLE_SIZE = { min: 5, max: 72 }; // pt
@@ -203,12 +208,15 @@ export function textSetOf(ts) {
   const sc = +o.scale;
   const styles = {};
   if (o.styles && typeof o.styles === 'object')
-    for (const k of TEXT_STYLE_KEYS) {
+    for (const k of [...TEXT_STYLE_KEYS, ...WEIGHT_ONLY_KEYS]) {
       const st = o.styles[k];
       if (!st || typeof st !== 'object') continue;
       const v = {};
-      if (+st.size > 0) v.size = Math.round(clampNum(+st.size, STYLE_SIZE.min, STYLE_SIZE.max) * 10) / 10;
-      if (+st.lh > 0) v.lh = clampNum(roundTo(+st.lh, LEAD_STEP), LEAD_STEP * 2, 150);
+      if (!WEIGHT_ONLY_KEYS.includes(k)) {
+        if (+st.size > 0) v.size = Math.round(clampNum(+st.size, STYLE_SIZE.min, STYLE_SIZE.max) * 10) / 10;
+        if (+st.lh > 0) v.lh = clampNum(roundTo(+st.lh, LEAD_STEP), LEAD_STEP * 2, 150);
+      }
+      if (STYLE_WEIGHTS.includes(+st.w)) v.w = +st.w; // graisse (accueil d'un projet dataviz)
       if (Object.keys(v).length) styles[k] = v;
     }
   return {
@@ -233,7 +241,12 @@ export function baseType(k, ts) {
     st = textSetOf(ts).styles[k];
   if (!st) return t;
   const size = st.size || t.size;
-  return { ...t, size, lh: st.lh || roundTo((t.lh * size) / t.size, LEAD_STEP) };
+  return {
+    ...t,
+    size,
+    lh: st.lh || (st.size ? roundTo((t.lh * size) / t.size, LEAD_STEP) : t.lh),
+    ...(st.w ? { weight: st.w } : {}),
+  };
 }
 /** corps (pt, au 0,1) et interlignage (px, grille de 1,5 px, au moins le corps) du style `k` dans le document */
 export function scaledType(k, ts) {

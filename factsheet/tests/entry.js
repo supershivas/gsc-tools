@@ -15,6 +15,8 @@ import * as tableTabular from '../src/table/tabular.js';
 import { removeColor, colorUses } from '../src/state.js';
 import * as clip from '../src/editor/clip.js';
 import { renderCtx } from '../src/renderctx.js';
+import { inkOn } from '../src/viz/util.js';
+import { paletteOf } from '../src/tokens.js';
 
 window.FSTEST = {
   defaultDoc,
@@ -47,4 +49,6 @@ window.FSTEST = {
   clip,
   renderCtx,
   renderViz,
+  inkOn,
+  paletteOf,
 };

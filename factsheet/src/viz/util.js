@@ -1,5 +1,5 @@
 /* Utilitaires partagés par les dataviz (SVG, mesure de texte, couleurs, nombres). */
-import { FONT, TYPE, STROKE, VIZ } from '../tokens.js';
+import { FONT, TYPE, STROKE, VIZ, tintOf } from '../tokens.js';
 import { numberFormat } from '../numfmt.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -657,13 +657,19 @@ const lum = (hex) => {
   };
   return 0.2126 * f((n >> 16) & 255) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
 };
-/** couleur de texte lisible sur le fond `key` (blanc sur fond sombre, sinon la couleur du texte) ; `alpha` = opacité du fond sur du blanc */
+/** couleur de texte lisible sur le fond `key` : blanc ou la couleur du texte (`currentColor`), celle des deux qui contraste le plus
+    (rapport de contraste WCAG ; la couleur du texte est jugée sur le bleu du document). Une teinte (`tint-<clé>`) est jugée sur sa
+    vraie couleur claire (`tintOf`) ; `alpha` = opacité du fond posé sur du blanc. */
 export function inkOn(env, key, alpha = 1) {
-  const hex = key === 'white' ? '#FFFFFF' : (env && env.pal && env.pal[String(key).replace(/^tint-/, '')]) || null;
-  if (!hex) return 'currentColor';
-  const l = lum(hex),
-    mixed = 1 - alpha + alpha * l;
-  return mixed < 0.45 ? '#FFFFFF' : 'currentColor';
+  const k = String(key || ''),
+    base = k === 'white' ? '#FFFFFF' : (env && env.pal && env.pal[k.replace(/^tint-/, '')]) || null;
+  if (!base) return 'currentColor';
+  const hex = k.startsWith('tint-') ? tintOf(base) : base,
+    n = parseInt(hex.replace('#', ''), 16),
+    rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.round(255 * (1 - alpha) + c * alpha)),
+    l = lum('#' + rgb.map((c) => c.toString(16).padStart(2, '0')).join('')),
+    ink = lum((env.pal && env.pal.blue) || '#0E47CB');
+  return 1.05 / (l + 0.05) > (l + 0.05) / (ink + 0.05) ? '#FFFFFF' : 'currentColor';
 }
 /** hauteur d'une dataviz : modes auto | ratio | fixed | fill (voir « Hauteur » de l'éditeur). `auto` = hauteur naturelle du type. */
 export function heightOf(o, W, env, auto, ratioDef = '16:9') {

@@ -89,3 +89,29 @@ test('barres empilées : valeur de chaque segment', async ({ page }) => {
   expect(await svg.locator('text', { hasText: '%' }).count()).not.toBe(before);
   expect(errors).toEqual([]);
 });
+
+test('valeur dans une barre : la couleur qui contraste le plus avec le fond, teintes comprises', async ({ page }) => {
+  await page.goto('/factsheet/tests/blank.html');
+  const r = await page.evaluate(() => {
+    const { inkOn, paletteOf } = window.FSTEST,
+      env = { pal: { ...paletteOf(), red: '#D64545' } }; // rouge ajouté par l'utilisateur
+    return {
+      blue: inkOn(env, 'blue'),
+      red: inkOn(env, 'red'),
+      tintRed: inkOn(env, 'tint-red'),
+      tintBlue: inkOn(env, 'tint-blue'),
+      yellow: inkOn(env, 'yellow'),
+      white: inkOn(env, 'white'),
+      faded: inkOn(env, 'blue', 0.15),
+    };
+  });
+  expect(r).toEqual({
+    blue: '#FFFFFF',
+    red: '#FFFFFF',
+    tintRed: 'currentColor', // teinte claire : texte foncé (blanc illisible, capture du 1er déc. 2026)
+    tintBlue: 'currentColor',
+    yellow: 'currentColor',
+    white: 'currentColor',
+    faded: 'currentColor',
+  });
+});

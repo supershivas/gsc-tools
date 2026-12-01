@@ -6,7 +6,7 @@
    Tout est enregistré dans le projet à chaque changement ; l'aperçu redessine les dataviz du projet (toutes, ou celle choisie).
    En refermant l'accueil, la dataviz se rouvre avec les nouveaux réglages. Ouvert par `openHome` (vizsolo.js), qui fournit `api`. */
 import { VIZ_TYPES, renderVizFull } from './viz/index.js';
-import { textSetOf, baseType, cssVars, applyVars, paletteOf, textSetFor, VIZ } from './tokens.js';
+import { textSetOf, baseType, cssVars, applyVars, paletteOf, textSetFor, VIZ, TYPE, STYLE_WEIGHTS } from './tokens.js';
 import { renderCtx } from './renderctx.js';
 import { buildPalette } from './palette.js';
 import { lookOf, expOf, PROJECT_OPTS, LOOK_TEXT_KEYS } from './look.js';
@@ -37,6 +37,15 @@ const HL = {
   captionNum: 'svg text[style*="captionNum"]',
   source: '.viz-source',
   figure: 'svg text[style*="t-figure"], .p-figure',
+};
+const WEIGHTS = {
+  300: 'Léger',
+  400: 'Normal',
+  500: 'Moyen',
+  600: 'Semi-gras',
+  700: 'Gras',
+  800: 'Extra-gras',
+  900: 'Noir',
 };
 const CATS = [
   ['viz', 'chart-bar', 'Dataviz'],
@@ -384,6 +393,19 @@ export function openProjectHome(api) {
             t(k === 'all' ? 'Couleur du texte' : 'Comme tous les textes'),
           ),
         );
+      /* graisse du style : vide = celle du gabarit (montrée dans l'option vide) */
+      const weightSel = (k, label, cur, onSet) =>
+        h(
+          'select',
+          {
+            class: 'vp-w',
+            'aria-label': `${t(label)} · ${t('Graisse')}`,
+            title: `${t(label)} · ${t('Graisse')}`,
+            onchange: (e) => onSet(e.target.value ? +e.target.value : null),
+          },
+          h('option', { value: '', textContent: `${t('Gabarit')} · ${t(WEIGHTS[TYPE[k].weight] || String(TYPE[k].weight))}` }),
+          ...STYLE_WEIGHTS.map((w) => h('option', { value: String(w), textContent: t(WEIGHTS[w]), selected: w === cur })),
+        );
       const styleRow = (k, label, withSize = true) => {
         const st = ts().styles[k] || {},
           base = withSize ? baseType(k, null) : null;
@@ -406,6 +428,7 @@ export function openProjectHome(api) {
           h('span', { textContent: t(label) }),
           withSize ? numIn(st.size, base.size, setSt('size'), { 'aria-label': `${t(label)} · ${t('Corps (pt)')}`, step: 0.5 }) : h('span'),
           withSize ? numIn(st.lh, base.lh, setSt('lh'), { 'aria-label': `${t(label)} · ${t('Interlignage (px)')}`, step: 1.5 }) : h('span'),
+          k === 'all' ? h('span') : weightSel(k, label, st.w, setSt('w')),
           LOOK_TEXT_KEYS.includes(k) ? textColor(k, label) : h('span'),
         );
       };
@@ -427,6 +450,7 @@ export function openProjectHome(api) {
           h('span'),
           h('span', { textContent: t('Corps (pt)') }),
           h('span', { textContent: t('Interlignage (px)') }),
+          h('span', { textContent: t('Graisse') }),
           h('span', { textContent: t('Couleur') }),
         ),
         styleRow('all', 'Tous les textes', false),

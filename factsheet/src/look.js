@@ -1,3 +1,4 @@
+import { TYPE } from './tokens.js';
 /* Apparence d'un projet dataviz (`project.look`, réglée dans l'accueil du projet, vizsolo.js) ; lue au rendu par `rc.look` (renderctx.js).
    { text: { all, section, subsection, body, caption, captionNum, source, figure } (clés de couleur, vide = couleur du texte),
      stroke (clé de couleur des contours des formes, vide = couleur du texte), lineWidth (contour par défaut : none | thin | medium | thick),
@@ -117,6 +118,22 @@ export function applyOptStyle(node, o) {
     if (st.italic) el.style.fontStyle = 'italic';
     if (st.underline) el.style.textDecoration = 'underline';
     if (st.bold === true || st.bold === false) el.querySelectorAll('*').forEach((n) => (n.style.fontWeight = st.bold ? '700' : '400'));
+  });
+  return node;
+}
+/** Graisse des styles de texte réglée dans le projet (`textSet.styles[k].w`, lue dans `rc.type`) écrite sur les textes SVG du
+    graphique : légendes (`caption`), valeurs (`captionNum`), chiffres clés (`figure`). Seuls les textes à la graisse du gabarit
+    changent : un texte mis exprès en gras (titre d'axe…) ou réglé au clic garde la sienne. Les textes HTML suivent `--t-<style>-weight`. */
+export function applyTypeWeight(node, type) {
+  if (!node || !type) return node;
+  const keys = ['caption', 'captionNum', 'figure'].filter((k) => type[k] && TYPE[k] && type[k].weight !== TYPE[k].weight);
+  if (!keys.length) return node;
+  node.querySelectorAll('svg text').forEach((n) => {
+    const st = n.getAttribute('style') || '',
+      k = /captionNum/.test(st) ? 'captionNum' : /t-figure/.test(st) ? 'figure' : 'caption';
+    if (!keys.includes(k)) return;
+    const w = +n.getAttribute('font-weight');
+    if (w === TYPE[k].weight) n.setAttribute('font-weight', type[k].weight);
   });
   return node;
 }

@@ -1,7 +1,7 @@
 /* Anneau : segments proportionnels, total au centre (Source Serif 4),
    libellés autour de l'anneau avec traits de repère (colonnes larges)
    ou en légende sous l'anneau (colonnes étroites). Logique reprise de donut-export. */
-import { VIZ, TYPE, TINT } from '../tokens.js';
+import { VIZ, TYPE } from '../tokens.js';
 import {
   s,
   SW,
@@ -1016,7 +1016,7 @@ const DONUT = {
             'text-anchor': 'middle',
             'font-size': best.size,
             'font-weight': 700,
-            fill: inkOn(env, q.p.g.color, String(q.p.g.color || '').startsWith('tint-') ? TINT : 1),
+            fill: inkOn(env, q.p.g.color), // une teinte est jugée sur sa vraie couleur (inkOn)
             'pointer-events': 'none',
             style: { fontFamily: 'var(--t-captionNum-family)' },
           },

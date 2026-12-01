@@ -355,6 +355,10 @@ const EN = {
   Catégories: 'Categories',
   Ouvrir: 'Open',
   /* accueil d'un projet dataviz (vizhome.js) */
+  Graisse: 'Weight',
+  Gabarit: 'Template',
+  'Semi-gras': 'Semibold',
+  Noir: 'Black',
   'Réglages du projet': 'Project settings',
   Formes: 'Shapes',
   Modifié: 'Changed',

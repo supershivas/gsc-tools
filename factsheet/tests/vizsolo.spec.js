@@ -419,3 +419,28 @@ test('accueil du projet : courbes, barres et export par défaut pour toutes les 
   await expect(page.locator('dialog.vexp .vexp-dpi')).toHaveValue('150');
   expect(errors).toEqual([]);
 });
+
+test('accueil du projet : graisse de chaque style, appliquée aux textes des dataviz', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openApp(page, 'default');
+  await menu(page, 'New dataviz project…');
+  await page.locator('.vtp-opt[data-kind="hbars"]').click();
+  await page.locator('.ve-side').getByRole('button', { name: 'Project home' }).click();
+  const home = page.locator('.vp-home');
+  await home.locator('.vh-cat[data-cat=text]').click();
+  const weights = (sel) =>
+    home.locator(`.vh-pitem svg text${sel}`).evaluateAll((ns) => [...new Set(ns.map((n) => n.getAttribute('font-weight')))].sort());
+  await home.locator('[data-style=captionNum] select.vp-w').selectOption('400');
+  await home.locator('[data-style=caption] select.vp-w').selectOption('300');
+  await expect.poll(() => weights('[style*="captionNum"]')).toEqual(['400']);
+  await expect.poll(() => weights(':not([style*="captionNum"])')).toContain('300');
+  await expect
+    .poll(async () => (((await projects(page))[0] || {}).textSet || {}).styles || {})
+    .toMatchObject({ caption: { w: 300 }, captionNum: { w: 400 } });
+  // titre de section du projet : graisse lue par la variable CSS
+  await home.locator('[data-style=section] select.vp-w').selectOption('400');
+  await home.getByRole('button', { name: 'Back to the dataviz' }).click();
+  await page.locator('.ve-tab[data-tab=viz]').click();
+  await expect.poll(() => page.locator('.ve').evaluate((n) => n.style.getPropertyValue('--t-section-weight').trim())).toBe('400');
+  expect(errors).toEqual([]);
+});
