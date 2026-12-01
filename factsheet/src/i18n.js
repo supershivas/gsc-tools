@@ -304,6 +304,7 @@ const EN = {
   verso: 'back',
   'Exporter en PDF': 'Export to PDF',
   Annuler: 'Cancel',
+  'Ce texte': 'This text',
   'Toutes les valeurs': 'All values',
   'Couleur de l’icône': 'Icon colour',
   'Texte de la dataviz (réglage)': 'Dataviz text (setting)',

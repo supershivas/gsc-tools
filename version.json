@@ -1,8 +1,7 @@
 {
-  "version": "1.160.0",
-  "date": "2026-11-30",
+  "version": "1.161.0",
+  "date": "2026-12-01",
   "changes": [
-    "Liste d'icônes : ses éléments se saisissent dans le tableau de données, avec une couleur par icône, aussi choisie au clic dans l'aperçu",
-    "Dataviz : un clic sur une valeur chiffrée règle aussi le style de toutes les valeurs (gras, italique, souligné, taille, couleur)"
+    "Dataviz : titres d'axes, repères, accolade, centre de l'anneau, titres comparés et chiffre à côté se mettent aussi en forme au clic (gras, italique, souligné, taille, couleur)"
   ]
 }

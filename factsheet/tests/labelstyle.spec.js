@@ -330,6 +330,12 @@ test('lot 6 : titre d’axe et texte du centre de l’anneau réécrits au clic'
     await expect(inp).toHaveCount(1);
     await inp.fill(txt);
     await expect(page.locator(`.ve-stage ${sel}`).first()).toContainText(txt);
+    /* style du texte de réglage : italique, sur tous ses textes */
+    await expect(page.locator('.vt-bar .vt-scope', { hasText: 'This text' })).toHaveCount(1);
+    await page.locator('.vt-bar button[aria-label="Italic"]').click();
+    await expect(
+      page.locator(`.ve-stage ${sel} text[font-style="italic"], .ve-stage text${sel}[font-style="italic"]`).first(),
+    ).toBeVisible();
     await page.keyboard.press('Escape');
     await page.locator('.ve-bar button.primary').click();
     const v = await page.evaluate(() => {

@@ -285,3 +285,33 @@ test('liste d’icônes : éléments dans la grille (icône, texte, couleur), co
   expect(r.paths).toEqual(['items.0.color', 'items.1.color', 'items.2.color']);
   expect(r.list).toBe(false);
 });
+
+/* Point 1 (décembre) : style des textes de réglage (`namesOf['opt:<clé>']`, applyOptStyle), gardé hors de l'éditeur (export) */
+test('textes de réglage : style appliqué au rendu, aussi hors de l’éditeur', async ({ page }) => {
+  await page.goto('/factsheet/tests/blank.html');
+  await page.addScriptTag({ url: '/factsheet/tests/entry.bundle.js' });
+  const r = await page.evaluate(() => {
+    const { renderCtx, defaultDoc, newViz } = window.FSTEST;
+    const v = newViz('bars');
+    Object.assign(v.opts, {
+      xTitle: 'Years',
+      namesOf: { 'opt:xTitle': { italic: true, size: 12, color: 'yellow', bold: false } },
+    });
+    v.side = { pos: 'right', value: '42 %', text: 'share', share: 60, align: 'top', scale: '1' };
+    v.opts.namesOf.side = { color: 'sky', italic: true };
+    const host = document.createElement('div');
+    document.body.append(host);
+    const node = window.FSTEST.renderViz(v, 460, { locale: 'en-GB', rc: renderCtx(defaultDoc()).forType('viz') });
+    host.append(node);
+    const x = node.querySelector('[data-opt="xTitle"]'),
+      side = node.querySelector('[data-opt="side"]');
+    return {
+      x: x && [x.getAttribute('font-style'), x.getAttribute('font-size'), x.getAttribute('fill'), x.getAttribute('font-weight')],
+      side: side && [side.style.color, side.style.fontStyle],
+      ui: node.querySelectorAll('[data-text]').length,
+    };
+  });
+  expect(r.x).toEqual(['italic', '16', 'var(--c-yellow)', '400']);
+  expect(r.side).toEqual(['var(--c-sky)', 'italic']);
+  expect(r.ui).toBe(0);
+});

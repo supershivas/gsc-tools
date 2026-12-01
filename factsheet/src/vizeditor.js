@@ -933,7 +933,11 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
   /* canal du libellé choisi (`segments.2@title` → chemin `segments.2`, canal `title` ; voir viz/labelstyle.js) */
   const textPart = () => {
     const p = splitText(textSel || '');
-    if (p.path.startsWith('val:')) p.chan = 'val'; // valeur d'une cellule : style de toutes les valeurs (`namesOf.val`, look.js)
+    if (p.path.startsWith('val:'))
+      p.chan = 'val'; // valeur d'une cellule : style de toutes les valeurs (`namesOf.val`, look.js)
+    else if (p.path.startsWith('opt:'))
+      p.chan = p.path; // texte d'un réglage : `namesOf['opt:<clé>']` (applyOptStyle)
+    else if (p.path === 'side') p.chan = 'side'; // chiffre à côté : `namesOf.side`
     return p;
   };
   /* élément d'un chemin ; `node:<nom>` = nœud calculé (sankey, treemap…) : élément virtuel dont le style vit dans `opts.nodeSt[nom]` */
@@ -952,7 +956,11 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
     const { path } = textPart();
     return path && path !== '*' ? itemAt(path) : null;
   };
-  const scopeAll = () => textPart().path === '*' || textPart().path.startsWith('val:') || tScope === 'all';
+  /* un seul réglage possible (pas de « ce libellé » / « tous ») : tous les libellés sans élément, les valeurs, les textes de réglage */
+  const scopeAll = () => {
+    const p = textPart().path;
+    return p === '*' || p === 'side' || p.startsWith('val:') || p.startsWith('opt:') || tScope === 'all';
+  };
   /** éléments qui portent un libellé dessiné du même canal (pour retirer leurs styles propres) */
   const labelItems = () => {
     const chan = textPart().chan;
@@ -1233,7 +1241,7 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
     const closeBtn = () =>
       h('button', { type: 'button', class: 'vt-b', title: t('Fermer (Échap)'), 'aria-label': t('Fermer'), onclick: closeTbar }, ico('x'));
     /* titre ou source de la dataviz : leur texte, et le style du titre ; valeur d'une cellule : son nombre */
-    if (path === 'head' || path === 'side' || path.startsWith('opt:')) {
+    if (path === 'head') {
       const hd = col.viz.head || {};
       toolRow.replaceChildren(
         ...[
@@ -1355,14 +1363,16 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
       });
     const scope = path.startsWith('val:')
       ? h('span', { class: 'vt-scope on', textContent: t('Toutes les valeurs') })
-      : textPart().path === '*'
-        ? h('span', { class: 'vt-scope on', textContent: t('Tous les libellés') })
-        : h(
-            'span',
-            { class: 'vt-seg', role: 'group', 'aria-label': t('Appliquer à') },
-            scopeBtn('one', 'Ce libellé'),
-            scopeBtn('all', 'Tous les libellés'),
-          );
+      : path.startsWith('opt:') || path === 'side'
+        ? h('span', { class: 'vt-scope on', textContent: t(path === 'side' ? 'Chiffre à côté' : 'Ce texte') })
+        : textPart().path === '*'
+          ? h('span', { class: 'vt-scope on', textContent: t('Tous les libellés') })
+          : h(
+              'span',
+              { class: 'vt-seg', role: 'group', 'aria-label': t('Appliquer à') },
+              scopeBtn('one', 'Ce libellé'),
+              scopeBtn('all', 'Tous les libellés'),
+            );
     /* style de paragraphe du document posé sur le libellé (corps et gras) ; « Auto » = style du type */
     const ty = renderCtx(doc).forType('viz').type,
       preset =
@@ -1376,15 +1386,15 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
       ...[
         scope,
         sep(),
-        ...(path.startsWith('val:') ? [] : [styleSel, sep()]),
+        ...(path.startsWith('val:') || path === 'side' ? [] : [styleSel, sep()]),
         sep(),
         tog('bold', 'bold', 'Gras'),
         tog('italic', 'italic', 'Italique'),
         tog('underline', 'underline', 'Souligné'),
         sep(),
-        step(-0.5, 'minus', 'Réduire la taille'),
-        size,
-        step(0.5, 'plus', 'Agrandir la taille'),
+        ...(path === 'side' // le chiffre à côté a sa taille dans sa carte (« Taille du chiffre »)
+          ? []
+          : [step(-0.5, 'minus', 'Réduire la taille'), size, step(0.5, 'plus', 'Agrandir la taille')]),
         sep(),
         colorBtn,
         sep(),

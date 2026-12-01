@@ -20,7 +20,7 @@ import { pictoTypes } from './picto.js';
 import { el, s, heightOf, fmt, inlineMk } from './util.js';
 import { renderFigure } from '../figure.js';
 import { axesOrigin } from './axes.js';
-import { applyLookText, applyValStyle } from '../look.js';
+import { applyLookText, applyValStyle, applyOptStyle } from '../look.js';
 
 export const VIZ_TYPES = {
   donut,
@@ -230,6 +230,7 @@ export const newColSide = () => ({ pos: 'none', value: '14 %', text: '', share: 
     core(w) → { node, … } ; tk = jetons du chiffre (voir sideTokens) */
 /** chiffre à côté : cliquable dans l'éditeur (`data-text="side"`) pour réécrire son chiffre et son texte */
 const tagSide = (node, env) => {
+  if (node) node.setAttribute('data-opt', 'side'); // style du chiffre à côté (applyOptStyle, look.js)
   if (node && env && env.ui) {
     node.setAttribute('data-text', 'side');
     node.style.cursor = 'text';
@@ -315,21 +316,17 @@ export function renderViz(viz, width, env) {
   try {
     const o = viz.opts || t.defaults(),
       e = env || {};
-    return applyLookText(
-      applyValStyle(
-        withHead(
-          viz,
-          composed(viz, width, e, (w) => {
-            const r = t.render(o, w, e);
-            r.node = legendTop(r.node, o);
-            return { ...r, node: boxed(t, o, w, e, r.node) };
-          }).node,
-          e,
-        ),
-        o,
-      ),
-      e.rc && e.rc.look,
-    ); // style des valeurs, puis couleurs de texte d'un projet dataviz (look.js)
+    const node = withHead(
+      viz,
+      composed(viz, width, e, (w) => {
+        const r = t.render(o, w, e);
+        r.node = legendTop(r.node, o);
+        return { ...r, node: boxed(t, o, w, e, r.node) };
+      }).node,
+      e,
+    );
+    /* style des textes de réglage et des valeurs, puis couleurs de texte d'un projet dataviz (look.js) */
+    return applyLookText(applyValStyle(applyOptStyle(node, o), o), e.rc && e.rc.look);
   } catch (e) {
     console.error('dataviz', viz.kind, e);
     return null;
@@ -350,7 +347,7 @@ export function renderVizFull(viz, width, env) {
       });
     return {
       ...r,
-      node: applyLookText(applyValStyle(withHead(viz, r.node, e), o), e.rc && e.rc.look),
+      node: applyLookText(applyValStyle(applyOptStyle(withHead(viz, r.node, e), o), o), e.rc && e.rc.look),
       wrapped: !!(viz.head && (viz.head.title || viz.head.source)),
     };
   } catch (e) {

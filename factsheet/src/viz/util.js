@@ -794,6 +794,7 @@ export const loadFonts = () =>
     Valeur d'une cellule écrite dans le graphique : cliquable dans l'éditeur pour la réécrire (`data-text="val:rows.<i>.v.<j>"`, vizeditor.js) ;
     `j` null (total d'une barre empilée) : non modifiable */
 export function tagOpt(node, env, key) {
+  if (node) node.setAttribute('data-opt', key); // repère permanent : le style de ce texte s'applique aussi à l'export (applyOptStyle, look.js)
   if (node && env && env.ui) {
     node.setAttribute('data-text', `opt:${key}`);
     node.style.cursor = 'text';
