@@ -1,6 +1,6 @@
 /* Modèle de document — un JSON, source unique de tous les exports.
    Les textes acceptent **gras**, une ligne = un paragraphe, "- " = puce. */
-import { DEFAULT_THEME, GRID, MAX_EXTRA_COLORS, textSetOf } from './tokens.js';
+import { DEFAULT_THEME, GRID, MAX_EXTRA_COLORS, textSetOf, TYPE } from './tokens.js';
 import { newCard, cardPresetFor } from './cardmodel.js';
 import { newViz, withAxesOrigin, VIZ_TYPES } from './viz/index.js';
 import { t } from './i18n.js';
@@ -254,6 +254,21 @@ export function migrateViz(v) {
   }
   /* clés de « Axes et grille » absentes (fichier d'avant la carte) : écrites avec l'aspect d'alors, le panneau montre ce qui est dessiné */
   withAxesOrigin(v, true);
+  /* heatmap : gras et taille d'une ligne réglés au clic sur son nom (`row.st`) ; l'ancienne mise en forme de la grille (`row.fmt`
+     bold / size) y passe une fois (taille : celle des légendes du gabarit × le rapport d'avant) */
+  if (v.kind === 'heatmap' && Array.isArray(v.opts.rows))
+    v.opts.rows.forEach((r) => {
+      const f = r && r.fmt;
+      if (!f || typeof f !== 'object') return;
+      const st = { ...(r.st || {}) },
+        K = { small: 0.85, large: 1.2 }[f.size];
+      if ((f.bold === true || f.bold === false) && st.bold === undefined) st.bold = f.bold;
+      if (K && !(+st.size > 0)) st.size = Math.round(TYPE.caption.size * K * 2) / 2;
+      delete f.bold;
+      delete f.size;
+      if (Object.keys(st).length) r.st = st;
+      if (!Object.keys(f).length) delete r.fmt;
+    });
   /* réglages des types quittés (`switchKind`) : on ne garde que les types connus, avec des réglages en objet */
   if (v.stash) {
     const st = {};

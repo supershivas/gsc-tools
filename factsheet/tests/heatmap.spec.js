@@ -389,16 +389,21 @@ test('textes : réglages dans l’éditeur (carte Textes, colonnes de ligne), ex
   await page.locator('.ve-tab[data-tab=data]').click();
   const grid = page.locator('table.dg').first();
   await expect(grid.locator('thead th', { hasText: 'Row type' })).toHaveCount(1);
-  await grid.locator('input[data-r="0"][data-c="0"]').fill(LONG);
-  const ns = await grid.locator('thead tr:not(.dg-letters) th').count(); // n°, libellé, 4 colonnes, type, gras, taille, n°
-  await grid.locator(`select[data-r="0"][data-c="${ns - 5}"]`).selectOption('heading');
-  await grid.locator(`select[data-r="1"][data-c="${ns - 4}"]`).selectOption('on');
-  await grid.locator(`select[data-r="3"][data-c="${ns - 5}"]`).selectOption('total');
+  await grid.locator('[data-r=\"0\"][data-c=\"0\"]').fill(LONG);
+  const ns = await grid.locator('thead tr:not(.dg-letters) th').count(); // n°, libellé, 4 colonnes, type de ligne, n°
+  await expect(grid.locator('thead th', { hasText: /^Bold$/ })).toHaveCount(0); // gras et taille : au clic sur le nom, dans l'aperçu
+  await grid.locator(`select[data-r="0"][data-c="${ns - 3}"]`).selectOption('heading');
+  await grid.locator(`select[data-r="3"][data-c="${ns - 3}"]`).selectOption('total');
   // carte Étiquettes : sous-section des noms ; en-têtes en gras par la barre de mise en forme de l'aperçu (« Tous les libellés »)
   await page.locator('.ve-tab[data-tab=viz]').click();
   await page.locator('.ve-form .pp-q').fill(' ');
   await expect(page.locator('.ve-form .pp-sub', { hasText: 'Row names' })).toHaveCount(1);
   await page.locator('.ve-form .pp-q').fill('');
+  // 2e ligne en gras : au clic sur son nom (« Ce libellé »)
+  await page.locator('#ve-stage [data-text="rows.1"]').first().click({ force: true }); // sous la zone de glisser du niveau
+  await page.locator('.vt-bar button[aria-label="Bold"]').click();
+  await expect(page.locator('#ve-stage [data-text="rows.1"]').first()).toHaveAttribute('font-weight', '700');
+  await page.keyboard.press('Escape');
   await page.locator('#ve-stage [data-text="series.0@head"]').first().click();
   await page.locator('.vt-bar .vt-scope', { hasText: 'All labels' }).click();
   await page.locator('.vt-bar button[aria-label="Bold"]').click();
@@ -424,7 +429,7 @@ test('textes : réglages dans l’éditeur (carte Textes, colonnes de ligne), ex
     return { b64, missing, rows: viz.opts.rows, headBold: (viz.opts.namesOf || {}).head && viz.opts.namesOf.head.bold, viz };
   }, DOC_KEY);
   expect(r.rows[0]).toMatchObject({ label: LONG, kind: 'heading' });
-  expect(r.rows[1].fmt).toEqual({ bold: true });
+  expect(r.rows[1].st).toEqual({ bold: true });
   expect(r.rows[3].kind).toBe('total');
   expect(r.headBold).toBe(true);
   expect(r.missing).toEqual([]);
@@ -452,7 +457,7 @@ test('textes : réglages dans l’éditeur (carte Textes, colonnes de ligne), ex
     return switchKind(switchKind(donut, 'bars'), 'heatmap').opts.rows;
   }, r.viz);
   expect(back[0].kind).toBe('heading');
-  expect(back[1].fmt).toEqual({ bold: true });
+  expect(back[1].st).toEqual({ bold: true });
   expect(errors).toEqual([]);
 });
 
@@ -618,18 +623,18 @@ test('hiérarchie dans l’éditeur : boutons de retrait, Tab, groupe de colonne
   const grid = page.locator('table.dg').first();
   // ligne 2 : bouton « descendre d'un niveau » ; ligne 3 : Tab dans le nom
   await grid.locator('tbody tr').nth(1).locator('button[aria-label="Move down a level"]').click();
-  await expect(grid.locator('input[data-r="1"][data-c="0"]')).toHaveAttribute('data-level', '1');
+  await expect(grid.locator('[data-r=\"1\"][data-c=\"0\"]')).toHaveAttribute('data-level', '1');
   await expect(grid.locator('tbody tr').nth(0).locator('button[aria-label="Move down a level"]')).toBeEnabled(); // 1re ligne libre
-  await expect(grid.locator('input[data-r="1"][data-c="0"]')).toHaveAttribute('title', 'Level 2');
-  await grid.locator('input[data-r="2"][data-c="0"]').focus();
+  await expect(grid.locator('[data-r=\"1\"][data-c=\"0\"]')).toHaveAttribute('title', 'Level 2');
+  await grid.locator('[data-r=\"2\"][data-c=\"0\"]').focus();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
-  await expect(grid.locator('input[data-r="2"][data-c="0"]')).toHaveAttribute('data-level', '2');
-  await expect(grid.locator('input[data-r="2"][data-c="0"]')).toBeFocused();
+  await expect(grid.locator('[data-r=\"2\"][data-c=\"0\"]')).toHaveAttribute('data-level', '2');
+  await expect(grid.locator('[data-r=\"2\"][data-c=\"0\"]')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
-  await expect(grid.locator('input[data-r="2"][data-c="0"]')).toHaveAttribute('data-level', '1');
+  await expect(grid.locator('[data-r=\"2\"][data-c=\"0\"]')).toHaveAttribute('data-level', '1');
   // niveau 4 directement sous un niveau 2 (boutons), Tab bute à 3 et le focus avance
-  const r2 = grid.locator('input[data-r="2"][data-c="0"]');
+  const r2 = grid.locator('[data-r=\"2\"][data-c=\"0\"]');
   const down2 = grid.locator('tbody tr').nth(2).locator('button[aria-label="Move down a level"]');
   await down2.click();
   await down2.click();
@@ -640,7 +645,7 @@ test('hiérarchie dans l’éditeur : boutons de retrait, Tab, groupe de colonne
   await expect(r2).toHaveAttribute('data-level', '3');
   await expect(r2).not.toBeFocused(); // le focus a avancé
   // 1re ligne au niveau 4, Maj+Tab bute à 0
-  const r0 = grid.locator('input[data-r="0"][data-c="0"]');
+  const r0 = grid.locator('[data-r=\"0\"][data-c=\"0\"]');
   const down0 = grid.locator('tbody tr').nth(0).locator('button[aria-label="Move down a level"]');
   await down0.click();
   await down0.click();
@@ -796,8 +801,8 @@ test('inverser lignes et colonnes dans l’éditeur de données, deux fois = ret
   const grid = () => page.locator('table.dg').first();
   const names = () =>
     grid()
-      .locator('tbody tr input[data-c="0"]')
-      .evaluateAll((a) => a.map((i) => i.value));
+      .locator('tbody tr [data-c="0"]:is(input, .dg-rich)') // noms : cellules riches (texte mis en forme)
+      .evaluateAll((a) => a.map((i) => (i.tagName === 'INPUT' ? i.value : i.textContent)));
   const heads = () =>
     grid()
       .locator('thead input.dg-name, thead th input:not(.dg-group)')

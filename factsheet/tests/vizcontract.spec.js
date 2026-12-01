@@ -315,3 +315,36 @@ test('textes de réglage : style appliqué au rendu, aussi hors de l’éditeur'
   expect(r.side).toEqual(['var(--c-sky)', 'italic']);
   expect(r.ui).toBe(0);
 });
+
+/* Point 2 (décembre) : heatmap — mise en forme des lignes au clic sur le nom (row.st), anciens row.fmt convertis, noms en texte riche */
+test('heatmap : ancienne mise en forme de ligne convertie, noms mis en forme, valeurs à la taille du nom', async ({ page }) => {
+  await page.goto('/factsheet/tests/blank.html');
+  await page.addScriptTag({ url: '/factsheet/tests/entry.bundle.js' });
+  const r = await page.evaluate(() => {
+    const { VIZ_TYPES, renderCtx, defaultDoc, newCol, migrate } = window.FSTEST;
+    const d = defaultDoc(),
+      o = VIZ_TYPES.heatmap.defaults();
+    o.rows[0].fmt = { bold: true, size: 'large' };
+    o.rows[1].fmt = { bold: false, align: 'right' };
+    d.sections[0].subs[1].cols[0] = {
+      ...newCol('viz'),
+      viz: { kind: 'heatmap', opts: o, head: { title: '', source: '' }, side: { pos: 'none' } },
+    };
+    const rows = migrate(JSON.parse(JSON.stringify(d))).sections[0].subs[1].cols[0].viz.opts.rows;
+    const rc = renderCtx(defaultDoc()).forType('viz');
+    const o2 = VIZ_TYPES.heatmap.defaults();
+    o2.rows[0].label = '**Bold** part';
+    o2.rows[1].st = { size: 12 };
+    const node = VIZ_TYPES.heatmap.render(o2, 520, { locale: 'en-GB', rc }).node;
+    return {
+      r0: [rows[0].fmt, rows[0].st],
+      r1: [rows[1].fmt, rows[1].st],
+      rich: !!node.querySelector('tspan[font-weight="700"]') && !node.textContent.includes('**'),
+      bigName: +[...node.querySelectorAll('.hm-name')].find((n) => n.textContent === o2.rows[1].label).getAttribute('font-size'),
+    };
+  });
+  expect(r.r0).toEqual([undefined, { bold: true, size: 9.5 }]);
+  expect(r.r1).toEqual([{ align: 'right' }, { bold: false }]);
+  expect(r.rich).toBe(true);
+  expect(r.bigName).toBe(16); // 12 pt
+});

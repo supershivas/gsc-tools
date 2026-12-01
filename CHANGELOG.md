@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.162.0 — 2026-12-01
+- Heatmap : la mise en forme d'une ligne se règle à un seul endroit, au clic sur son nom dans la visualisation (gras, taille — les valeurs de la ligne suivent —, italique, souligné, couleur) ; le tableau de données ne garde que le type de ligne (titre, total). Les anciens réglages sont repris
+- Heatmap : noms mis en forme dans le tableau de données
+- Corrige le clic sur un nom de ligne de la heatmap ou sur un segment de l'anneau, qui n'ouvrait ni la barre de mise en forme ni le choix de couleur
+
 ## 1.161.0 — 2026-12-01
 - Dataviz : les titres d'axes, les textes des repères, l'accolade, le texte du centre de l'anneau, les titres des camemberts comparés et le chiffre à côté se mettent aussi en forme au clic (gras, italique, souligné, taille, couleur), comme les libellés
 

@@ -1,7 +1,8 @@
 {
-  "version": "1.161.0",
+  "version": "1.162.0",
   "date": "2026-12-01",
   "changes": [
-    "Dataviz : titres d'axes, repères, accolade, centre de l'anneau, titres comparés et chiffre à côté se mettent aussi en forme au clic (gras, italique, souligné, taille, couleur)"
+    "Heatmap : gras et taille d'une ligne se règlent au clic sur son nom (la grille ne garde que le type de ligne) ; noms mis en forme dans le tableau de données",
+    "Corrige le clic sur un nom de ligne de la heatmap ou un segment de l'anneau, qui n'ouvrait ni la barre de mise en forme ni le choix de couleur"
   ]
 }

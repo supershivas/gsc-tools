@@ -23,15 +23,8 @@ export const hasHeader = (m, numericCols, dec = '.') =>
   m.length > 1 &&
   (headerRows(padMatrix(m), dec) > 0 || numericCols.some((j) => m[0][j] !== undefined && m[0][j] !== '' && num(m[0][j], dec) === null));
 
-/** Mise en forme d'une ligne (heatmap) : type (`row.kind`, absent = ligne ordinaire), gras et taille (`row.fmt`, absents = selon le type) */
+/** Type d'une ligne (heatmap : `row.kind`, absent = ligne ordinaire). Gras et taille d'une ligne : au clic sur son nom dans l'aperçu (`row.st`) */
 function rowFmtCols() {
-  const setFmt = (r, k, v) => {
-    const f = { ...(r.fmt || {}) };
-    if (v === undefined) delete f[k];
-    else f[k] = v;
-    if (Object.keys(f).length) r.fmt = f;
-    else delete r.fmt;
-  };
   return [
     {
       name: t('Type de ligne'),
@@ -43,22 +36,6 @@ function rowFmtCols() {
         if (v === 'heading' || v === 'total') r.kind = v;
         else delete r.kind;
       },
-    },
-    {
-      name: t('Gras'),
-      type: 'text',
-      isFmt: true,
-      select: { auto: t('Auto'), on: t('Oui'), off: t('Non') },
-      get: (r) => (r.fmt && r.fmt.bold === true ? 'on' : r.fmt && r.fmt.bold === false ? 'off' : 'auto'),
-      set: (r, v) => setFmt(r, 'bold', v === 'on' ? true : v === 'off' ? false : undefined),
-    },
-    {
-      name: t('Taille'),
-      type: 'text',
-      isFmt: true,
-      select: { auto: t('Auto'), small: t('Petit'), normal: t('Normal'), large: t('Grand') },
-      get: (r) => (r.fmt && r.fmt.size) || 'auto',
-      set: (r, v) => setFmt(r, 'size', v === 'auto' ? undefined : v),
     },
   ];
 }
@@ -1224,6 +1201,15 @@ export function gridEditor(ad, ctx, { downloadName = 'data', locale } = {}) {
         placeRich();
       };
       ed.addEventListener('input', save);
+      /* nom d'une ligne (1re colonne) : Tab descend d'un niveau, Maj + Tab remonte, comme dans un champ simple */
+      ed.addEventListener('keydown', (e) => {
+        if (j !== 0 || !ad.levels || e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey) return;
+        const l = ad.levels.get(i) + (e.shiftKey ? -1 : 1);
+        if (l >= 0 && l <= ad.levels.max(i)) {
+          e.preventDefault();
+          setLevel(i, l);
+        }
+      });
       ed.addEventListener('focus', () => {
         richFor = { ed, save };
         richBar.hidden = false;
@@ -1326,7 +1312,7 @@ export function gridEditor(ad, ctx, { downloadName = 'data', locale } = {}) {
   const cell = (i, j) => {
     const td = rawCell(i, j);
     if (j !== 0 || !ad.levels) return td;
-    const field = td.querySelector('input, textarea');
+    const field = td.querySelector('input, textarea, .dg-rich'); // cellule riche (noms mis en forme) comprise
     const body = field && field.parentNode === td ? field : h('div', { class: 'dg-lvl-body' }, ...td.childNodes);
     const out = h(
         'button',

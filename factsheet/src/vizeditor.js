@@ -1501,14 +1501,21 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
       drag.move(toPt(e));
     }
   });
-  const up = () => {
+  const up = (e) => {
     if (!drag) return;
-    if (dragMoved) suppressClick = true;
+    const moved = dragMoved;
+    if (moved) suppressClick = true;
     const d = drag;
     drag = null;
     if (d.end) d.end();
     ui.drag = null;
     changed();
+    /* appui sans glissement sur une zone de glisser (niveau d'une ligne, segment de l'anneau…) : l'aperçu a été redessiné à
+       l'appui, le navigateur n'enverra pas de clic ; c'est donc un clic (barre du libellé, choix de couleur) */
+    if (!moved && e && e.type === 'pointerup') {
+      suppressClick = true;
+      pickAt(e);
+    }
   };
   stage.addEventListener('pointerup', up);
   stage.addEventListener('pointercancel', up);

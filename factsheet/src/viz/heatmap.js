@@ -3,7 +3,8 @@
    une teinte = la couleur de palette à opacité réduite posée sur une case blanche, donc relue par l'export PDF avec les encres exactes de la palette (`makeInk`).
    Une cellule vide est « en attente » : contour en tirets, sans fond. Données : tableau à séries (colonnes = séries), cellules vides gardées (`blank`). */
 import { VIZ, TYPE } from '../tokens.js';
-import { styleOf, tagText, applyText } from './labelstyle.js';
+import { styleOf, tagText, applyText, styledLines, drawStyled } from './labelstyle.js';
+const RICH_MK = /\*\*|__|~~|\^\^|,,|\{[a-z]+(?::[^|{}]*)?\|/;
 import { t } from '../i18n.js';
 import {
   s,
@@ -24,6 +25,7 @@ import {
   classBarHeight,
   typeIn,
   radiusOf,
+  stripMk,
 } from './util.js';
 
 const NEUTRAL = 'grey'; // couleur neutre de la palette : cases de référence et écart nul
@@ -589,7 +591,8 @@ export default {
       maxSeries: 12,
       blank: true,
       noColor: true,
-      rowFmt: true, // colonnes Type de ligne, Gras, Taille (row.kind, row.fmt)
+      rowFmt: true, // colonne Type de ligne (row.kind) ; gras et taille d'une ligne : au clic sur son nom dans l'aperçu (row.st)
+      rich: true, // noms mis en forme dans la cellule (gras, italique, souligné, couleur)
       hide: true, // masquer une ligne ou une colonne (row.hidden, series[j].hidden)
       levels: true, // niveau des lignes (row.level, boutons de retrait) et groupe des colonnes (series[j].group)
       serLabel: 'Colonne',
@@ -597,7 +600,7 @@ export default {
     },
   ],
   dataHint:
-    'Une ligne par ligne du tableau, une colonne par colonne (12 au plus). Une cellule laissée vide est dessinée « en attente ». Les écarts sont calculés par rapport à la colonne de référence (Structure). Type de ligne : Titre ou Total mettent la ligne en gras sur un fond neutre léger ; Gras et Taille la règlent une à une.',
+    'Une ligne par ligne du tableau, une colonne par colonne (12 au plus). Une cellule laissée vide est dessinée « en attente ». Les écarts sont calculés par rapport à la colonne de référence (Structure). Type de ligne : Titre ou Total mettent la ligne en gras sur un fond neutre léger ; gras et taille d’une ligne se règlent en cliquant son nom dans la visualisation.',
   render(o, W, env) {
     const T = typeIn(env); // styles du document (menu Texte)
     const all = heatCells(o),
@@ -630,8 +633,12 @@ export default {
       /* style posé dans l'aperçu (barre de mise en forme) : tous les noms (`names`) puis chaque ligne (`rows[i].st`) ;
          il remplace les anciens réglages `nameSize` / `nameBold` ; le type de ligne (titre, total) garde son rapport de taille */
       stN = rows.map((r) => styleOf(o, r)),
-      namePx = (f, i) => (+stN[i].size > 0 ? pxOf(+stN[i].size) : capPx * nameK) * (SIZE_K[f.size] ?? 1),
-      nameWt = (f, i) => (f.bold === undefined && stN[i].bold === false ? 400 : weightOf(f.bold, stN[i].bold ?? o.nameBold)),
+      /* taille et gras posés au clic sur le nom l'emportent sur ceux du type de ligne (titre, total) et du niveau */
+      namePx = (f, i) => (+stN[i].size > 0 ? pxOf(+stN[i].size) : capPx * nameK * (SIZE_K[f.size] ?? 1)),
+      nameWt = (f, i) => (stN[i].bold === true ? 700 : stN[i].bold === false ? 400 : weightOf(f.bold, o.nameBold)),
+      /* les valeurs d'une ligne suivent la taille de son nom (comme l'ancienne colonne Taille) */
+      rowK = (f, i) => (+stN[i].size > 0 ? pxOf(+stN[i].size) / (capPx * nameK) : (SIZE_K[f.size] ?? 1)),
+      richN = (i) => RICH_MK.test(String(rows[i].label || '')), // nom mis en forme dans les données : texte riche
       wrapNames = !!o.nameWrap;
     const share = NAME_W[o.nameWidth];
     const nameW = rowNames
@@ -639,7 +646,9 @@ export default {
         ? W * share
         : Math.min(
             W * 0.35,
-            Math.max(...rows.map((r, i) => indentOf(r) + mw(String(r.label || ''), nameWt(fmts[i], i), SANS, namePx(fmts[i], i)))) + 9,
+            Math.max(
+              ...rows.map((r, i) => indentOf(r) + mw(stripMk(String(r.label || '')), nameWt(fmts[i], i), SANS, namePx(fmts[i], i))),
+            ) + 9,
           )
       : 0;
     /* noms des lignes : une ligne réduite (aspect d'origine) ou passage à la ligne (`nameWrap`) */
@@ -826,7 +835,12 @@ export default {
           tw = nameW - 9 - pad,
           tx = al === 'center' ? pad + tw / 2 : al === 'right' ? nameW - 9 : pad,
           anchor = al === 'center' ? 'middle' : al === 'right' ? 'end' : null;
-        if (nameLines[i]) {
+        if (richN(i)) {
+          /* nom mis en forme : texte riche, sur plusieurs lignes s'il le faut, centré sur la ligne */
+          const st = { ...stN[i], bold: wt >= 700 ? true : stN[i].bold },
+            ls = styledLines(r.label, st, px, wt >= 700 ? 400 : wt, wrapNames || fm.band ? tw : 1e6);
+          svg.append(tagText(drawStyled(ls, tx, y + ch / 2, anchor || 'start'), env, `rows.${i}`));
+        } else if (nameLines[i]) {
           let ls = nameLines[i];
           const fit = Math.max(1, Math.floor((ch - 2) / (px * LH)));
           if (ls.length > fit) ls = wrapText(String(r.label || ''), wt, SANS, px, tw, fit);
@@ -859,7 +873,7 @@ export default {
           );
         }
       }
-      const rk = (SIZE_K[fm.size] ?? 1) * (levels && levelOf(r) === 0 ? TOP_VALUE : 1);
+      const rk = rowK(fm, i) * (levels && levelOf(r) === 0 ? TOP_VALUE : 1);
       cells[i].forEach((c, j) => {
         const x = x0 + j * (cw + gap),
           d = roundRect(x, y, cw, ch, radius);
