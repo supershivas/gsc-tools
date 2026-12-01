@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.168.1 — 2026-12-01
+- La carte Factsheet creator de l'accueil ouvre la nouvelle app autonome (supershivas.github.io/factsheet-creator)
+
 ## 1.168.0 — 2026-12-01
 - Factsheets et projets dataviz : les grilles de toutes les dataviz (affichage, style, intensité, nombre de lignes, couleur) se règlent d'un coup dans les options du document ou dans l'accueil du projet
 - Graisses des styles de texte nommées comme celles de Source Sans (Regular, Semibold, Bold…), ExtraLight compris

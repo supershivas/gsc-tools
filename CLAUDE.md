@@ -15,7 +15,7 @@ JS vanilla statique, hébergé sur GitHub Pages (push sur `main` = déploiement)
 
 ## Structure
 
-- `index.html` : accueil, une carte par outil. Ajouter un outil = un dossier + une carte.
+- `index.html` : accueil, une carte par outil. Ajouter un outil = un dossier + une carte. La carte du Factsheet creator pointe vers l'app autonome https://supershivas.github.io/factsheet-creator/ (dépôt `supershivas/factsheet-creator`, reprise le 2026-12-01 depuis `factsheet/` à la v1.168.0) ; le dossier `factsheet/` reste servi ici (mêmes données, même origine) : toute évolution du Factsheet creator se fait désormais dans `factsheet-creator`.
 - `js/shell.js` : coque commune (en-tête, réglages, mise à jour auto, toast, bandeau bureau). Chaque page l'appelle avec `initShell({ sub })`.
 - `js/dialog.js` : modales `alertModal` / `confirmModal` / `promptModal` (styles `.modal` dans `css/shell.css`). Jamais `alert`, `confirm` ni `prompt` du navigateur ; dans le Factsheet creator, passer par `factsheet/src/dialogs.js` (boutons traduits), toujours avec `await`.
 - `js/app-update.js`, `css/mobile.css`, `design-tokens.json` : synchronisés depuis le design system (ne pas modifier).
