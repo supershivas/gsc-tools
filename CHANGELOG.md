@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.163.0 — 2026-12-01
+- Sankey : la couleur de chaque nœud se choisit au clic dans la visualisation ; les flux qui en partent (sans couleur propre) la suivent, et elle suit le nœud s'il est renommé
+
 ## 1.162.0 — 2026-12-01
 - Heatmap : la mise en forme d'une ligne se règle à un seul endroit, au clic sur son nom dans la visualisation (gras, taille — les valeurs de la ligne suivent —, italique, souligné, couleur) ; le tableau de données ne garde que le type de ligne (titre, total). Les anciens réglages sont repris
 - Heatmap : noms mis en forme dans le tableau de données

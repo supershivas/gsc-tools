@@ -180,7 +180,8 @@ export default {
         [ml, 4],
         [Math.max(ml + 40, W - mr), H - 4],
       ])({ nodes: names.map((name) => ({ name })), links: links.map((l) => ({ ...l })) });
-    const color = new Map(G.nodes.map((n, i) => [n.name, autoColor('', i)]));
+    /* couleur d'un nœud : choisie au clic dans l'aperçu (`nodeColors[nom].color`), sinon automatique ; un flux sans couleur prend celle de sa source */
+    const color = new Map(G.nodes.map((n, i) => [n.name, ((o.nodeColors || {})[n.name] || {}).color || autoColor('', i)]));
     const linkG = s('g', { fill: 'none' }),
       nodeG = s('g'),
       textG = s('g');
@@ -209,6 +210,7 @@ export default {
           height: h,
           rx: Math.min(radiusOf(env), (n.x1 - n.x0) / 2),
           fill: colorRef(color.get(n.name)),
+          'data-color': env.ui ? `ncolor:${n.name}` : null,
           ...strokeAttrs(STROKE_K[o.nodeLine] ?? 1),
         }),
       );

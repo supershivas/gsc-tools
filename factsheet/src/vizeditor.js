@@ -861,6 +861,12 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
         n.setAttribute('stroke-width', 2.4);
       }
     });
+  /* chemin d'une couleur : `a.b.c` dans les réglages, ou `ncolor:<nom>` = couleur d'un nœud calculé (sankey : `opts.nodeColors[nom].color`) */
+  const colorGet = (o, p) => (p.startsWith('ncolor:') ? ((o.nodeColors || {})[p.slice(7)] || {}).color : getPath(o, p.split('.')));
+  const colorSet = (o, p, key) => {
+    if (!p.startsWith('ncolor:')) return setPath(o, p.split('.'), key);
+    o.nodeColors = { ...(o.nodeColors || {}), [p.slice(7)]: { color: key } };
+  };
   const colorAt = (ev) => {
     /* forme sous le pointeur, ou son groupe qui porte la couleur (pictogrammes : `<g data-color>` autour des tracés) */
     const n = document
@@ -887,8 +893,8 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
     draw();
     if (!selEls.size) return;
     const o = col.viz.opts,
-      first = [...selEls][0].split('.');
-    const cur = getPath(o, first) || (bases.get([...selEls][0]) && getPath(o, bases.get([...selEls][0]).split('.')));
+      first = [...selEls][0];
+    const cur = colorGet(o, first) || (bases.get(first) && getPath(o, bases.get(first).split('.')));
     openColorPop(root, ev.clientX, ev.clientY, cur, paletteOptions(doc), {
       series: [...selEls].some((p) => bases.get(p)),
       onPick: (key, whole) => {
@@ -900,7 +906,7 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
             (o.rows || []).forEach((r) => {
               if (r.colors) delete r.colors[j];
             });
-          } else setPath(o, p.split('.'), key);
+          } else colorSet(o, p, key);
         });
         fctx.restructure();
       },
@@ -1095,11 +1101,13 @@ export function openVizEditor({ col, sub, ci, bg, width: colW, ctx, fileStem, so
     if (nk === old) return;
     const o = col.viz.opts;
     ty.renameNode(o, old, v);
-    if (o.nodeSt) {
-      const m = {};
-      for (const [k, st] of Object.entries(o.nodeSt)) m[k === old ? nk : k.startsWith(old + ' / ') ? nk + k.slice(old.length) : k] = st;
-      o.nodeSt = m;
-    }
+    /* style et couleur du nœud (et de ses descendants dans les hiérarchiques) suivent le nouveau nom */
+    for (const bag of ['nodeSt', 'nodeColors'])
+      if (o[bag]) {
+        const m = {};
+        for (const [k, v] of Object.entries(o[bag])) m[k === old ? nk : k.startsWith(old + ' / ') ? nk + k.slice(old.length) : k] = v;
+        o[bag] = m;
+      }
     textSel = edFor = 'node:' + nk;
     textIdx = 0;
   }
