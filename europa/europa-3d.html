@@ -53,7 +53,7 @@
   #floorInfo h2 { font-size:20px; font-weight:550; margin:7px 0 8px; min-height:1.2em; }
   #floorInfo p { color:#c4ced1; font-size:12.5px; line-height:1.55; margin:0; }
   #floorInfo .floor-meta { color:var(--gold); font-size:10px; margin-top:12px; letter-spacing:.04em; }
-  #floorInfo.expanded { width:330px; border-color:var(--gold); }
+  #floorInfo.expanded { width:330px; border-color:var(--gold); pointer-events:auto; }
   .floor-rail { display:flex; gap:4px; margin-bottom:14px; }
   .floor-rail i { flex:1; height:3px; border-radius:2px; background:#ffffff1f; transition:background .35s, transform .35s; }
   .floor-rail i.on { background:var(--gold); transform:scaleY(2.2); }
@@ -65,12 +65,46 @@
   .floor-stats { display:flex; gap:22px; margin-top:14px; }
   .floor-stats b { display:block; color:#f3dfbd; font-size:19px; font-weight:550; font-variant-numeric:tabular-nums; transition:opacity .4s; }
   .floor-stats small { color:#8fa1a8; font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; }
-  .floor-back { max-height:0; overflow:hidden; opacity:0; color:#8fa1a8; font-size:10px; transition:opacity .5s .9s, max-height .3s, margin .3s; }
-  #floorInfo.expanded .floor-back { max-height:30px; opacity:1; margin-top:14px; }
 
+  /* Liste des étages */
+  #floors { position:fixed; z-index:4; left:20px; top:98px; width:236px; max-height:calc(100dvh - 190px); overflow:auto; padding:10px 8px 8px; border-radius:10px; transition:opacity .5s, transform .5s; }
+  #floors.gone, #poiLayer.gone { opacity:0; pointer-events:none; }
+  #floors.gone { transform:translateX(-10px); }
+  #floors h3 { margin:2px 10px 8px; color:var(--ui-soft); font-size:10px; font-weight:500; letter-spacing:.17em; text-transform:uppercase; }
+  #floors ol { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; }
+  #floors button { width:100%; min-height:44px; display:flex; align-items:center; gap:10px; padding:4px 10px; border:0; border-radius:7px; background:none; color:var(--ui-ink); font:inherit; font-size:12.5px; text-align:left; cursor:pointer; }
+  #floors button b { flex:none; width:26px; height:26px; display:grid; place-items:center; border:1px solid var(--ui-line); border-radius:50%; font-size:11px; font-weight:600; font-variant-numeric:tabular-nums; color:var(--ui-soft); }
+  #floors button.hot { background:#ffffff14; }
+  #floors button[aria-current="true"] { background:#ffffff22; }
+  #floors button[aria-current="true"] b { border-color:var(--gold); color:var(--gold); }
+  @media (hover:hover) { #floors button:hover { background:#ffffff14; } }
+  /* Repères des points d'intérêt */
+  #poiLayer { position:fixed; inset:0; z-index:2; pointer-events:none; transition:opacity .4s; }
+  .poi { position:absolute; left:0; top:0; pointer-events:auto; display:flex; align-items:center; gap:0; height:44px; min-width:44px; padding:0 8px; margin:-22px 0 0 -22px; border-radius:999px; border:1px solid rgba(255,255,255,.55); background:rgba(14,22,29,.72); color:#fff; font:inherit; font-size:12.5px; cursor:pointer; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:0 6px 20px #0005; will-change:transform; }
+  .poi .ti { font-size:19px; width:26px; text-align:center; }
+  .poi span { max-width:0; overflow:hidden; white-space:nowrap; transition:max-width .3s ease, margin .3s ease; }
+  .poi.open { border-color:var(--gold); }
+  .poi.open .ti { color:var(--gold); }
+  .poi:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  @media (hover:hover) { .poi:hover span, .poi:focus-visible span { max-width:220px; margin:0 6px 0 4px; } }
+  .poi[hidden] { display:none !important; }
+  /* Fiche d'un point d'intérêt */
+  #poiInfo { position:fixed; z-index:5; right:22px; top:22px; width:340px; padding:17px 19px 15px; border-radius:10px; border-color:var(--gold); opacity:0; transform:translateY(8px); transition:opacity .25s, transform .25s; pointer-events:none; }
+  #poiInfo.visible { opacity:1; transform:none; pointer-events:auto; }
+  #poiInfo .floor-kicker { color:var(--gold); font-size:10px; letter-spacing:.16em; text-transform:uppercase; }
+  #poiInfo h2 { font-size:20px; font-weight:550; margin:7px 0 8px; padding-right:40px; }
+  #poiInfo p { color:#c4ced1; font-size:12.5px; line-height:1.6; margin:0; }
+  #poiInfo .floor-meta { color:var(--gold); font-size:10px; margin-top:12px; letter-spacing:.04em; line-height:1.5; }
+  .icon-btn { min-width:44px; min-height:44px; display:inline-grid; place-items:center; border:1px solid var(--ui-line); border-radius:999px; background:#ffffff10; color:var(--ui-ink); font-size:18px; cursor:pointer; }
+  @media (hover:hover) { .icon-btn:hover { background:#ffffff26; } }
+  #poiClose { position:absolute; top:10px; right:10px; }
+  .floor-nav { display:none; gap:8px; margin-top:14px; align-items:center; }
+  #floorInfo.expanded .floor-nav { display:flex; }
+  .floor-nav .icon-btn:disabled { opacity:.35; cursor:default; }
+  .floor-nav small { color:#8fa1a8; font-size:10px; margin-left:auto; }
   #mobileNote { position:fixed; z-index:6; left:10px; right:10px; top:10px; display:none; align-items:center; gap:10px; padding:10px 8px 10px 14px; border-radius:10px; font-size:13px; }
   #mobileNote button { margin-left:auto; min-width:44px; min-height:44px; background:none; border:0; color:var(--ui-ink); font-size:20px; cursor:pointer; }
-  @media (max-width:700px) { #mobileNote { display:flex; } .brand { top:96px; } #buildStep { min-width:0; } .progress { display:none; } }
+  @media (max-width:700px) { #floors { display:none; } #mobileNote { display:flex; } .brand { top:96px; } #buildStep { min-width:0; } .progress { display:none; } }
   @media (prefers-reduced-motion:reduce) { #loader .bar i { animation:none; width:100%; } .w, .floor-line.go { animation-duration:.01s; animation-delay:0s !important; } }
 </style>
 <script type="importmap">
@@ -106,10 +140,22 @@
   <div class="progress"><i id="buildProgress"></i></div>
   <button type="button" class="pill" id="skip"><i class="ti ti-player-track-next"></i>Passer</button>
 </div>
-<div id="hint" class="glass gone"><i class="ti ti-hand-click"></i>Cliquez sur un étage pour déplier la lanterne</div>
+<div id="hint" class="glass gone"><i class="ti ti-hand-click"></i>Cliquez sur un étage ou sur un repère pour explorer</div>
+<nav id="floors" class="glass gone" aria-label="Étages de la lanterne"><h3>Étages</h3><ol id="floorList"></ol></nav>
+<div id="poiLayer" class="gone"></div>
 <div id="tools" class="glass gone">
+  <button type="button" class="pill" id="overview"><i class="ti ti-home"></i>Vue d’ensemble</button>
   <button type="button" class="pill" id="replay"><i class="ti ti-refresh"></i>Revoir la construction</button>
+  <button type="button" class="icon-btn" id="fullscreen" aria-label="Plein écran"><i class="ti ti-maximize"></i></button>
 </div>
+<aside id="poiInfo" class="glass" aria-live="polite">
+  <button type="button" class="icon-btn" id="poiClose" aria-label="Fermer"><i class="ti ti-x"></i></button>
+  <div class="floor-kicker" id="poiKicker"></div>
+  <h2 id="poiTitle"></h2>
+  <div class="floor-line" id="poiLine"></div>
+  <p id="poiText"></p>
+  <div class="floor-meta" id="poiMeta"></div>
+</aside>
 <aside id="floorInfo" class="glass">
   <div class="floor-rail" id="floorRail"></div>
   <div class="floor-kicker" id="floorKicker"></div>
@@ -118,7 +164,12 @@
   <p id="floorDescription"></p>
   <div class="floor-stats" id="floorStats"></div>
   <div class="floor-meta" id="floorMeta"></div>
-  <div class="floor-back">Cliquez de nouveau pour refermer la lanterne</div>
+  <div class="floor-nav">
+    <button type="button" class="icon-btn" id="floorDown" aria-label="Étage en dessous"><i class="ti ti-chevron-down"></i></button>
+    <button type="button" class="icon-btn" id="floorUp" aria-label="Étage au-dessus"><i class="ti ti-chevron-up"></i></button>
+    <button type="button" class="icon-btn" id="floorClose" aria-label="Refermer la lanterne"><i class="ti ti-x"></i></button>
+    <small>↑ ↓ pour changer d’étage · Échap pour refermer</small>
+  </div>
 </aside>
 <script type="module">
 import * as THREE from 'three';
@@ -127,6 +178,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildLantern } from './js/lantern.js';
 import { buildAtrium, clamp01, ease } from './js/atrium.js';
 import { buildDecor } from './js/decor.js';
+import { POIS } from './js/poi.js';
 
 const $ = id => document.getElementById(id);
 $('mobileNote').querySelector('button').addEventListener('click', () => $('mobileNote').remove());
@@ -156,7 +208,7 @@ $('stage').appendChild(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.dampingFactor = .055;
 controls.minDistance = 12; controls.maxDistance = 140;
-controls.maxPolarAngle = Math.PI * .49;
+controls.maxPolarAngle = Math.PI * .92;   // on peut regarder vers la verrière ; la caméra reste au-dessus du sol (frame)
 controls.enabled = false;
 
 const envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
@@ -271,6 +323,7 @@ function finishBuild(viaSkip) {
   buildBar.classList.add('gone');
   tools.classList.remove('gone');
   hint.classList.remove('gone');
+  $('floors').classList.remove('gone'); $('poiLayer').classList.remove('gone');
   controls.enabled = true;
   if (viaSkip) { cameraGoal = FINAL.pos.clone(); targetGoal = FINAL.target.clone(); }
   setTimeout(() => hint.classList.add('gone'), 7000);
@@ -280,11 +333,22 @@ function startBuild() {
   hideFloorInfo();
   tBuild = 0; building = true; playing = true;
   controls.enabled = false; cameraGoal = null; targetGoal = null;
+  closePoi(true);
   buildBar.classList.remove('gone'); tools.classList.add('gone'); hint.classList.add('gone');
+  $('floors').classList.add('gone'); $('poiLayer').classList.add('gone');
   applyBuild(0);
 }
 $('skip').addEventListener('click', () => finishBuild(true));
 $('replay').addEventListener('click', startBuild);
+$('overview').addEventListener('click', () => { closePoi(true); if (exploded) collapse(); else flyTo(FINAL.pos, FINAL.target); });
+$('fullscreen').addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.().catch(() => {});
+});
+document.addEventListener('fullscreenchange', () => {
+  const on = !!document.fullscreenElement;
+  $('fullscreen').setAttribute('aria-label', on ? 'Quitter le plein écran' : 'Plein écran');
+  $('fullscreen').firstElementChild.className = 'ti ' + (on ? 'ti-minimize' : 'ti-maximize');
+});
 
 // ---- Exploration : survol = fiche, clic = lanterne développée ----
 const raycaster = new THREE.Raycaster();
@@ -342,11 +406,97 @@ function showFloorInfo(index) {
   reveal($('floorMeta'), data[2], end * .55 + 300, 22);
 }
 function hideFloorInfo() { info.classList.remove('visible'); hoveredFloor = null; }
+function flyTo(pos, target) { cameraGoal = pos.clone(); targetGoal = target.clone(); }
+
+// Liste des étages (du sommet au rez-de-chaussée) : survol = fiche, clic = lanterne développée.
+const floorButtons = [];
+for (let i = levels.length - 1; i >= 0; i--) {
+  const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('span');
+  b.type = 'button'; n.textContent = i; t.textContent = floorDetails[i][0];
+  b.append(n, t); li.append(b); $('floorList').append(li);
+  b.addEventListener('click', e => { hint.classList.add('gone'); if (e.detail) b.blur(); if (exploded && selected === i) collapse(); else expandTo(i); });
+  b.addEventListener('pointerenter', () => { listHover = i; if (!exploded) { hoveredFloor = i; showFloorInfo(i); } });
+  b.addEventListener('pointerleave', () => { listHover = null; if (!exploded) hideFloorInfo(); });
+  floorButtons[i] = b;
+}
+let listHover = null;
+function syncFloorList() {
+  floorButtons.forEach((b, i) => {
+    b.setAttribute('aria-current', exploded && selected === i ? 'true' : 'false');
+    b.classList.toggle('hot', !exploded && hoveredFloor === i);
+  });
+  $('floorDown').disabled = selected <= 0; $('floorUp').disabled = selected >= levels.length - 1;
+}
+$('floorDown').addEventListener('click', () => { if (selected > 0) expandTo(selected - 1); });
+$('floorUp').addEventListener('click', () => { if (selected < levels.length - 1) expandTo(selected + 1); });
+$('floorClose').addEventListener('click', () => collapse());
+
+// Anneau doré qui souligne l'étage survolé ou choisi.
+const halo = new THREE.Mesh(new THREE.TorusGeometry(1, .16, 8, 160), new THREE.MeshBasicMaterial({ color: 0xf0c27a, transparent: true, opacity: 0, depthWrite: false }));
+halo.rotation.x = Math.PI / 2; halo.renderOrder = 5; scene.add(halo);
+const plateOf = i => floorsGroup.children.find(c => c.userData.floorIndex === i);
+function updateHalo(dt) {
+  const i = exploded ? selected : (hoveredFloor ?? -1);
+  const goal = i >= 0 && !building ? .95 : 0;
+  halo.material.opacity += (goal - halo.material.opacity) * (1 - Math.exp(-dt * 10));
+  halo.visible = halo.material.opacity > .01;
+  if (i >= 0) {
+    const [rx, rz] = radii(levels[i]);
+    halo.scale.set(rx * .955, rz * .955, 1);
+    halo.position.y = plateOf(i).position.y + .12;
+  }
+}
+
+// Points d'intérêt : repères HTML calés sur la scène à chaque image.
+const poiLayer = $('poiLayer'), poiInfo = $('poiInfo');
+let openPoiId = null;
+const poiEls = POIS.map(p => {
+  const b = document.createElement('button'), ic = document.createElement('i'), lb = document.createElement('span');
+  b.type = 'button'; b.className = 'poi'; ic.className = 'ti ti-' + p.icon; lb.textContent = p.title;
+  b.setAttribute('aria-label', p.title);
+  b.append(ic, lb); poiLayer.append(b);
+  b.addEventListener('click', () => openPoi(p.id));
+  return { p, el: b, v: new THREE.Vector3(...p.anchor) };
+});
+function openPoi(id) {
+  const p = POIS.find(q => q.id === id);
+  hint.classList.add('gone');
+  if (p.floor !== undefined) { closePoi(true); expandTo(p.floor); return; }
+  if (exploded) collapse(true);
+  hideFloorInfo();
+  openPoiId = id;
+  poiEls.forEach(o => o.el.classList.toggle('open', o.p.id === id));
+  $('poiKicker').textContent = p.kicker;
+  reveal($('poiTitle'), p.title, 60, 60);
+  reveal($('poiText'), p.text, 260, 14);
+  $('poiMeta').textContent = p.meta || '';
+  const line = $('poiLine'); line.classList.remove('go'); void line.offsetWidth; line.classList.add('go');
+  poiInfo.classList.add('visible');
+  flyTo(new THREE.Vector3(...p.view.pos), new THREE.Vector3(...p.view.target));
+}
+function closePoi(silent) {
+  if (!openPoiId) return;
+  openPoiId = null; poiInfo.classList.remove('visible');
+  poiEls.forEach(o => o.el.classList.remove('open'));
+  if (!silent) canvas?.focus?.();
+}
+$('poiClose').addEventListener('click', () => closePoi());
+const proj = new THREE.Vector3();
+function placePois() {
+  const show = !building && !exploded;
+  poiEls.forEach(o => {
+    proj.copy(o.v).project(camera);
+    const vis = show && proj.z < 1 && Math.abs(proj.x) < 1.05 && Math.abs(proj.y) < 1.05;
+    o.el.hidden = !vis;
+    if (vis) o.el.style.transform = `translate(${((proj.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - proj.y) / 2 * innerHeight).toFixed(1)}px)`;
+  });
+}
 function expandTo(index) {
   const y = levels[index], [rx, rz] = radii(y);
   if (!exploded) selF = index;
   selected = index; exploded = true; expl.target = 1; hoveredFloor = index;
-  info.classList.add('expanded'); showFloorInfo(index);
+  closePoi(true);
+  info.classList.add('expanded'); showFloorInfo(index); syncFloorList();
   const direction = camera.position.clone().sub(controls.target).normalize();
   const distance = Math.max(26, Math.max(rx, rz) * 1.9 + 8);
   cameraGoal = new THREE.Vector3(0, y + 2, 0).add(direction.multiplyScalar(distance));
@@ -356,7 +506,7 @@ function collapse(instant) {
   if (!exploded) return;
   exploded = false; selected = -1; expl.target = 0;
   if (instant) expl.value = 0;
-  info.classList.remove('expanded'); hideFloorInfo();
+  info.classList.remove('expanded'); hideFloorInfo(); syncFloorList();
   if (!instant) { cameraGoal = FINAL.pos.clone(); targetGoal = FINAL.target.clone(); }
 }
 const canvas = renderer.domElement;
@@ -375,9 +525,16 @@ canvas.addEventListener('pointerup', e => {
   hint.classList.add('gone');
   if (exploded) { if (idx === null || idx === selected) collapse(); else expandTo(idx); }
   else if (idx !== null) expandTo(idx);
+  else closePoi();
 });
 window.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (building) finishBuild(true); else collapse(); }
+  if (e.key === 'Escape') { if (building) finishBuild(true); else if (openPoiId) closePoi(); else collapse(); }
+  if (building || e.target.closest?.('input, textarea')) return;
+  if (exploded && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    e.preventDefault();
+    const next = selected + (e.key === 'ArrowUp' ? 1 : -1);
+    if (next >= 0 && next < levels.length) expandTo(next);
+  }
 });
 controls.addEventListener('start', () => { cameraGoal = null; targetGoal = null; });
 window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
@@ -422,7 +579,7 @@ function frame() {
     if (pointerInside) {
       const idx = floorHitFromPointer();
       canvas.style.cursor = (idx !== null || exploded) ? 'pointer' : '';
-      if (!exploded) {
+      if (!exploded && listHover === null && !openPoiId) {
         if (idx !== null && idx !== hoveredFloor) { hoveredFloor = idx; showFloorInfo(idx); }
         else if (idx === null && hoveredFloor !== null) hideFloorInfo();
       }
@@ -434,7 +591,11 @@ function frame() {
       }
     }
     controls.update();
+    if (camera.position.y < 1.2) camera.position.y = 1.2;   // jamais sous le parquet
+    syncFloorList();
   }
+  updateHalo(dt);
+  placePois();
   atrium.update(camera, dt);
   renderer.render(scene, camera);
 }
@@ -456,6 +617,8 @@ requestAnimationFrame(() => {
     const cam = new URLSearchParams(location.search).get('cam');   // ?cam=azimut,élévation,distance,hauteur
     const v = cam ? sph(...cam.split(',').map(Number)) : FINAL;
     camera.position.copy(v.pos); controls.target.copy(v.target);
+    const pv = POIS.find(q => q.id === new URLSearchParams(location.search).get('poi'));   // ?poi=drapeaux : vue posée d'emblée
+    if (pv) { openPoi(pv.id); cameraGoal = null; targetGoal = null; camera.position.set(...pv.view.pos); controls.target.set(...pv.view.target); }
   } }  // ?t=12 : image figée (vérifications)
   else setTimeout(() => { playing = true; }, 500);
   frame();

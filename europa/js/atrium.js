@@ -77,6 +77,7 @@ export function buildAtrium({ envTex, radii, S = 28, YT = 44, wallGap = 7, offse
     });
     mesh.count = list.length;
     mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.frustumCulled = false;   // la sphère englobante d'un InstancedMesh est celle d'une seule barre
     group.add(mesh);
     return { mesh, mat, keys: list.map(b => b.key) };
   });
@@ -148,6 +149,7 @@ export function buildAtrium({ envTex, radii, S = 28, YT = 44, wallGap = 7, offse
       });
       mesh.count = list.length;
       mesh.receiveShadow = true; mesh.castShadow = w.kind === 'wood';
+      mesh.frustumCulled = false;
       return mesh;
     };
     const g = new THREE.Group();

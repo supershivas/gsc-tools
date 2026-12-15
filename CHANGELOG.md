@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.170.0 — 2026-12-15
+- Europa 3D : liste des étages à gauche, flèches ↑ ↓ pour passer d'un étage à l'autre, et points d'intérêt cliquables (fenêtres récupérées, tapis rouge, drapeaux, presse, verrière…) avec leur fiche
+- Boutons Vue d'ensemble et Plein écran ; les murs de l'atrium ne disparaissent plus selon l'angle de vue
+
 ## 1.169.1 — 2026-12-15
 - Europa 3D : la lanterne est engagée dans le mur sud, les murs sud et ouest sont en caissons de bois, le tapis rouge fait le tour de la lanterne par le nord
 - Drapeaux en arc côté est, zone presse côté ouest, et vrais bâtiments voisins de la rue de la Loi
