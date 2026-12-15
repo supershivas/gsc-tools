@@ -3,123 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Europa — maquette 3D de la lanterne</title>
+<title>Europa — la lanterne</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <style>
-  :root { color-scheme: dark; }
-  * { box-sizing: border-box; }
-  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#101820; font-family:Inter,Arial,sans-serif; }
+  [hidden] { display:none !important; }
+  :root { color-scheme: dark; --ui-bg:rgba(14,22,29,.78); --ui-line:rgba(255,255,255,.16); --ui-ink:#eef2f3; --ui-soft:#a9b7bc; --gold:#e5bd82; --red:#c8102e; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#dfe5e8; font-family:Inter,"Source Sans 3",Arial,sans-serif; color:var(--ui-ink); }
   #stage { position:fixed; inset:0; }
   canvas { display:block; }
-  .panel {
-    position:fixed; z-index:2; top:20px; left:20px; width:270px;
-    max-height:calc(100dvh - 40px); overflow:auto;
-    padding:17px 18px 15px; color:#eaf0f2; background:rgba(11,20,27,.82);
-    border:1px solid rgba(255,255,255,.15); border-radius:10px;
-    backdrop-filter:blur(14px); box-shadow:0 12px 40px #0005;
-  }
-  .eyebrow { color:#9eb5bf; font-size:10px; letter-spacing:.17em; text-transform:uppercase; }
-  h1 { font-size:19px; font-weight:550; letter-spacing:-.025em; margin:7px 0 5px; }
-  .sub { color:#aab9bf; font-size:11px; line-height:1.5; margin-bottom:15px; }
-  .group { border-top:1px solid #ffffff20; padding-top:12px; margin-top:11px; }
-  .label { display:flex; justify-content:space-between; color:#c8d3d7; font-size:11px; margin-bottom:8px; }
-  input[type=range] { width:100%; accent-color:#d5a96d; }
-  input[type=color] { width:44px; height:26px; padding:0; border:1px solid #ffffff30; border-radius:4px; background:none; cursor:pointer; }
-  .buttons { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
-  button {
-    background:#263842; color:#eaf0f2; border:1px solid #ffffff25; border-radius:5px;
-    padding:8px 9px; font-size:11px; cursor:pointer;
-  }
-  button:hover, button.active { background:#52636a; border-color:#d5a96d; }
-  .hint { color:#91a2a9; font-size:10px; line-height:1.55; margin-top:13px; }
-  .legend { display:flex; align-items:center; gap:7px; margin-top:9px; color:#aebcc1; font-size:10px; }
-  .dot { width:8px; height:8px; border-radius:50%; background:#e5bd82; box-shadow:0 0 10px #e5bd82; }
-  #floorInfo {
-    position:fixed; z-index:3; right:22px; top:22px; width:285px; padding:17px 19px;
-    color:#edf2f2; background:rgba(11,20,27,.88); border:1px solid rgba(229,189,130,.55);
-    border-radius:9px; backdrop-filter:blur(14px); box-shadow:0 12px 40px #0006;
-    opacity:0; transform:translateY(8px); transition:opacity .22s ease,transform .22s ease;
-    pointer-events:none;
-  }
+  .glass { background:var(--ui-bg); border:1px solid var(--ui-line); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 12px 40px #0004; }
+
+  /* Écran de chargement (présent dans le HTML servi, retiré quand la scène est prête) */
+  #loader { position:fixed; inset:0; z-index:20; display:grid; place-items:center; background:#0e161d; transition:opacity .6s ease; }
+  #loader.done { opacity:0; pointer-events:none; }
+  #loader .box { width:min(320px,80vw); text-align:center; }
+  #loader .kicker { color:var(--ui-soft); font-size:11px; letter-spacing:.2em; text-transform:uppercase; }
+  #loader h1 { font-size:26px; font-weight:550; letter-spacing:-.02em; margin:10px 0 22px; }
+  #loader .bar { height:3px; border-radius:2px; background:#ffffff1c; overflow:hidden; position:relative; }
+  #loader .bar i { position:absolute; inset:0 auto 0 0; width:35%; background:var(--gold); border-radius:2px; animation:indet 1.3s ease-in-out infinite; }
+  @keyframes indet { from { transform:translateX(-100%); } to { transform:translateX(290%); } }
+  #loader .msg { color:var(--ui-soft); font-size:12px; margin-top:14px; min-height:1.4em; line-height:1.5; }
+  #loader.failed .bar { display:none; }
+
+  .brand { position:fixed; z-index:4; top:18px; left:20px; padding:12px 16px 11px; border-radius:10px; }
+  .brand .kicker { color:var(--ui-soft); font-size:10px; letter-spacing:.17em; text-transform:uppercase; }
+  .brand h1 { font-size:18px; font-weight:550; letter-spacing:-.02em; margin:4px 0 0; }
+
+  /* Séquence de construction */
+  #buildBar { position:fixed; z-index:4; left:50%; bottom:26px; transform:translateX(-50%); display:flex; align-items:center; gap:16px; padding:10px 10px 10px 18px; border-radius:999px; transition:opacity .5s, transform .5s; }
+  #buildBar.gone { opacity:0; transform:translate(-50%,12px); pointer-events:none; }
+  #buildStep { min-width:230px; font-size:13px; }
+  #buildStep small { display:block; color:var(--ui-soft); font-size:10px; letter-spacing:.16em; text-transform:uppercase; margin-bottom:3px; }
+  .progress { width:120px; height:3px; background:#ffffff22; border-radius:2px; overflow:hidden; }
+  .progress i { display:block; height:100%; width:0; background:var(--gold); }
+  button.pill { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 16px; border-radius:999px; border:1px solid var(--ui-line); background:#ffffff14; color:var(--ui-ink); font:inherit; font-size:13px; cursor:pointer; }
+  button.pill .ti { font-size:18px; }
+  @media (hover:hover) { button.pill:hover { background:#ffffff26; } }
+  #tools { position:fixed; z-index:4; right:20px; bottom:22px; display:flex; gap:8px; padding:6px; border-radius:999px; transition:opacity .5s; }
+  #tools.gone, #hint.gone { opacity:0; pointer-events:none; }
+  #hint { position:fixed; z-index:4; left:50%; bottom:28px; transform:translateX(-50%); padding:12px 18px; border-radius:999px; font-size:13px; color:var(--ui-ink); transition:opacity .6s; display:flex; align-items:center; gap:8px; }
+  #hint .ti { color:var(--gold); font-size:18px; }
+
+  /* Fiche d'étage */
+  #floorInfo { position:fixed; z-index:3; right:22px; top:22px; width:300px; padding:17px 19px; border-radius:10px; border-color:rgba(229,189,130,.55); opacity:0; transform:translateY(8px); transition:opacity .22s ease,transform .22s ease; pointer-events:none; }
   #floorInfo.visible { opacity:1; transform:translateY(0); }
-  #floorInfo .floor-kicker { color:#e5bd82; font-size:10px; letter-spacing:.16em; text-transform:uppercase; }
-  #floorInfo h2 { font-size:20px; font-weight:550; margin:7px 0 8px; }
-  #floorInfo p { color:#b8c5c9; font-size:12px; line-height:1.55; margin:0; }
-  #floorInfo .floor-meta { color:#e5bd82; font-size:10px; margin-top:12px; letter-spacing:.04em; }
-  #floorInfo.expanded { width:320px; border-color:#e5bd82; box-shadow:0 18px 60px #0008, 0 0 0 1px rgba(229,189,130,.25); }
-  #floorInfo h2 { min-height:1.2em; }
-  #floorInfo .floor-kicker { min-height:1em; }
+  #floorInfo .floor-kicker { color:var(--gold); font-size:10px; letter-spacing:.16em; text-transform:uppercase; min-height:1em; }
+  #floorInfo h2 { font-size:20px; font-weight:550; margin:7px 0 8px; min-height:1.2em; }
+  #floorInfo p { color:#c4ced1; font-size:12.5px; line-height:1.55; margin:0; }
+  #floorInfo .floor-meta { color:var(--gold); font-size:10px; margin-top:12px; letter-spacing:.04em; }
+  #floorInfo.expanded { width:330px; border-color:var(--gold); }
   .floor-rail { display:flex; gap:4px; margin-bottom:14px; }
   .floor-rail i { flex:1; height:3px; border-radius:2px; background:#ffffff1f; transition:background .35s, transform .35s; }
-  .floor-rail i.on { background:#e5bd82; transform:scaleY(2.2); box-shadow:0 0 10px #e5bd82; }
-  .floor-line { height:1px; background:linear-gradient(90deg,#e5bd82,transparent); margin:0 0 10px; transform-origin:left; transform:scaleX(0); }
+  .floor-rail i.on { background:var(--gold); transform:scaleY(2.2); }
+  .floor-line { height:1px; background:linear-gradient(90deg,var(--gold),transparent); margin:0 0 10px; transform-origin:left; transform:scaleX(0); }
   .floor-line.go { animation:lineIn .8s cubic-bezier(.2,.8,.2,1) .25s forwards; }
   @keyframes lineIn { to { transform:scaleX(1); } }
   .w { display:inline-block; opacity:0; transform:translateY(7px); filter:blur(4px); animation:wIn .5s cubic-bezier(.2,.8,.2,1) forwards; }
   @keyframes wIn { to { opacity:1; transform:none; filter:none; } }
   .floor-stats { display:flex; gap:22px; margin-top:14px; }
-  .floor-stats b { display:block; color:#f3dfbd; font-size:19px; font-weight:550; letter-spacing:-.02em; transition:opacity .4s; font-variant-numeric:tabular-nums; }
+  .floor-stats b { display:block; color:#f3dfbd; font-size:19px; font-weight:550; font-variant-numeric:tabular-nums; transition:opacity .4s; }
   .floor-stats small { color:#8fa1a8; font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; }
-  .floor-back { max-height:0; overflow:hidden; opacity:0; color:#8fa1a8; font-size:10px; margin-top:0; transition:opacity .5s .9s, max-height .3s, margin .3s; }
+  .floor-back { max-height:0; overflow:hidden; opacity:0; color:#8fa1a8; font-size:10px; transition:opacity .5s .9s, max-height .3s, margin .3s; }
   #floorInfo.expanded .floor-back { max-height:30px; opacity:1; margin-top:14px; }
-  @media (prefers-reduced-motion:reduce) { .w, .floor-line.go { animation-duration:.01s; animation-delay:0s !important; } }
-  @media(max-width:600px) { .panel { width:230px; top:10px; left:10px; padding:13px; } }
+
+  #mobileNote { position:fixed; z-index:6; left:10px; right:10px; top:10px; display:none; align-items:center; gap:10px; padding:10px 8px 10px 14px; border-radius:10px; font-size:13px; }
+  #mobileNote button { margin-left:auto; min-width:44px; min-height:44px; background:none; border:0; color:var(--ui-ink); font-size:20px; cursor:pointer; }
+  @media (max-width:700px) { #mobileNote { display:flex; } .brand { top:96px; } #buildStep { min-width:0; } .progress { display:none; } }
+  @media (prefers-reduced-motion:reduce) { #loader .bar i { animation:none; width:100%; } .w, .floor-line.go { animation-duration:.01s; animation-delay:0s !important; } }
 </style>
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}
-}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script>
+  // Échec du chargement (CDN injoignable, WebGL absent…) : l'écran de chargement le dit.
+  window.europaFail = msg => {
+    const l = document.getElementById('loader'); if (!l || l.classList.contains('done')) return;
+    l.classList.add('failed'); l.querySelector('.msg').textContent = msg;
+  };
+  window.addEventListener('error', e => { if (e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK') && e.target.src) europaFail('Le chargement a échoué. Vérifiez la connexion puis rechargez la page.'); }, true);
+  setTimeout(() => { if (!window.europaReady) europaFail('Le chargement prend trop de temps. Vérifiez la connexion puis rechargez la page.'); }, 30000);
 </script>
 </head>
 <body>
+<div id="loader">
+  <div class="box">
+    <div class="kicker">Bruxelles · Conseil de l’UE</div>
+    <h1>La lanterne d’Europa</h1>
+    <div class="bar"><i></i></div>
+    <div class="msg">Préparation de la maquette…</div>
+  </div>
+</div>
 <div id="stage"></div>
-<section class="panel">
-  <div class="eyebrow">Bruxelles · Conseil de l’UE</div>
+<div id="mobileNote" class="glass"><span>Cette app est prévue pour un écran d’ordinateur.</span><button type="button" aria-label="Fermer"><i class="ti ti-x"></i></button></div>
+<header class="brand glass">
+  <div class="kicker">Bruxelles · Conseil de l’UE</div>
   <h1>La lanterne d’Europa</h1>
-  <div class="sub">Maquette architecturale 3D interprétative · Philippe Samyn and Partners</div>
-  <div class="group">
-    <div class="label"><span>Opacité des bandes obliques</span><span id="opacityVal">100%</span></div>
-    <input id="opacity" type="range" min="0" max="100" value="100">
-    <div class="label" style="margin-top:10px"><span>Opacité du vitrage</span><span id="glazeVal">8%</span></div>
-    <input id="glaze" type="range" min="0" max="100" value="8">
-    <div class="buttons" style="margin-top:10px">
-      <button id="opaque">Faces opaques</button>
-      <button id="stripes" class="active">Bandes obliques</button>
-    </div>
-    <div class="label" style="margin-top:10px"><span>Reflets du vitrage</span><span id="reflectVal">70%</span></div>
-    <input id="reflect" type="range" min="0" max="100" value="70">
-    <div class="label" style="margin:10px 0 0"><span>Couleur du vitrage</span><input id="glassColor" type="color" value="#7fa3ab" aria-label="Couleur du vitrage"></div>
-    <div class="label" style="margin:10px 0 8px"><span>Coupe de la façade</span><span id="cutVal">aucune</span></div>
-    <input id="cut" type="range" min="0" max="100" value="100">
-  </div>
-  <div class="group">
-    <div class="label"><span>Éclairage intérieur</span><span id="lightVal">100%</span></div>
-    <input id="light" type="range" min="0" max="150" value="100">
-  </div>
-  <div class="group">
-    <div class="label"><span>Afficher</span></div>
-    <div class="buttons">
-      <button id="floors" class="active">Plateaux</button>
-      <button id="structure" class="active">Structure</button>
-      <button id="leds" class="active">Spots linéaires</button>
-      <button id="rooms" class="active">Salles de réunion</button>
-      <button id="atrium">Atrium vitré</button>
-    </div>
-  </div>
-  <div class="group">
-    <div class="label"><span>Vues prédéfinies</span></div>
-    <div class="buttons">
-      <button data-view="perspective">Perspective</button>
-      <button data-view="front">Élévation</button>
-      <button data-view="top">Plongée</button>
-      <button data-view="inside">Depuis l’atrium</button>
-    </div>
-  </div>
-  <div class="legend"><span class="dot"></span> Spots linéaires éclairant de l’intérieur</div>
-  <div class="hint">Souris : orbiter · Molette : zoomer · Clic droit : déplacer<br>Survolez un plateau pour afficher sa fiche · Cliquez pour développer la lanterne, re-cliquez pour la refermer (ou Échap)<br>Modèle volumétrique simplifié, non destiné à la fabrication.</div>
-</section>
-<aside id="floorInfo">
+</header>
+<div id="buildBar" class="glass">
+  <div id="buildStep"><small>Construction</small><span id="buildLabel"></span></div>
+  <div class="progress"><i id="buildProgress"></i></div>
+  <button type="button" class="pill" id="skip"><i class="ti ti-player-track-next"></i>Passer</button>
+</div>
+<div id="hint" class="glass gone"><i class="ti ti-hand-click"></i>Cliquez sur un étage pour déplier la lanterne</div>
+<div id="tools" class="glass gone">
+  <button type="button" class="pill" id="replay"><i class="ti ti-refresh"></i>Revoir la construction</button>
+</div>
+<aside id="floorInfo" class="glass">
   <div class="floor-rail" id="floorRail"></div>
   <div class="floor-kicker" id="floorKicker"></div>
-  <h2 id="floorTitle">Niveau</h2>
+  <h2 id="floorTitle"></h2>
   <div class="floor-line" id="floorLine"></div>
   <p id="floorDescription"></p>
   <div class="floor-stats" id="floorStats"></div>
@@ -129,692 +123,335 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildLantern } from './js/lantern.js';
+import { buildAtrium, clamp01, ease } from './js/atrium.js';
+import { buildDecor } from './js/decor.js';
 
-const stage = document.getElementById('stage');
+const $ = id => document.getElementById(id);
+$('mobileNote').querySelector('button').addEventListener('click', () => $('mobileNote').remove());
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+} catch (e) {
+  europaFail('Votre navigateur ne peut pas afficher la 3D (WebGL indisponible).');
+  throw e;
+}
+const SKY = 0xdfe5e8;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x101820);
-scene.fog = new THREE.Fog(0x101820, 65, 145);
-
-const camera = new THREE.PerspectiveCamera(42, innerWidth/innerHeight, .1, 300);
-camera.position.set(43, 34, 55);
-const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.setSize(innerWidth,innerHeight);
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 130, 330);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .1, 600);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.localClippingEnabled = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
-stage.appendChild(renderer.domElement);
+renderer.toneMappingExposure = 1.0;
+$('stage').appendChild(renderer.domElement);
 
-const controls = new OrbitControls(camera,renderer.domElement);
-controls.target.set(0,18,0);
-controls.enableDamping = true;
-controls.dampingFactor = .055;
-controls.minDistance = 12;
-controls.maxDistance = 115;
-controls.maxPolarAngle = Math.PI*.49;
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .055;
+controls.minDistance = 12; controls.maxDistance = 140;
+controls.maxPolarAngle = Math.PI * .49;
+controls.enabled = false;
 
-// Carte d'environnement (pièce lumineuse) : uniquement pour le vitrage et l'acier, afin de
-// ne pas éclairer le reste de la scène ; sert de reflet aux fenêtres.
-const envTex=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),0.04).texture;
-scene.add(new THREE.HemisphereLight(0xc8d9e8,0x27313a,1.25));
-const key = new THREE.DirectionalLight(0xffe4c2,2.2);
-key.position.set(25,48,30); key.castShadow=true; key.shadow.mapSize.set(2048,2048);
-key.shadow.camera.left=-40; key.shadow.camera.right=40; key.shadow.camera.top=55; key.shadow.camera.bottom=-35;
-scene.add(key);
-const fill = new THREE.PointLight(0x9ec8e0,450,100); fill.position.set(-25,25,-15); scene.add(fill);
-// Lumière intérieure : à travers les intervalles des fenêtres on voit un
-// intérieur éclairé (plateaux, LED), pas le fond noir de la scène.
-const inner=new THREE.PointLight(0xffe7c0,340,110); inner.position.set(0,17,0); scene.add(inner);
+const envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+// Lumière de jour (les ambiances par saison et par heure viendront à l'étape suivante).
+scene.add(new THREE.HemisphereLight(0xdfe9f2, 0x8a8170, 1.5));
+const sun = new THREE.DirectionalLight(0xfff0dc, 2.6);
+sun.position.set(38, 90, 26); sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02;
+Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 10, far: 220 });
+scene.add(sun);
+const fill = new THREE.PointLight(0x9ec8e0, 300, 100); fill.position.set(-25, 25, -15); scene.add(fill);
+const inner = new THREE.PointLight(0xffe7c0, 340, 110); inner.position.set(0, 17, 0); scene.add(inner);
 
 const root = new THREE.Group(); scene.add(root);
-const lantern = new THREE.Group(); root.add(lantern);
-const floorsGroup = new THREE.Group(), structureGroup = new THREE.Group(), ledsGroup = new THREE.Group();
-lantern.add(floorsGroup,structureGroup,ledsGroup);
+const L = buildLantern({ envTex, root });
+const { H, levels, floorDetails, cutY, radii, floorsGroup, structureGroup, ledsGroup, roomsGroup, slices, shellUniforms, shellMesh, ledMats } = L;
+const atrium = buildAtrium({ envTex });
+root.add(atrium.group);
+const decor = buildDecor({ S: atrium.S, radii });
+root.add(decor.group);
 
-const H=39, N=80;
-const profile=[
-  [0,7.2,5.9],[2.5,8.0,6.5],[6,10.8,8.3],[10,13.8,10.2],
-  [14,15.0,11.0],[18,15.6,11.6],[22,15.0,11.1],[26,13.6,10.1],
-  [30,11.8,8.8],[34,9.7,7.4],[37,7.5,5.8],[39,5.8,4.6]
-];
-function radii(y){
-  for(let i=0;i<profile.length-1;i++){
-    const a=profile[i],b=profile[i+1];
-    if(y>=a[0] && y<=b[0]) { const t=(y-a[0])/(b[0]-a[0]); return [THREE.MathUtils.lerp(a[1],b[1],t),THREE.MathUtils.lerp(a[2],b[2],t)]; }
-  }
-  return profile[profile.length-1].slice(1);
-}
-function ellipsePoint(y,t,scale=1){
-  const [rx,rz]=radii(y); return new THREE.Vector3(Math.cos(t)*rx*scale,y,Math.sin(t)*rz*scale);
-}
-const clipPlane=new THREE.Plane(new THREE.Vector3(-1,0,0),1000); // coupe : garde x <= constante
-const clipMats=[];   // matériaux sensibles au plan de coupe (le sol et la grille restent entiers)
-const clipped=m=>{ m.clippingPlanes=[clipPlane]; clipMats.push(m); return m; };
-const steel = clipped(new THREE.MeshStandardMaterial({color:0x65747a,metalness:.78,roughness:.34,envMap:envTex,envMapIntensity:.7}));
-const darkSteel = new THREE.MeshStandardMaterial({color:0x28383e,metalness:.7,roughness:.42});
-const glass = new THREE.MeshPhysicalMaterial({color:0x9fc0c7,metalness:.12,roughness:.16,transparent:true,opacity:.32,side:THREE.DoubleSide,depthWrite:false,transmission:.18,thickness:.15});
-const floorMat = clipped(new THREE.MeshStandardMaterial({color:0xd0d0c8,roughness:.72,metalness:.08,side:THREE.DoubleSide}));
+// ---- Construction de la lanterne : éléments à animer ----
+const ribs = structureGroup.children.slice(0, 32);
+const rings = structureGroup.children.slice(32);
+const plates = floorsGroup.children;
+plates.forEach(c => { c.userData.baseScale = c.scale.clone(); });
+roomsGroup.children.forEach(c => { c.userData.baseScale = c.scale.clone(); });
 
-// Disposition des rangées de fenêtres (de bas en haut), d'après le bâtiment réel :
-// 1 bande fine · 9 bandes hautes · 1 fine · 2 hautes · 1 fine · 3 hautes · 1 fine ·
-// 2 hautes · 1 fine · reste en bandes hautes (4 ici, ajustable).
-const winRows=[];
-{
- const fine=.7, high=1.5, gap=.2;
- const groups=[[0,1],[1,9],[0,1],[1,2],[0,1],[1,3],[0,1],[1,2],[0,1],[1,4]];
- let y=.3;
- outer: for(const [type,count] of groups){
-   for(let n=0;n<count;n++){
-     const h=type===0?fine:high;
-     if(y+h>H-.3) break outer;
-     winRows.push({y0:y,y1:y+h});
-     y+=h+gap;
-   }
- }
-}
-
-// Enveloppe vitrée elliptique continue. Chaque fenêtre (32 au tour × rangées
-// de winRows) porte 15 bandes obliques à 45° réels. Le motif est calculé dans le
-// shader à partir des dimensions de la fenêtre en mètres (largeur d'arc et pente
-// locales) : une texture 2D en (angle, hauteur) déformait les obliques, car la
-// taille d'une fenêtre varie avec la hauteur et l'azimut.
-const WIN_COUNT=32;           // fenêtres au tour, alignées sur les 32 montants
-const NLINES=15;              // bandes obliques par fenêtre
-const WIN_MARGIN=.05;         // retrait latéral du vitrage (m) de chaque côté
-const shellUniforms={
-  uRows:{value:winRows.map(r=>new THREE.Vector2(r.y0,r.y1))},
-  uStripeOp:{value:1}, uGlazeOp:{value:.08}, uStripes:{value:1}, uReflect:{value:.7}, uLedGlow:{value:1},
-  uGlassColor:{value:new THREE.Color(0x7fa3ab)},
-  uStripeColor:{value:new THREE.Color(0xf4f2ec)},
-  uFrameColor:{value:new THREE.Color(0x3d4c52)}
+const T = {                 // [début, durée] en secondes
+  plan: [0, 1.6], ribs: [.8, 3.6], rings: [2.6, 3.2], plates: [4.2, 2.4], rooms: [5.6, 1.4],
+  glass: [6.4, 3.6], stripes: [7.2, 3.6], leds: [9.6, 1.2],
+  atrium: [10.2, 3.8], parquet: [12.8, 1.8], carpet: [13.4, 2.4], flags: [14.6, 2.6], people: [16.2, 1.6],
 };
-let shellMat=null, shellGeo=null, shellMesh=null, SHELL_ROWS=0, SHELL_COLS=0;
-{
- const verts=[], inds=[], win=[];
- const rows=100, cols=128, eps=.05; SHELL_ROWS=rows; SHELL_COLS=cols;
- for(let j=0;j<=rows;j++){
-   const y=H*j/rows, [rx,rz]=radii(y);
-   const [rx2,rz2]=radii(Math.min(H,y+eps)), [rx1,rz1]=radii(Math.max(0,y-eps));
-   const span=Math.min(H,y+eps)-Math.max(0,y-eps);
-   const drx=(rx2-rx1)/span, drz=(rz2-rz1)/span;
-   for(let i=0;i<=cols;i++){
-     const t=i/cols*Math.PI*2, c=Math.cos(t), sn=Math.sin(t);
-     verts.push(c*rx,y,sn*rz);
-     const arc=Math.hypot(rx*sn,rz*c)*Math.PI*2/WIN_COUNT;   // largeur d'une fenêtre ici (m)
-     const slant=Math.sqrt(1+(drx*c)**2+(drz*sn)**2);         // longueur de surface par mètre de hauteur
-     win.push(i/cols,y,arc,slant);
-   }
- }
- for(let j=0;j<rows;j++) for(let i=0;i<cols;i++){
-   const a=j*(cols+1)+i,b=a+cols+1; inds.push(a,b,a+1,b,b+1,a+1);
- }
- const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3)); g.setAttribute('aWin',new THREE.Float32BufferAttribute(win,4)); g.setIndex(inds); g.computeVertexNormals();
- shellMat=new THREE.MeshPhysicalMaterial({
-   color:0xffffff, transparent:true, opacity:1, envMap:envTex, envMapIntensity:1.5,
-   roughness:.38, metalness:.05, side:THREE.DoubleSide,
-   depthWrite:false, transmission:0, thickness:0,
-   clippingPlanes:[clipPlane]
- });
- shellMat.onBeforeCompile=sh=>{
-   Object.assign(sh.uniforms,shellUniforms);
-   sh.vertexShader=sh.vertexShader
-     .replace('#include <common>','#include <common>\nattribute vec4 aWin;\nvarying vec4 vWin;')
-     .replace('#include <begin_vertex>','#include <begin_vertex>\nvWin=aWin;');
-   sh.fragmentShader=sh.fragmentShader
-     .replace('#include <common>',`#include <common>
-varying vec4 vWin;
-uniform vec2 uRows[${winRows.length}];
-uniform float uStripeOp, uGlazeOp, uStripes, uReflect, uLedGlow;
-uniform vec3 uGlassColor, uStripeColor, uFrameColor;
-const float NWIN=${WIN_COUNT}.0;
-const float NLINES=${NLINES}.0;
-const float WMARGIN=${WIN_MARGIN};`)
-     .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,0.04,glassM);\n metalnessFactor=mix(metalnessFactor,0.9,glassM);')
-     .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=ledEm;')
-     .replace('#include <opaque_fragment>',`
- float fres=pow(1.0-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.0,1.0),3.0);
- diffuseColor.a=max(diffuseColor.a,glassM*(0.2+0.75*fres));
- diffuseColor.a=max(diffuseColor.a,ledGlow*0.5);
- #include <opaque_fragment>`)
-     .replace('#include <alphamap_fragment>',`
- // three.js dessine le double-face en deux passes (BackSide inverse l'enroulement) : gl_FrontFacing seul ne suffit pas
- #ifdef FLIP_SIDED
- float winOuter=gl_FrontFacing?0.0:1.0;
- #else
- float winOuter=gl_FrontFacing?1.0:0.0;
- #endif
- float winCu=vWin.x*NWIN;
- float winCi=min(floor(winCu),NWIN-1.0);
- float winFx=winCu-winCi;
- float winW=vWin.z, winSl=vWin.w;
- float winY=vWin.y;
- int winRow=-1; float wy0=0.0, wy1=0.0;
- for(int i=0;i<${winRows.length};i++){
-   if(winY>=uRows[i].x && winY<=uRows[i].y){ winRow=i; wy0=uRows[i].x; wy1=uRows[i].y; }
- }
- float lx=(winFx-0.5)*winW;
- float ly=(winY-0.5*(wy0+wy1))*winSl;
- float hw=0.5*winW-WMARGIN;
- float hh=0.5*(wy1-wy0)*winSl;
- float px=max(fwidth(winCu)*winW, fwidth(winY)*winSl)+1e-4;
- float winIn=(winRow<0)?0.0:smoothstep(-px,px,min(hw-abs(lx),hh-abs(ly)));
- int winCol=int(mod(winCi,8.0));
- float dirSign=(((winRow+winCol)&1)==0)?1.0:-1.0;
- vec4 thF=vec4(0.28,0.42,0.56,0.72);
- float thFrac=thF[(winCol+winRow*3)&3];
- float dd=(dirSign*lx+ly)*0.70710678;
- float ext=(2.0*hw+2.0*hh)*0.35355339;
- float sd=2.0*ext/NLINES;
- float q=(dd+ext)/sd;
- float lineDist=(abs(fract(q)-0.5)-0.5*thFrac)*sd;
- float pxd=px*0.7071+1e-4;
- float stripe=(1.0-smoothstep(-pxd,pxd,lineDist))*uStripes*winIn*winOuter; // pas de bandes sur la face intérieure (paroi du fond vue en transparence)
- // Spots linéaires vus de l'intérieur : 3 par bande haute, 1 par bande fine (positions = celles des tubes LED).
- float dl=abs(ly);
- if(wy1-wy0>=1.0){ float off=0.32*(wy1-wy0)*winSl; dl=min(dl,min(abs(ly-off),abs(ly+off))); }
- float ledGlow=exp(-dl*dl/(2.0*0.2*0.2))*winIn*(1.0-stripe)*uLedGlow;
- vec3 ledEm=vec3(1.0,0.72,0.38)*ledGlow*1.8;
- float glassM=winIn*(1.0-stripe)*uReflect;
- vec3 base=mix(uFrameColor,uGlassColor,winIn);
- diffuseColor.rgb=mix(base,uStripeColor,stripe);
- diffuseColor.a*=mix(uGlazeOp,uStripeOp,stripe);
-`);
- };
- const shell=new THREE.Mesh(g,shellMat); shell.name='envelope'; shell.castShadow=false; lantern.add(shell);
- shellGeo=g; shellMesh=shell;
+const END = 18;
+const STEPS = [[0, 'Le tracé au sol'], [.8, 'La structure d’acier'], [4.2, 'Les plateaux et les salles'], [6.4, 'Le vitrage sérigraphié'],
+  [9.6, 'La lumière intérieure'], [10.2, 'L’atrium et sa résille'], [12.8, 'Parquet, tapis rouge et drapeaux']];
+const prog = (t, k) => clamp01((t - T[k][0]) / T[k][1]);
+
+function applyBuild(t) {
+  decor.build.plan(prog(t, 'plan'));
+  const pr = prog(t, 'ribs');
+  ribs.forEach((m, k) => {
+    const loc = clamp01((pr - k / 32 * .35) / .65);
+    m.geometry.setDrawRange(0, Math.floor(loc * 100) * 36); m.visible = loc > 0;
+  });
+  const pg = prog(t, 'rings');
+  rings.forEach((m, k) => {
+    const loc = clamp01((pg - k / rings.length * .7) / .3);
+    m.geometry.setDrawRange(0, Math.floor(loc * 128) * 36); m.visible = loc > 0;
+  });
+  const pp = prog(t, 'plates');
+  plates.forEach(c => {
+    const i = c.userData.sliceIndex, loc = ease(clamp01((pp - i / levels.length * .6) / .4));
+    c.visible = loc > 0;
+    c.position.y = c.userData.baseY + (1 - loc) * 7;
+    c.scale.copy(c.userData.baseScale).multiplyScalar(.75 + .25 * loc);
+  });
+  const pm = prog(t, 'rooms');
+  roomsGroup.children.forEach((c, k) => {
+    const loc = ease(clamp01((pm - k / roomsGroup.children.length * .5) / .5));
+    c.visible = loc > 0; c.scale.copy(c.userData.baseScale).multiplyScalar(Math.max(.001, loc));
+  });
+  shellUniforms.uBuildY.value = -2 + ease(prog(t, 'glass')) * (H + 4);
+  shellUniforms.uStripeY.value = -2 + ease(prog(t, 'stripes')) * (H + 4);
+  const pl = ease(prog(t, 'leds'));
+  ledMats.forEach(m => { m.emissiveIntensity = 3 * pl; });
+  shellUniforms.uLedGlow.value = pl; ledsGroup.visible = pl > 0; inner.intensity = 340 * pl;
+  atrium.build(prog(t, 'atrium'));
+  decor.build.parquet(prog(t, 'parquet'));
+  decor.build.carpet(prog(t, 'carpet'));
+  decor.build.flags(prog(t, 'flags'));
+  decor.build.people(prog(t, 'people'));
+  if (t >= END) { ribs.concat(rings).forEach(m => m.geometry.setDrawRange(0, Infinity)); }
 }
 
-// Floor plates at the approximate programme levels; elliptical rooms step in and out.
-const levels=[1.1,4.5,8,11.5,15,18.5,22,25.5,29,32.5,36];
-const floorDetails = [
-  ["Socle et accueil","Niveau bas de la lanterne, zone de transition entre les espaces du bâtiment et l’atrium central.","Niveau 0 · rez-de-chaussée"],
-  ["Espaces de travail","Plateau périphérique représenté de manière schématique, avec des espaces cloisonnés autour du vide central.","Niveau 1 · bureaux"],
-  ["Salles de réunion","Un niveau de réunion et de circulation, organisé autour du volume intérieur de la lanterne.","Niveau 2 · réunions"],
-  ["Plateau de bureaux","Espace de travail dans la partie basse de la lanterne, où le volume commence à s’évaser.","Niveau 3 · bureaux"],
-  ["Espaces de conférence","Le volume s’élargit progressivement. Les plateaux gagnent en surface et en ouverture vers l’atrium.","Niveau 4 · conférence"],
-  ["Salle de réunion circulaire","Cœur de la lanterne, à sa largeur maximale. Salle inspirée de celle du Conseil européen : table en anneau, moquette multicolore, pupitres en périphérie et plafond à résille blanche. Représentation interprétative.","Niveau 5 · salle du Conseil (interprétation)"],
-  ["Plateau central","Niveau situé dans la partie la plus large de la lanterne, avec une relation visuelle forte à l’enveloppe vitrée.","Niveau 6 · espaces communs"],
-  ["Espaces de travail","Le profil commence à se resserrer au-dessus du cœur de la lanterne.","Niveau 7 · bureaux"],
-  ["Réunions et délégations","Plateau supérieur, dans la partie haute du volume elliptique.","Niveau 8 · réunions"],
-  ["Partie haute","Le volume se contracte vers le sommet et laisse davantage de place à la lecture de la structure.","Niveau 9 · espaces techniques / bureaux"],
-  ["Couronnement","Dernier plateau schématique, au contact de la partie supérieure de l’enveloppe.","Niveau 10 · sommet"]
+// ---- Trajet de la caméra pendant la construction ----
+// Clés en coordonnées sphériques autour de la cible : [t, azimut, élévation, distance, hauteur visée].
+const CAM_KEYS = [
+  [0, .15, .62, 52, 1], [3, .45, .34, 58, 10], [6.5, .95, .2, 62, 17], [10, 1.45, .3, 74, 20],
+  [13.2, 1.25, .5, 96, 18], [15.6, 1.05, .14, 27, 3.5], [END, .9, .28, 82, 17],
 ];
-levels.forEach((y,i)=>{
- const [rx,rz]=radii(y);
- const shape=new THREE.Shape();
- shape.absellipse(0,0,rx*.94,rz*.94,0,Math.PI*2,false,0);
- const geo=new THREE.ShapeGeometry(shape,96);
- const plate=new THREE.Mesh(geo,floorMat); plate.rotation.x=-Math.PI/2; plate.position.y=y; plate.receiveShadow=true; plate.castShadow=true;
- plate.userData.floorIndex=i; plate.userData.floorY=y; plate.userData.sliceIndex=i;
- floorsGroup.add(plate);
- const rimGeo=new THREE.TorusGeometry(1,.09,8,128);
- const rim=new THREE.Mesh(rimGeo,steel); rim.scale.set(rx*.94,rz*.94,1); rim.rotation.x=Math.PI/2; rim.position.y=y+.06; rim.userData.sliceIndex=i; floorsGroup.add(rim);
- // A few conference-room partitions, kept translucent and diagrammatic.
- if([1,3,7,9].includes(i)){
-   const wallMat=clipped(new THREE.MeshStandardMaterial({color:0x9da9a7,transparent:true,opacity:.23,roughness:.8,side:THREE.DoubleSide}));
-   const wall=new THREE.Mesh(new THREE.CylinderGeometry(Math.min(rx,rz)*.72,Math.min(rx,rz)*.72,2.35,64,1,true),wallMat);
-   wall.position.y=y+1.2; wall.userData.sliceIndex=i; floorsGroup.add(wall);
- }
-});
+const FINAL = sph(...CAM_KEYS[CAM_KEYS.length - 1].slice(1));
+function sph(az, el, d, ty) {
+  const target = new THREE.Vector3(0, ty, 0);
+  return { target, pos: target.clone().add(new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)).multiplyScalar(d)) };
+}
+function camAt(t) {
+  const K = CAM_KEYS; let i = 0;
+  while (i < K.length - 2 && t > K[i + 1][0]) i++;
+  const u = clamp01((t - K[i][0]) / (K[i + 1][0] - K[i][0]));
+  const p0 = K[Math.max(0, i - 1)], p1 = K[i], p2 = K[i + 1], p3 = K[Math.min(K.length - 1, i + 2)];
+  const v = [1, 2, 3, 4].map(c => catmull(p0[c], p1[c], p2[c], p3[c], ease(u) * .35 + u * .65));
+  return sph(...v);
+}
+function catmull(a, b, c, d, u) { return .5 * ((2 * b) + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (-a + 3 * b - 3 * c + d) * u * u * u); }
 
-// ---- Salles de réunion ----
-// Niveau 5 : salle circulaire inspirée de la salle du Conseil européen (table en anneau,
-// moquette en patchwork multicolore, parquet, pupitres en périphérie, plafond à résille
-// blanche avec panneaux colorés). Niveaux 1, 3, 7, 9 : salles plus simples (table ronde).
-const roomsGroup=new THREE.Group(); root.add(roomsGroup);
-const PALETTE=[0x7cc243,0xe94f8f,0xf6a21d,0x2f8fd8,0xf7e23b,0x7a56c2,0x1fb5a8,0xd8392b,0xa5d34a,0x4c6fd1].map(c=>new THREE.Color(c));
-function patchwork(r0,r1,sectors,rings,seed){
- const geos=[]; let rnd=seed; const rand=()=>{ rnd=(rnd*16807)%2147483647; return rnd/2147483647; };
- for(let a=0;a<rings;a++) for(let q=0;q<sectors;q++){
-   const g=new THREE.RingGeometry(r0+(r1-r0)*a/rings,r0+(r1-r0)*(a+1)/rings,3,1,q/sectors*Math.PI*2,Math.PI*2/sectors);
-   const c=PALETTE[Math.floor(rand()*PALETTE.length)].clone().offsetHSL(0,0,(rand()-.5)*.12);
-   const col=new Float32Array(g.attributes.position.count*3);
-   for(let i=0;i<col.length;i+=3){ col[i]=c.r; col[i+1]=c.g; col[i+2]=c.b; }
-   g.setAttribute('color',new THREE.BufferAttribute(col,3)); geos.push(g);
- }
- const m=mergeGeometries(geos); m.rotateX(-Math.PI/2); return m;
+// ---- Déroulé ----
+let tBuild = 0, building = true, playing = false;
+const buildBar = $('buildBar'), hint = $('hint'), tools = $('tools');
+let lastStep = '';
+function setStep(t) {
+  let label = STEPS[0][1]; for (const [s, l] of STEPS) if (t >= s) label = l;
+  if (label !== lastStep) { lastStep = label; $('buildLabel').textContent = label; }
+  $('buildProgress').style.width = (clamp01(t / END) * 100) + '%';
 }
-const chairGeo=(()=>{
- const part=(g,x,y,z)=>{ g.translate(x,y,z); return g; };
- return mergeGeometries([
-   part(new THREE.BoxGeometry(.5,.07,.5),0,.5,0),
-   part(new THREE.BoxGeometry(.5,.5,.06),0,.8,-.27),
-   part(new THREE.CylinderGeometry(.04,.04,.45,8),0,.27,0),
-   part(new THREE.CylinderGeometry(.27,.27,.03,16),0,.03,0)
- ]);
-})();
-const chairMat=clipped(new THREE.MeshStandardMaterial({color:0x23262b,roughness:.6}));
-const woodMat=clipped(new THREE.MeshStandardMaterial({color:0xc79b62,roughness:.55}));
-const darkMat=clipped(new THREE.MeshStandardMaterial({color:0x3a3f45,roughness:.7,side:THREE.DoubleSide}));
-const whiteMat=clipped(new THREE.MeshStandardMaterial({color:0xf2f2f0,roughness:.45}));
-const dummy=new THREE.Object3D();
-function ringOf(geo,mat,n,radius,faceCenter,tangent){
- const im=new THREE.InstancedMesh(geo,mat,n);
- for(let q=0;q<n;q++){
-   const a=(q+.5)/n*Math.PI*2;
-   dummy.position.set(Math.cos(a)*radius,0,Math.sin(a)*radius);
-   dummy.rotation.set(0,tangent?-a-Math.PI/2:Math.atan2(-Math.cos(a),-Math.sin(a)),0);
-   dummy.updateMatrix(); im.setMatrixAt(q,dummy.matrix);
- }
- return im;
+function finishBuild(viaSkip) {
+  tBuild = END; building = false; playing = false;
+  applyBuild(END);
+  buildBar.classList.add('gone');
+  tools.classList.remove('gone');
+  hint.classList.remove('gone');
+  controls.enabled = true;
+  if (viaSkip) { cameraGoal = FINAL.pos.clone(); targetGoal = FINAL.target.clone(); }
+  setTimeout(() => hint.classList.add('gone'), 7000);
 }
-function newRoom(i,y){ const g=new THREE.Group(); g.position.y=y; g.userData.sliceIndex=i; g.userData.baseY=y; roomsGroup.add(g); return g; }
-function ringTable(g,rIn,rOut,h){
- const sh=new THREE.Shape(); sh.absarc(0,0,rOut,0,Math.PI*2,false);
- const hole=new THREE.Path(); hole.absarc(0,0,rIn,0,Math.PI*2,true); sh.holes.push(hole);
- const tg=new THREE.ExtrudeGeometry(sh,{depth:.07,bevelEnabled:false,curveSegments:64}); tg.rotateX(-Math.PI/2);
- const top=new THREE.Mesh(tg,woodMat); top.position.y=h; g.add(top);
- const base=new THREE.Mesh(new THREE.CylinderGeometry((rIn+rOut)/2,(rIn+rOut)/2,h,48,1,true),darkMat); base.position.y=h/2; g.add(base);
+function startBuild() {
+  collapse(true);
+  hideFloorInfo();
+  tBuild = 0; building = true; playing = true;
+  controls.enabled = false; cameraGoal = null; targetGoal = null;
+  buildBar.classList.remove('gone'); tools.classList.add('gone'); hint.classList.add('gone');
+  applyBuild(0);
 }
-function buildCouncilRoom(i,y,R){
- const g=newRoom(i,y);
- const floor=new THREE.Mesh(new THREE.CircleGeometry(R,96).rotateX(-Math.PI/2),woodMat); floor.position.y=.04; g.add(floor);
- const carpetMat=clipped(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,side:THREE.DoubleSide}));
- const c1=new THREE.Mesh(patchwork(R*.31,R*.66,56,2,7),carpetMat); c1.position.y=.06; g.add(c1);
- const c2=new THREE.Mesh(patchwork(R*.83,R*.97,64,1,19),carpetMat); c2.position.y=.06; g.add(c2);
- ringTable(g,R*.19,R*.29,.75);
- g.add(ringOf(chairGeo,chairMat,28,R*.345,true,false).translateY(.06));       // fauteuils autour de la table
- // pupitres en bois en périphérie, avec leur siège
- const desk=ringOf(new THREE.BoxGeometry(1.1,.75,.5).translate(0,.375,0),woodMat,20,R*.74,false,true);
- g.add(desk);
- g.add(ringOf(chairGeo,chairMat,20,R*.80,true,false).translateY(.06));
- // paroi : soubassement gris, verre au-dessus, rangée de spots
- const wall=new THREE.Mesh(new THREE.CylinderGeometry(R*.985,R*.985,1,96,1,true),darkMat); wall.position.y=.5; g.add(wall);
- const glassWall=new THREE.Mesh(new THREE.CylinderGeometry(R*.985,R*.985,1.9,96,1,true),clipped(new THREE.MeshStandardMaterial({color:0x9fc0c7,transparent:true,opacity:.16,roughness:.1,metalness:.3,side:THREE.DoubleSide,depthWrite:false})));
- glassWall.position.y=1.95; g.add(glassWall);
- const spotMat=clipped(new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:2.2}));
- const spots=new THREE.InstancedMesh(new THREE.SphereGeometry(.07,8,6),spotMat,30);
- for(let q=0;q<30;q++){ const a=q/30*Math.PI*2; dummy.position.set(Math.cos(a)*R*.95,1.15,Math.sin(a)*R*.95); dummy.rotation.set(0,0,0); dummy.updateMatrix(); spots.setMatrixAt(q,dummy.matrix); }
- g.add(spots);
- // plafond : panneaux colorés + résille blanche (rayons, anneaux, grand anneau central surélevé)
- const ceilMat=clipped(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7,side:THREE.DoubleSide,transparent:true,opacity:.62,depthWrite:false}));
- g.userData.ceilMat=ceilMat;
- const ceil=new THREE.Mesh(patchwork(R*.40,R*.985,48,3,3),ceilMat); ceil.position.y=2.92; g.add(ceil);
- const dome=new THREE.Mesh(patchwork(.01,R*.38,24,2,11),ceilMat); dome.position.y=3.05; g.add(dome);
- for(let q=0;q<24;q++){ const a=q/24*Math.PI*2, len=R*.585, m=new THREE.Mesh(new THREE.BoxGeometry(len,.05,.07),whiteMat);
-   m.position.set(Math.cos(a)*R*.69,2.9,Math.sin(a)*R*.69); m.rotation.y=-a; g.add(m); }
- for(const [rr,tt,yy] of [[.40,.09,2.95],[.58,.045,2.9],[.78,.045,2.9],[.985,.06,2.9]]){
-   const t=new THREE.Mesh(new THREE.TorusGeometry(R*rr,tt,6,96),whiteMat); t.rotation.x=Math.PI/2; t.position.y=yy; g.add(t); }
- return g;
-}
-function buildSmallRoom(i,y,R){
- const g=newRoom(i,y);
- const tbl=new THREE.Mesh(new THREE.CylinderGeometry(R*.3,R*.3,.07,48),woodMat); tbl.position.y=.78; g.add(tbl);
- const ped=new THREE.Mesh(new THREE.CylinderGeometry(.15,.2,.75,16),darkMat); ped.position.y=.4; g.add(ped);
- g.add(ringOf(chairGeo,chairMat,12,R*.45,true,false).translateY(.06));
- return g;
-}
-levels.forEach((y,i)=>{ const [rx,rz]=radii(y), m=Math.min(rx,rz);
- if(i===5) buildCouncilRoom(i,y,m*.8); else if([1,3,7,9].includes(i)) buildSmallRoom(i,y,m*.72);
-});
+$('skip').addEventListener('click', () => finishBuild(true));
+$('replay').addEventListener('click', startBuild);
 
-// Steel ribs following the lantern profile.
-for(let k=0;k<32;k++){
- const t=k/32*Math.PI*2, pts=[];
- for(let j=0;j<=80;j++){ const y=H*j/80, p=ellipsePoint(y,t,1.005); pts.push(p); }
- const curve=new THREE.CatmullRomCurve3(pts);
- const rib=new THREE.Mesh(new THREE.TubeGeometry(curve,100,.075,6,false),steel);
- structureGroup.add(rib);
-}
-// Les anneaux structurels horizontaux sont générés uniquement aux bords des
-// rangées de fenêtres (voir plus bas) : la structure suit la disposition
-// réelle, aucun anneau ne traverse les bandes en plein milieu.
-// Montants horizontaux suivant la disposition des fenêtres : un anneau à chaque
-// bord de chaque bande (allège et bandes hautes), aligné sur les rangées réelles.
-{
- const ys=new Set();
- winRows.forEach(r=>{ if(r.y0>.3) ys.add(Math.round(r.y0*10)/10); if(r.y1<H-.3) ys.add(Math.round(r.y1*10)/10); });
- for(const y of [...ys].sort((a,b)=>a-b)){
-   const [rx,rz]=radii(y);
-   const pts=[]; for(let i=0;i<=128;i++) pts.push(ellipsePoint(y,i/128*Math.PI*2,1.012));
-   structureGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),128,.05,6,false),steel));
- }
-}
-
-// Spots linéaires : 3 par vitre haute, 1 par petite fenêtre, posés derrière le vitrage et
-// interrompus à chaque montant (un segment par fenêtre) ; ils éclairent de l'intérieur.
-const ledMat=clipped(new THREE.MeshStandardMaterial({color:0xfff0d0,emissive:0xffb35a,emissiveIntensity:3,roughness:.3}));
-const ledMats=[ledMat];
-const ledYs=[];
-winRows.forEach(r=>{ const h=r.y1-r.y0, c=(r.y0+r.y1)/2; if(h<1) ledYs.push(c); else [-.32,0,.32].forEach(f=>ledYs.push(c+f*h)); });
-function ledGeometry(lo,hi,inclusiveTop){
- const geos=[];
- for(const y of ledYs){
-   if(y<lo || y>hi || (y===hi && !inclusiveTop)) continue;
-   for(let k=0;k<WIN_COUNT;k++){
-     const pts=[]; for(let j=0;j<=6;j++) pts.push(ellipsePoint(y,(k+.1+.8*j/6)/WIN_COUNT*Math.PI*2,.985));
-     geos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),6,.03,4,false));
-   }
- }
- const m=geos.length?mergeGeometries(geos):new THREE.BufferGeometry();
- geos.forEach(g=>g.dispose());
- return m;
-}
-ledsGroup.add(new THREE.Mesh(ledGeometry(0,H,true),ledMat));
-
-// ---- Lanterne développée ----
-// Au clic sur un plateau, la lanterne est découpée en 11 tranches (une par plateau)
-// qui s'écartent du plateau choisi. Chaque tranche réutilise la géométrie de
-// l'enveloppe, de la structure et des LED (fusionnées en un seul maillage), bornée
-// par deux plans de coupe horizontaux qui suivent son décalage.
-const cutY=[-100,...levels.slice(1).map((y,i)=>(levels[i]+y)/2),100];
-const shellMats=[shellMat];
-const ringYs=[...new Set(winRows.flatMap(r=>[r.y0,r.y1]).filter(y=>y>.3&&y<H-.3).map(y=>Math.round(y*10)/10))].sort((x,y)=>x-y);
-const slices=levels.map((_,k)=>{
- const lo=Math.max(0,cutY[k]), hi=Math.min(H,cutY[k+1]);
- const group=new THREE.Group(); group.visible=false; root.add(group);
- const pMin=new THREE.Plane(new THREE.Vector3(0,1,0),0), pMax=new THREE.Plane(new THREE.Vector3(0,-1,0),0);
- const planes=[clipPlane,pMin,pMax];
- const sm=shellMat.clone(); sm.onBeforeCompile=shellMat.onBeforeCompile; sm.clippingPlanes=planes; shellMats.push(sm);
- const st=steel.clone(); st.clippingPlanes=planes;
- const lm=ledMat.clone(); lm.clippingPlanes=planes;
- clipMats.push(st,lm); ledMats.push(lm);
- // Enveloppe : seules les rangées de maillage de la tranche (arrondies vers l'extérieur ; les plans de coupe ajustent).
- const jLo=Math.floor(lo/H*SHELL_ROWS), jHi=Math.ceil(hi/H*SHELL_ROWS), per=SHELL_COLS*6;
- const sg=new THREE.BufferGeometry();
- for(const n of ['position','normal','aWin']) sg.setAttribute(n,shellGeo.getAttribute(n));
- sg.setIndex(new THREE.BufferAttribute(shellGeo.index.array.slice(jLo*per,jHi*per),1));
- // Structure : montants verticaux limités à la tranche + anneaux qui s'y trouvent.
- const sGeos=[];
- const nr=Math.max(2,Math.ceil((hi-lo)/H*80)+1);
- for(let q=0;q<32;q++){
-   const t=q/32*Math.PI*2, pts=[]; for(let j=0;j<nr;j++) pts.push(ellipsePoint(lo+(hi-lo)*j/(nr-1),t,1.005));
-   sGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.ceil(nr*1.25),.075,6,false));
- }
- for(const y of ringYs){ if(y<lo || (y>=hi && k<levels.length-1) || y>hi) continue;
-   const pts=[]; for(let i=0;i<=128;i++) pts.push(ellipsePoint(y,i/128*Math.PI*2,1.012));
-   sGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),128,.05,6,false));
- }
- const shell=new THREE.Mesh(sg,sm), struct=new THREE.Mesh(mergeGeometries(sGeos),st), led=new THREE.Mesh(ledGeometry(lo,hi,k===levels.length-1),lm);
- [shell,struct,led].forEach(m=>{ m.frustumCulled=false; });
- sGeos.forEach(g=>g.dispose());
- group.add(shell,struct,led);
- return {group,pMin,pMax,shellMat:sm,struct,led};
-});
-floorsGroup.children.forEach(c=>{ c.userData.baseY=c.position.y; });
-
-// Context: a restrained cubic atrium frame, switched off by default.
-const atriumGroup=new THREE.Group(); root.add(atriumGroup);
-const frameMat=new THREE.MeshStandardMaterial({color:0x7d8b8d,metalness:.65,roughness:.45});
-const cube=56, y0=-1, y1=43;
-function bar(a,b,r=.10){ const d=new THREE.Vector3().subVectors(b,a); const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),8),frameMat); m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); atriumGroup.add(m); }
-for(const x of [-cube/2,cube/2]) for(const z of [-cube/2,cube/2]) bar(new THREE.Vector3(x,y0,z),new THREE.Vector3(x,y1,z),.14);
-for(const y of [y0,10,21,32,y1]){
- bar(new THREE.Vector3(-cube/2,y,-cube/2),new THREE.Vector3(cube/2,y,-cube/2),.11);
- bar(new THREE.Vector3(-cube/2,y,cube/2),new THREE.Vector3(cube/2,y,cube/2),.11);
- bar(new THREE.Vector3(-cube/2,y,-cube/2),new THREE.Vector3(-cube/2,y,cube/2),.11);
- bar(new THREE.Vector3(cube/2,y,-cube/2),new THREE.Vector3(cube/2,y,cube/2),.11);
-}
-// Grille de fenêtres récupérées avec le motif de bandes striées horizontales
-// du bâtiment : rangées régulières de vitrages neutres, rythmées par des
-// bandes teintées ambre et rouges, séparées par des menuiseries bois foncé.
-const clearGlass=new THREE.MeshStandardMaterial({color:0xaebfc2,roughness:.25,metalness:.1});
-const amberGlass=new THREE.MeshStandardMaterial({color:0xe0a23f,roughness:.3,metalness:.05,emissive:0x6a4a10,emissiveIntensity:.35});
-const redGlass=new THREE.MeshStandardMaterial({color:0xa6402f,roughness:.3,metalness:.05,emissive:0x40100a,emissiveIntensity:.3});
-const oliveGlass=new THREE.MeshStandardMaterial({color:0x8b8a66,roughness:.3,metalness:.05});
-const frameMat2=new THREE.MeshStandardMaterial({color:0x4a3826,roughness:.85,metalness:.02});
-// Motif vertical de bandes (index de rangée -> vitrage), inspiré des façades du palais :
-// dominante de vitrages clairs, striée de bandes ambre, rouge et olive.
-const bandPattern=[clearGlass,amberGlass,clearGlass,clearGlass,redGlass,clearGlass,amberGlass,clearGlass,oliveGlass];
-const rows=9, cols=11, cw=4.8, ch=3.9, gy=4.35, gx=4.9;
-for(const face of [0,1]){
- for(let row=0;row<rows;row++){
-  const mat=bandPattern[row%bandPattern.length];
-  for(let col=0;col<cols;col++){
-   const x=-cube/2+3.1+col*gx, y=1.4+row*gy;
-   const panel=new THREE.Mesh(new THREE.BoxGeometry(cw,ch,.12),mat);
-   if(face===0){panel.position.set(x,y,-cube/2+.15);} else {panel.position.set(-cube/2+.15,y,x);}
-   atriumGroup.add(panel);
-  }
- }
- // Menuiseries : montants verticaux et traverses horizontales entre chaque rangée.
- const yTop=1.4+(rows-1)*gy+ch/2, yBot=1.4-ch/2;
- for(let c=0;c<=cols;c++){
-  const x=-cube/2+3.1+c*gx-cw/2-.05;
-  const m=new THREE.Mesh(new THREE.BoxGeometry(.16,yTop-yBot,.16),frameMat2);
-  if(face===0){m.position.set(x,(yTop+yBot)/2,-cube/2+.15);} else {m.position.set(-cube/2+.15,(yTop+yBot)/2,x);}
-  atriumGroup.add(m);
- }
- for(let r=0;r<=rows;r++){
-  const y=1.4+r*gy-ch/2-.05;
-  const m=new THREE.Mesh(new THREE.BoxGeometry(cols*gx,.16,.16),frameMat2);
-  if(face===0){m.position.set(-cube/2+3.1+(cols-1)*gx/2,y,-cube/2+.15);} else {m.position.set(-cube/2+.15,y,-cube/2+3.1+(cols-1)*gx/2);}
-  atriumGroup.add(m);
- }
-}
-atriumGroup.visible=false;
-
-// Ground plane and scale cues.
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:0x1a252b,roughness:.92}));
-ground.rotation.x=-Math.PI/2; ground.position.y=-1.2; ground.receiveShadow=true; root.add(ground);
-const grid=new THREE.GridHelper(100,50,0x405159,0x26363d); grid.position.y=-1.15; root.add(grid);
-
-// ---- Inspection des niveaux ----
-// Survol : fiche d'information (aucun mouvement de caméra).
-// Clic sur un plateau : la lanterne se développe, le plateau choisi est centré,
-// les autres s'écartent ; clic sur un autre plateau : on y glisse ; nouveau clic sur
-// le même plateau, dans le vide ou Échap : la lanterne se referme et la caméra recule.
+// ---- Exploration : survol = fiche, clic = lanterne développée ----
 const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2(-10,-10);
-const byId = id => document.getElementById(id);
-const info = byId('floorInfo'), floorKicker = byId('floorKicker'), floorTitle = byId('floorTitle');
-const floorLine = byId('floorLine'), floorDescription = byId('floorDescription');
-const floorStats = byId('floorStats'), floorMeta = byId('floorMeta'), floorRail = byId('floorRail');
-floorRail.innerHTML = levels.map(()=>'<i></i>').join('');
-const DEFAULT_CAM = new THREE.Vector3(43,34,55), DEFAULT_TARGET = new THREE.Vector3(0,18,0);
-const GAP = 4.2;                       // écart entre tranches voisines (m) une fois développée
+const pointer = new THREE.Vector2(-10, -10);
+const info = $('floorInfo'), floorRail = $('floorRail');
+floorRail.replaceChildren(...levels.map(() => document.createElement('i')));
+const GAP = 4.2;
 let hoveredFloor = null, selected = -1, exploded = false;
 let cameraGoal = null, targetGoal = null, pointerInside = false;
-const expl = {value:0, target:0};      // 0 = lanterne fermée, 1 = développée
-let selF = 0, lastEx = false;          // plateau centré (flottant, glisse d'un plateau à l'autre)
+const expl = { value: 0, target: 0 };
+let selF = 0, lastEx = false;
 
-// Texte révélé mot à mot (flou + translation), renvoie le délai de fin.
-function reveal(el, text, delay, step){
-  el.textContent = '';
-  let n = 0;
-  text.split(/(\s+)/).forEach(w=>{
-    if(!w) return;
-    if(/^\s+$/.test(w)){ el.append(' '); return; }
-    const sp = document.createElement('span');
-    sp.className = 'w'; sp.textContent = w; sp.style.animationDelay = (delay+n*step)+'ms';
+function reveal(el, text, delay, step) {
+  el.textContent = ''; let n = 0;
+  text.split(/(\s+)/).forEach(w => {
+    if (!w) return;
+    if (/^\s+$/.test(w)) { el.append(' '); return; }
+    const sp = document.createElement('span'); sp.className = 'w'; sp.textContent = w; sp.style.animationDelay = (delay + n * step) + 'ms';
     el.append(sp); n++;
   });
-  return delay+n*step;
+  return delay + n * step;
 }
-function countUp(el, to, decimals, prefix, suffix, delay){
+function countUp(el, to, decimals, prefix, suffix, delay) {
   const tok = el._tok = {};
-  el.textContent = prefix+(0).toFixed(decimals).replace('.',',')+suffix;
-  el.style.opacity = 0;
-  setTimeout(()=>{
-    if(el._tok!==tok) return;
-    el.style.opacity = 1;
-    const t0 = performance.now(), dur = 800;
-    (function tick(now){
-      if(el._tok!==tok) return;
-      const k = Math.min(1,(now-t0)/dur), e = 1-Math.pow(1-k,3);
-      el.textContent = prefix+(to*e).toFixed(decimals).replace('.',',')+suffix;
-      if(k<1) requestAnimationFrame(tick);
+  el.textContent = prefix + (0).toFixed(decimals).replace('.', ',') + suffix; el.style.opacity = 0;
+  setTimeout(() => {
+    if (el._tok !== tok) return; el.style.opacity = 1;
+    const t0 = performance.now();
+    (function tick(now) {
+      if (el._tok !== tok) return;
+      const k = Math.min(1, (now - t0) / 800), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = prefix + (to * e).toFixed(decimals).replace('.', ',') + suffix;
+      if (k < 1) requestAnimationFrame(tick);
     })(t0);
   }, delay);
 }
-function floorHitFromPointer(){
-  raycaster.setFromCamera(pointer,camera);
-  const hits = raycaster.intersectObjects(floorsGroup.children.filter(o=>o.userData.floorIndex!==undefined),false);
-  const hit = hits.find(h=>h.object.visible);
+function floorHitFromPointer() {
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(floorsGroup.children.filter(o => o.userData.floorIndex !== undefined), false);
+  const hit = hits.find(h => h.object.visible);
   return hit ? hit.object.userData.floorIndex : null;
 }
-function showFloorInfo(index){
-  const data = floorDetails[index], [rx,rz] = radii(levels[index]);
+function showFloorInfo(index) {
+  const data = floorDetails[index], [rx, rz] = radii(levels[index]);
   info.classList.add('visible');
-  floorLine.classList.remove('go'); void floorLine.offsetWidth; floorLine.classList.add('go');
-  [...floorRail.children].forEach((d,i)=>d.classList.toggle('on',i===index));
-  reveal(floorKicker,'Exploration · niveau sélectionné',0,18);
-  reveal(floorTitle,data[0],140,70);
-  const end = reveal(floorDescription,data[1],420,24);
-  floorStats.innerHTML = '<div><b></b><small>Altitude</small></div><div><b></b><small>Surface approx.</small></div>';
-  const [b1,b2] = floorStats.querySelectorAll('b');
-  countUp(b1,levels[index],1,''," m",end*.55);
-  countUp(b2,Math.PI*rx*rz*.94*.94,0,'≈ '," m²",end*.55+120);
-  reveal(floorMeta,data[2],end*.55+300,22);
+  const line = $('floorLine'); line.classList.remove('go'); void line.offsetWidth; line.classList.add('go');
+  [...floorRail.children].forEach((d, i) => d.classList.toggle('on', i === index));
+  reveal($('floorKicker'), 'Exploration · niveau sélectionné', 0, 18);
+  reveal($('floorTitle'), data[0], 140, 70);
+  const end = reveal($('floorDescription'), data[1], 420, 24);
+  const stats = $('floorStats'); stats.replaceChildren();
+  const b = ['Altitude', 'Surface approx.'].map(lbl => { const d = document.createElement('div'), bb = document.createElement('b'), s = document.createElement('small'); s.textContent = lbl; d.append(bb, s); stats.append(d); return bb; });
+  countUp(b[0], levels[index], 1, '', ' m', end * .55);
+  countUp(b[1], Math.PI * rx * rz * .94 * .94, 0, '≈ ', ' m²', end * .55 + 120);
+  reveal($('floorMeta'), data[2], end * .55 + 300, 22);
 }
-function hideFloorInfo(){
-  info.classList.remove('visible');
-  hoveredFloor = null;
-}
-function expandTo(index){
-  const y = levels[index], [rx,rz] = radii(y);
-  if(!exploded){ selF = index; }
+function hideFloorInfo() { info.classList.remove('visible'); hoveredFloor = null; }
+function expandTo(index) {
+  const y = levels[index], [rx, rz] = radii(y);
+  if (!exploded) selF = index;
   selected = index; exploded = true; expl.target = 1; hoveredFloor = index;
-  info.classList.add('expanded');
-  showFloorInfo(index);
+  info.classList.add('expanded'); showFloorInfo(index);
   const direction = camera.position.clone().sub(controls.target).normalize();
-  const distance = Math.max(26, Math.max(rx,rz)*1.9+8);
-  cameraGoal = new THREE.Vector3(0,y+2,0).add(direction.multiplyScalar(distance));
-  targetGoal = new THREE.Vector3(0,y,0);
+  const distance = Math.max(26, Math.max(rx, rz) * 1.9 + 8);
+  cameraGoal = new THREE.Vector3(0, y + 2, 0).add(direction.multiplyScalar(distance));
+  targetGoal = new THREE.Vector3(0, y, 0);
 }
-function collapse(){
-  if(!exploded) return;
+function collapse(instant) {
+  if (!exploded) return;
   exploded = false; selected = -1; expl.target = 0;
-  info.classList.remove('expanded');
-  hideFloorInfo();
-  cameraGoal = DEFAULT_CAM.clone(); targetGoal = DEFAULT_TARGET.clone();
+  if (instant) expl.value = 0;
+  info.classList.remove('expanded'); hideFloorInfo();
+  if (!instant) { cameraGoal = FINAL.pos.clone(); targetGoal = FINAL.target.clone(); }
 }
-
-renderer.domElement.addEventListener('pointermove', event => {
-  const rect = renderer.domElement.getBoundingClientRect();
-  pointer.x = ((event.clientX-rect.left)/rect.width)*2-1;
-  pointer.y = -((event.clientY-rect.top)/rect.height)*2+1;
-});
-renderer.domElement.addEventListener('pointerenter', ()=>{ pointerInside=true; });
-renderer.domElement.addEventListener('pointerleave', ()=>{
-  pointerInside=false;
-  pointer.set(-10,-10);
-  if(!exploded) hideFloorInfo();
-  renderer.domElement.style.cursor='';
-});
-// Clic gauche (sans drag).
-let downPos=null;
-renderer.domElement.addEventListener('pointerdown', e=>{ if(e.button===0) downPos=[e.clientX,e.clientY]; });
-renderer.domElement.addEventListener('pointerup', e=>{
-  if(e.button!==0 || !downPos) return;
-  const moved = Math.hypot(e.clientX-downPos[0], e.clientY-downPos[1]);
-  downPos=null;
-  if(moved>4) return; // c'était une rotation, pas un clic
-  if(!floorsGroup.visible) return;
-  const rect = renderer.domElement.getBoundingClientRect();
-  pointer.x = ((e.clientX-rect.left)/rect.width)*2-1;
-  pointer.y = -((e.clientY-rect.top)/rect.height)*2+1;
+const canvas = renderer.domElement;
+function setPointer(e) { const r = canvas.getBoundingClientRect(); pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1; pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1; }
+canvas.addEventListener('pointermove', setPointer);
+canvas.addEventListener('pointerenter', () => { pointerInside = true; });
+canvas.addEventListener('pointerleave', () => { pointerInside = false; pointer.set(-10, -10); if (!exploded) hideFloorInfo(); canvas.style.cursor = ''; });
+let downPos = null;
+canvas.addEventListener('pointerdown', e => { if (e.button === 0) downPos = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', e => {
+  if (e.button !== 0 || !downPos || building) return;
+  const moved = Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]); downPos = null;
+  if (moved > 4) return;
+  setPointer(e);
   const idx = floorHitFromPointer();
-  if(exploded){ if(idx===null || idx===selected) collapse(); else expandTo(idx); }
-  else if(idx!==null) expandTo(idx);
+  hint.classList.add('gone');
+  if (exploded) { if (idx === null || idx === selected) collapse(); else expandTo(idx); }
+  else if (idx !== null) expandTo(idx);
 });
-window.addEventListener('keydown', e=>{ if(e.key==='Escape') collapse(); });
-// Toute manipulation manuelle de la caméra annule le déplacement automatique en cours.
-controls.addEventListener('start', ()=>{ cameraGoal=null; targetGoal=null; });
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (building) finishBuild(true); else collapse(); }
+});
+controls.addEventListener('start', () => { cameraGoal = null; targetGoal = null; });
+window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
-const $=id=>document.getElementById(id);
-// Enveloppe : opacité des bandes, du vitrage, mode « faces opaques », coupe.
-// Dès que tout est opaque, on quitte le mode transparent (tri de profondeur correct).
-function syncShell(){
- const so=+$('opacity').value/100, go=+$('glaze').value/100;
- shellUniforms.uStripeOp.value=so; shellUniforms.uGlazeOp.value=go;
- $('opacityVal').textContent=Math.round(so*100)+'%'; $('glazeVal').textContent=Math.round(go*100)+'%';
- const solid=(go>=.995 && (so>=.995 || !shellUniforms.uStripes.value));
- shellMats.forEach(m=>{ m.transparent=!solid; m.depthWrite=solid; });
- $('opaque').classList.toggle('active',solid);
+function updateExplode(dt) {
+  const diff = expl.target - expl.value;
+  expl.value = Math.abs(diff) < .0008 ? expl.target : expl.value + diff * (1 - Math.exp(-dt * 4));
+  selF += (selected >= 0 ? selected - selF : 0) * (1 - Math.exp(-dt * 5));
+  const e = expl.value * expl.value * (3 - 2 * expl.value);
+  const ex = expl.value > 0;
+  if (ex !== lastEx) {
+    lastEx = ex;
+    shellMesh.visible = !ex;
+    structureGroup.children.forEach(m => { m.visible = !ex; });
+    ledsGroup.children.forEach(m => { m.visible = !ex; });
+    slices.forEach(sl => { sl.group.visible = ex; });
+    if (!ex) { [...floorsGroup.children, ...roomsGroup.children].forEach(c => { c.position.y = c.userData.baseY; }); }
+  }
+  if (!ex) { inner.position.y = 17; return; }
+  slices.forEach((sl, k) => {
+    const off = (k - selF) * GAP * e;
+    sl.group.position.y = off;
+    sl.pMin.constant = -(cutY[k] + off); sl.pMax.constant = cutY[k + 1] + off;
+    sl.shellMat.opacity = THREE.MathUtils.lerp(1, .38, e * Math.min(1, Math.abs(k - selF)));
+  });
+  roomsGroup.children.forEach(r => { if (r.userData.ceilMat) r.userData.ceilMat.opacity = THREE.MathUtils.lerp(.62, .18, selected === r.userData.sliceIndex ? e : 0); });
+  [...floorsGroup.children, ...roomsGroup.children].forEach(c => { c.position.y = c.userData.baseY + (c.userData.sliceIndex - selF) * GAP * e; });
+  inner.position.y = THREE.MathUtils.lerp(17, levels[0] + (levels[levels.length - 1] - levels[0]) * selF / (levels.length - 1), e);
 }
-let beforeOpaque=null;
-$('opacity').addEventListener('input',()=>{beforeOpaque=null;syncShell();});
-$('glaze').addEventListener('input',()=>{beforeOpaque=null;syncShell();});
-$('opaque').addEventListener('click',()=>{
- if(beforeOpaque){ $('opacity').value=beforeOpaque[0]; $('glaze').value=beforeOpaque[1]; beforeOpaque=null; }
- else { beforeOpaque=[$('opacity').value,$('glaze').value]; $('opacity').value=100; $('glaze').value=100; }
- syncShell();
-});
-$('stripes').addEventListener('click',()=>{
- const on=!shellUniforms.uStripes.value; shellUniforms.uStripes.value=on?1:0; $('stripes').classList.toggle('active',on); syncShell();
-});
-$('reflect').addEventListener('input',e=>{ const v=+e.target.value/100; shellUniforms.uReflect.value=v; shellMats.forEach(m=>{m.envMapIntensity=2.1*v;}); $('reflectVal').textContent=e.target.value+'%'; });
-$('glassColor').addEventListener('input',e=>shellUniforms.uGlassColor.value.set(e.target.value));
-$('cut').addEventListener('input',e=>{
- const v=+e.target.value;
- clipPlane.constant = v>=100 ? 1000 : -17+v/100*34;
- $('cutVal').textContent = v>=100 ? 'aucune' : v+'%';
-});
-syncShell();
-$('light').addEventListener('input',e=>{const v=+e.target.value/100;ledMats.forEach(m=>{m.emissiveIntensity=3*v;}); shellUniforms.uLedGlow.value=ledsGroup.visible?v:0; fill.intensity=450*v; inner.intensity=340*v;$('lightVal').textContent=e.target.value+'%';});
-[['floors',floorsGroup],['structure',structureGroup],['leds',ledsGroup],['rooms',roomsGroup],['atrium',atriumGroup]].forEach(([id,obj])=>{
- $(id).addEventListener('click',()=>{obj.visible=!obj.visible;$(id).classList.toggle('active',obj.visible); if(id==='floors' && !obj.visible) collapse(); if(id==='leds') shellUniforms.uLedGlow.value=obj.visible?+$('light').value/100:0;});
-});
-const views={
- perspective:[43,34,55,[0,18,0]],
- front:[0,20,78,[0,19,0]],
- top:[1,83,1,[0,0,0]],
- inside:[25,15,27,[0,17,0]]
-};
-document.querySelectorAll('[data-view]').forEach(btn=>btn.addEventListener('click',()=>{
- const v=views[btn.dataset.view]; camera.position.set(...v.slice(0,3)); controls.target.set(...v[3]); controls.update();
- collapse(); cameraGoal=null; targetGoal=null;
-}));
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+
 const clock = new THREE.Clock();
-function updateExplode(dt){
- const diff = expl.target-expl.value;
- expl.value = Math.abs(diff)<.0008 ? expl.target : expl.value+diff*(1-Math.exp(-dt*4));
- selF += (selected>=0 ? selected-selF : 0)*(1-Math.exp(-dt*5));
- const e = expl.value*expl.value*(3-2*expl.value);
- const ex = expl.value>0;
- if(ex!==lastEx){
-   lastEx = ex;
-   shellMesh.visible = !ex;
-   structureGroup.children.forEach(m=>{ m.visible=!ex; });
-   ledsGroup.children.forEach(m=>{ m.visible=!ex; });
-   slices.forEach(sl=>{ sl.group.visible=ex; });
- }
- if(!ex) { inner.position.y=17; return; }
- slices.forEach((sl,k)=>{
-   const off = (k-selF)*GAP*e;
-   sl.group.position.y = off;
-   sl.pMin.constant = -(cutY[k]+off); sl.pMax.constant = cutY[k+1]+off;
-   sl.struct.visible = structureGroup.visible; sl.led.visible = ledsGroup.visible;
-   sl.shellMat.opacity = THREE.MathUtils.lerp(1,.38,e*Math.min(1,Math.abs(k-selF)));  // tranches voisines estompées
- });
- roomsGroup.children.forEach(r=>{ if(r.userData.ceilMat) r.userData.ceilMat.opacity=THREE.MathUtils.lerp(.62,.18,selected===r.userData.sliceIndex?e:0); }); // plafond estompé pour voir la salle
- [...floorsGroup.children,...roomsGroup.children].forEach(c=>{ c.position.y = c.userData.baseY+(c.userData.sliceIndex-selF)*GAP*e; });
- const yc = levels[0]+(levels[levels.length-1]-levels[0])*selF/(levels.length-1);
- inner.position.y = THREE.MathUtils.lerp(17,yc,e);
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, clock.getDelta());
+  if (building) {
+    if (playing) tBuild += dt;
+    applyBuild(tBuild); setStep(tBuild);
+    const c = camAt(tBuild); camera.position.copy(c.pos); controls.target.copy(c.target); camera.lookAt(c.target);
+    if (tBuild >= END) finishBuild(false);
+  } else {
+    updateExplode(dt);
+    if (pointerInside) {
+      const idx = floorHitFromPointer();
+      canvas.style.cursor = (idx !== null || exploded) ? 'pointer' : '';
+      if (!exploded) {
+        if (idx !== null && idx !== hoveredFloor) { hoveredFloor = idx; showFloorInfo(idx); }
+        else if (idx === null && hoveredFloor !== null) hideFloorInfo();
+      }
+    }
+    if (cameraGoal && targetGoal) {
+      camera.position.lerp(cameraGoal, .06); controls.target.lerp(targetGoal, .08);
+      if (camera.position.distanceTo(cameraGoal) < .04 && controls.target.distanceTo(targetGoal) < .04) {
+        camera.position.copy(cameraGoal); controls.target.copy(targetGoal); cameraGoal = null; targetGoal = null;
+      }
+    }
+    controls.update();
+  }
+  atrium.update(camera, dt);
+  renderer.render(scene, camera);
 }
-function animate(){
- requestAnimationFrame(animate);
- const dt = Math.min(.05,clock.getDelta());
- updateExplode(dt);
- // Survol : fiche + curseur main (la fiche reste figée sur le plateau choisi quand la lanterne est développée).
- if (floorsGroup.visible && pointerInside) {
-   const idx = floorHitFromPointer();
-   renderer.domElement.style.cursor = (idx!==null || exploded) ? 'pointer' : '';
-   if(!exploded){
-     if(idx!==null && idx!==hoveredFloor){ hoveredFloor=idx; showFloorInfo(idx); }
-     else if(idx===null && hoveredFloor!==null) hideFloorInfo();
-   }
- } else if(!floorsGroup.visible && hoveredFloor!==null) hideFloorInfo();
 
- if(cameraGoal && targetGoal){
-   camera.position.lerp(cameraGoal,.075);
-   controls.target.lerp(targetGoal,.09);
-   if(camera.position.distanceTo(cameraGoal)<.04 && controls.target.distanceTo(targetGoal)<.04){
-     camera.position.copy(cameraGoal); controls.target.copy(targetGoal);
-     cameraGoal=null; targetGoal=null;
-   }
- }
- controls.update();
- renderer.render(scene,camera);
-}
-animate();
+// Premier rendu (compile les shaders), puis retrait de l'écran de chargement et lancement.
+applyBuild(0);
+const c0 = camAt(0); camera.position.copy(c0.pos); controls.target.copy(c0.target); camera.lookAt(c0.target);
+renderer.compile(scene, camera);
+renderer.render(scene, camera);
+window.europaReady = true;
+const FREEZE = new URLSearchParams(location.search).has('t') ? +new URLSearchParams(location.search).get('t') : null;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+requestAnimationFrame(() => {
+  $('loader').classList.add('done');
+  setTimeout(() => $('loader').remove(), 700);
+  if (reduce) { finishBuild(false); camera.position.copy(FINAL.pos); controls.target.copy(FINAL.target); }
+  else if (FREEZE !== null) { tBuild = FREEZE; if (FREEZE >= END) { finishBuild(false); camera.position.copy(FINAL.pos); controls.target.copy(FINAL.target); } }  // ?t=12 : image figée (vérifications)
+  else setTimeout(() => { playing = true; }, 500);
+  frame();
+});
 </script>
 </body>
 </html>

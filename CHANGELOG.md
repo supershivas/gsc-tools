@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.169.0 — 2026-12-15
+- Europa 3D : la lanterne se construit sous vos yeux à l'arrivée (structure, plateaux, vitrage, lumière), puis son atrium et son décor : parquet, tapis rouge et drapeaux des 27
+- L'ancienne maquette à réglages reste accessible (europa/studio.html)
+
 ## 1.168.1 — 2026-12-01
 - La carte Factsheet creator de l'accueil ouvre la nouvelle app autonome (supershivas.github.io/factsheet-creator)
 

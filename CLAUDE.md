@@ -21,7 +21,7 @@ JS vanilla statique, hébergé sur GitHub Pages (push sur `main` = déploiement)
 - `js/app-update.js`, `css/mobile.css`, `design-tokens.json` : synchronisés depuis le design system (ne pas modifier).
 - `css/tokens.css` : variables CSS dérivées de `design-tokens.json`, plus les variables locales de l'interface du Factsheet creator (poignées, rouge d'alerte, ombres, échelle de tailles `--fs-*`, arrondis `--radius-*`) ; `css/shell.css` : styles de la coque.
 - `version.json`, `CHANGELOG.md` : version (source unique).
-- `europa/europa-3d.html` : maquette 3D de la lanterne de l'Europa building (fichier autonome, three.js via CDN). Détails dans `europa/README.md`.
+- `europa/` : **Europa 3D**, lanterne de l'Europa building (three.js via CDN, modules ES sans build). `europa-3d.html` = visite grand public (construction animée à l'arrivée, atrium, décor, étages à déplier, sans réglages) ; `studio.html` = l'ancienne maquette à réglages, gardée pour le propriétaire ; géométrie commune dans `js/lantern.js`. Détails dans `europa/README.md`.
 - `donut/donut-export.html` : export d'un graphique en anneau (PNG/JPG, versions A/B/C), fichier autonome branché sur la coque ; ses styles sont limités à `.app` ; fichiers exportés nommés `UA_AAMMJJ_nom` ; données dans `localStorage` clé `donut-export-v1`, hors export des réglages.
 - `illustrator/` : page statique du script Illustrator **Batch Logo Export** : `index.html` (mode d'emploi, branché sur la coque) et `batch-logo-export.jsx` (le script, téléchargeable ; ne pas le renommer sans mettre à jour le lien). Aucune donnée.
 - `organigramme/` : **PEC organigramme** (sans build, modules ES). Détail dans la section « PEC organigramme » plus bas.
