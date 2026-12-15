@@ -163,9 +163,9 @@ const envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(
 // Lumière de jour (les ambiances par saison et par heure viendront à l'étape suivante).
 scene.add(new THREE.HemisphereLight(0xdfe9f2, 0x8a8170, 1.5));
 const sun = new THREE.DirectionalLight(0xfff0dc, 2.6);
-sun.position.set(38, 90, 26); sun.castShadow = true;
+sun.position.set(30, 95, 45); sun.target.position.set(8, 0, -21); scene.add(sun.target); sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02;
-Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 10, far: 220 });
+Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 10, far: 260 });
 scene.add(sun);
 const fill = new THREE.PointLight(0x9ec8e0, 300, 100); fill.position.set(-25, 25, -15); scene.add(fill);
 const inner = new THREE.PointLight(0xffe7c0, 340, 110); inner.position.set(0, 17, 0); scene.add(inner);
@@ -173,9 +173,12 @@ const inner = new THREE.PointLight(0xffe7c0, 340, 110); inner.position.set(0, 17
 const root = new THREE.Group(); scene.add(root);
 const L = buildLantern({ envTex, root });
 const { H, levels, floorDetails, cutY, radii, floorsGroup, structureGroup, ledsGroup, roomsGroup, slices, shellUniforms, shellMesh, ledMats } = L;
-const atrium = buildAtrium({ envTex });
+const atrium = buildAtrium({ envTex, radii });
 root.add(atrium.group);
-const decor = buildDecor({ S: atrium.S, radii });
+const decor = buildDecor({ S: atrium.S, wallGap: atrium.S - atrium.lanternZ, offsetX: atrium.offsetX, radii });
+// Lanterne plus claire que dans le studio, comme sur les photos (montants et cadres gris clair).
+[L.steel, ...slices.map(s => s.struct.material)].forEach(m => { m.color.set(0xcfd5d7); });
+shellUniforms.uFrameColor.value.set(0x55616a);
 root.add(decor.group);
 
 // ---- Construction de la lanterne : éléments à animer ----
@@ -235,8 +238,8 @@ function applyBuild(t) {
 // ---- Trajet de la caméra pendant la construction ----
 // Clés en coordonnées sphériques autour de la cible : [t, azimut, élévation, distance, hauteur visée].
 const CAM_KEYS = [
-  [0, .15, .62, 52, 1], [3, .45, .34, 58, 10], [6.5, .95, .2, 62, 17], [10, 1.45, .3, 74, 20],
-  [13.2, 1.25, .5, 96, 18], [15.6, 1.05, .14, 27, 3.5], [END, .9, .28, 82, 17],
+  [0, -1.0, .62, 52, 1], [3, -1.3, .34, 58, 10], [6.5, -1.65, .2, 62, 17], [10, -1.1, .32, 80, 20],
+  [13.2, -1.35, .5, 104, 18], [15.6, -.75, .12, 25, 3], [END, -1.3, .26, 88, 17],
 ];
 const FINAL = sph(...CAM_KEYS[CAM_KEYS.length - 1].slice(1));
 function sph(az, el, d, ty) {
@@ -448,7 +451,12 @@ requestAnimationFrame(() => {
   $('loader').classList.add('done');
   setTimeout(() => $('loader').remove(), 700);
   if (reduce) { finishBuild(false); camera.position.copy(FINAL.pos); controls.target.copy(FINAL.target); }
-  else if (FREEZE !== null) { tBuild = FREEZE; if (FREEZE >= END) { finishBuild(false); camera.position.copy(FINAL.pos); controls.target.copy(FINAL.target); } }  // ?t=12 : image figée (vérifications)
+  else if (FREEZE !== null) { tBuild = FREEZE; if (FREEZE >= END) {
+    finishBuild(false);
+    const cam = new URLSearchParams(location.search).get('cam');   // ?cam=azimut,élévation,distance,hauteur
+    const v = cam ? sph(...cam.split(',').map(Number)) : FINAL;
+    camera.position.copy(v.pos); controls.target.copy(v.target);
+  } }  // ?t=12 : image figée (vérifications)
   else setTimeout(() => { playing = true; }, 500);
   frame();
 });

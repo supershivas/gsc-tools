@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.169.1 — 2026-12-15
+- Europa 3D : la lanterne est engagée dans le mur sud, les murs sud et ouest sont en caissons de bois, le tapis rouge fait le tour de la lanterne par le nord
+- Drapeaux en arc côté est, zone presse côté ouest, et vrais bâtiments voisins de la rue de la Loi
+
 ## 1.169.0 — 2026-12-15
 - Europa 3D : la lanterne se construit sous vos yeux à l'arrivée (structure, plateaux, vitrage, lumière), puis son atrium et son décor : parquet, tapis rouge et drapeaux des 27
 - L'ancienne maquette à réglages reste accessible (europa/studio.html)
