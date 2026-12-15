@@ -207,10 +207,16 @@ export function buildAtrium({ envTex, radii, S = 28, YT = 44, wallGap = 7, offse
       f.steelMat.opacity = .14 + .86 * o;
       [...f.mats, f.steelMat].forEach(m => { m.depthWrite = solid; });
     });
-    roofMat.opacity = .16 * (roofMat.userData.build ?? 1);
+    roofMat.opacity = roofBase * (roofMat.userData.build ?? 1);
   }
   build(1);
-  return { group, build, update, S, YT, lanternZ, offsetX };
+  // Hiver : verrière enneigée (plus blanche, plus opaque). Nuit : vitrages éclairés de l'intérieur.
+  let roofBase = .16;
+  function setSeason(season) { const snow = season === 'hiver'; roofBase = snow ? .5 : .16; roofMat.color.set(snow ? 0xffffff : 0xe8f0f2); }
+  const glassMats = faces.filter(f => f.kind === 'glass').map(f => f.mats[1]);
+  glassMats.forEach(m => { m.emissive.set(0xffcf8a); });
+  function setNight(k) { glassMats.forEach(m => { m.emissiveIntensity = .22 * k; }); }
+  return { group, build, update, setSeason, setNight, S, YT, lanternZ, offsetX };
 }
 
 export const clamp01 = v => Math.max(0, Math.min(1, v));

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.171.0 — 2026-12-15
+- Europa 3D : ambiances selon la saison et l'heure, à l'heure réelle de Bruxelles par défaut ; bouton Ambiance pour choisir saison, moment (aube, jour, crépuscule, nuit) ou heure
+- Ciel, soleil et ombres suivent la vraie course du soleil ; la nuit, la lanterne et les fenêtres du quartier s'allument ; arbres, neige, pétales et feuilles selon la saison
+
 ## 1.170.0 — 2026-12-15
 - Europa 3D : liste des étages à gauche, flèches ↑ ↓ pour passer d'un étage à l'autre, et points d'intérêt cliquables (fenêtres récupérées, tapis rouge, drapeaux, presse, verrière…) avec leur fiche
 - Boutons Vue d'ensemble et Plein écran ; les murs de l'atrium ne disparaissent plus selon l'angle de vue

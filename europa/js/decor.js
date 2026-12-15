@@ -144,12 +144,13 @@ export function buildDecor({ S, wallGap, offsetX = 0, radii }) {
   }
 
   // ---- Zone presse, côté ouest ----
+  let lampMat;
   const press = new THREE.Group();
   {
     const white = new THREE.MeshStandardMaterial({ color: 0xeeeeec, roughness: .6 });
     const dark = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: .6 });
     const trussMat = new THREE.MeshStandardMaterial({ color: 0xc8cbcd, metalness: .8, roughness: .3 });
-    const lampMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4e0, emissiveIntensity: 2 });
+    lampMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4e0, emissiveIntensity: 2 });
     const logoTex = new THREE.CanvasTexture(counterTexture()); logoTex.colorSpace = THREE.SRGBColorSpace; logoTex.wrapS = THREE.RepeatWrapping; logoTex.repeat.set(4, 1);
     // banque : un long pan parallèle au tapis puis un retour vers le nord-ouest
     const runs = [[[-15.2, zS - 1], [-15.2, -8]], [[-15.2, -8], [xW + .5, -14]]];
@@ -216,6 +217,18 @@ export function buildDecor({ S, wallGap, offsetX = 0, radii }) {
   // autres immeubles de la rue de la Loi, plus bas
   [[-70, zN - 45, 60, 34, 30], [-150, zN - 45, 70, 30, 30], [-150, zN + 25, 60, 28, 40], [-40, zN - 95, 50, 26, 40], [120, zS + 80, 50, 26, 40]]
     .forEach(([x, z, w, h, dd]) => box(x, z, w, h, dd, 0xd0d3d4));
+  // Neige sur les toits (hiver) et fenêtres allumées (nuit).
+  const capMat = new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: .8, transparent: true });
+  const caps = [];
+  const roofs = []; city.traverse(o => { if (o.isMesh && o.geometry.type === 'BoxGeometry') roofs.push(o); });
+  roofs.forEach(o => {
+    const { width, height, depth } = o.geometry.parameters;
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(width + .3, .45, depth + .3), capMat);
+    cap.position.y = height / 2 + .2; cap.visible = false; o.add(cap); caps.push(cap);
+  });
+  const winTex = windowTexture(rand);
+  Object.values(cityMats).forEach(m => { m.emissiveMap = winTex; m.emissive.set(0xffd49a); m.emissiveIntensity = 0; m.needsUpdate = true; });
+  cityMats.snow = capMat;
   group.add(city);
 
   // ---- Construction ----
@@ -263,7 +276,18 @@ export function buildDecor({ S, wallGap, offsetX = 0, radii }) {
     },
   };
   Object.values(state).forEach(f => f(1));
-  return { group, build: state };
+  // Saison : sol et toits enneigés en hiver. Nuit : fenêtres du quartier et projecteurs de la presse.
+  const groundMat = ground.material;
+  function setSeason(season) {
+    const snow = season === 'hiver';
+    groundMat.color.set(snow ? 0xe6eaed : 0xbfc2c1);
+    caps.forEach(c => { c.visible = snow; });
+  }
+  function setNight(k) {
+    Object.entries(cityMats).forEach(([key, m]) => { if (key !== 'snow') m.emissiveIntensity = 1.1 * k; });
+    lampMat.emissiveIntensity = 2 + 2.5 * k;
+  }
+  return { group, build: state, setSeason, setNight };
 }
 
 const SUITS = [0x23262e, 0x2f3440, 0x45413b, 0x1d2a3a, 0x6b6156, 0x8b2f3b];
@@ -358,4 +382,17 @@ function counterTexture() {
   g.fillStyle = '#003399'; g.fillRect(118, 22, 20, 14); g.fillStyle = '#ffcc00';
   for (let k = 0; k < 12; k++) g.fillRect(127 + Math.cos(k / 12 * Math.PI * 2) * 4.5, 28.5 + Math.sin(k / 12 * Math.PI * 2) * 4.5, 1.5, 1.5);
   return cv;
+}
+
+// Façades du quartier la nuit : une fenêtre sur trois environ est allumée.
+function windowTexture(rand) {
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 256;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 128, 256);
+  for (let y = 6; y < 250; y += 14) for (let x = 5; x < 124; x += 10) {
+    const r = rand();
+    if (r < .34) { g.fillStyle = r < .08 ? '#9fb7d8' : `rgba(255,${200 + Math.floor(r * 120)},${120 + Math.floor(r * 200)},1)`; g.fillRect(x, y, 6, 8); }
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }

@@ -102,6 +102,26 @@
   #floorInfo.expanded .floor-nav { display:flex; }
   .floor-nav .icon-btn:disabled { opacity:.35; cursor:default; }
   .floor-nav small { color:#8fa1a8; font-size:10px; margin-left:auto; }
+  /* Sélecteur d'ambiance */
+  #ambPanel { position:fixed; z-index:5; right:20px; bottom:84px; width:318px; padding:14px 14px 12px; border-radius:12px; opacity:0; transform:translateY(8px); transition:opacity .22s, transform .22s; pointer-events:none; }
+  #ambPanel.visible { opacity:1; transform:none; pointer-events:auto; }
+  #ambPanel h3 { margin:2px 4px 10px; color:var(--ui-soft); font-size:10px; font-weight:500; letter-spacing:.17em; text-transform:uppercase; }
+  #ambLive { width:100%; justify-content:flex-start; border-radius:10px; text-align:left; }
+  #ambLive span { display:flex; flex-direction:column; line-height:1.25; }
+  #ambLive small { color:var(--ui-soft); font-size:11px; }
+  #ambLive[aria-pressed="true"] { border-color:var(--gold); }
+  #ambLive[aria-pressed="true"] .ti { color:var(--gold); }
+  .amb-row { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:8px; }
+  .amb-row button { min-height:52px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:4px 2px; border:1px solid var(--ui-line); border-radius:9px; background:#ffffff0c; color:var(--ui-ink); font:inherit; font-size:11px; cursor:pointer; }
+  .amb-row button .ti { font-size:18px; }
+  .amb-row button[aria-pressed="true"] { background:#ffffff26; border-color:var(--gold); }
+  .amb-row button[aria-pressed="true"] .ti { color:var(--gold); }
+  @media (hover:hover) { .amb-row button:hover { background:#ffffff1c; } }
+  .amb-label { margin:12px 4px 0; color:var(--ui-soft); font-size:10px; letter-spacing:.14em; text-transform:uppercase; }
+  .amb-hour { display:flex; align-items:center; gap:10px; margin:2px 4px 0; min-height:44px; }
+  .amb-hour input { flex:1; accent-color:var(--gold); }
+  .amb-hour output { width:44px; text-align:right; font-variant-numeric:tabular-nums; font-size:13px; }
+  #ambiance[aria-expanded="true"] { border-color:var(--gold); }
   #mobileNote { position:fixed; z-index:6; left:10px; right:10px; top:10px; display:none; align-items:center; gap:10px; padding:10px 8px 10px 14px; border-radius:10px; font-size:13px; }
   #mobileNote button { margin-left:auto; min-width:44px; min-height:44px; background:none; border:0; color:var(--ui-ink); font-size:20px; cursor:pointer; }
   @media (max-width:700px) { #floors { display:none; } #mobileNote { display:flex; } .brand { top:96px; } #buildStep { min-width:0; } .progress { display:none; } }
@@ -145,9 +165,20 @@
 <div id="poiLayer" class="gone"></div>
 <div id="tools" class="glass gone">
   <button type="button" class="pill" id="overview"><i class="ti ti-home"></i>Vue d’ensemble</button>
+  <button type="button" class="pill" id="ambiance" aria-expanded="false" aria-controls="ambPanel"><i class="ti ti-sun-high" id="ambIcon"></i><span id="ambShort">Ambiance</span></button>
   <button type="button" class="pill" id="replay"><i class="ti ti-refresh"></i>Revoir la construction</button>
   <button type="button" class="icon-btn" id="fullscreen" aria-label="Plein écran"><i class="ti ti-maximize"></i></button>
 </div>
+<section id="ambPanel" class="glass" aria-label="Ambiance">
+  <h3>Ambiance</h3>
+  <button type="button" class="pill" id="ambLive" aria-pressed="true"><i class="ti ti-clock"></i><span>Maintenant à Bruxelles<small id="ambNow"></small></span></button>
+  <div class="amb-label">Saison</div>
+  <div class="amb-row" id="ambSeasons"></div>
+  <div class="amb-label">Moment</div>
+  <div class="amb-row" id="ambMoments"></div>
+  <div class="amb-label">Heure</div>
+  <div class="amb-hour"><input type="range" id="ambHour" min="0" max="24" step="0.25" aria-label="Heure à Bruxelles"><output id="ambHourOut"></output></div>
+</section>
 <aside id="poiInfo" class="glass" aria-live="polite">
   <button type="button" class="icon-btn" id="poiClose" aria-label="Fermer"><i class="ti ti-x"></i></button>
   <div class="floor-kicker" id="poiKicker"></div>
@@ -179,6 +210,12 @@ import { buildLantern } from './js/lantern.js';
 import { buildAtrium, clamp01, ease } from './js/atrium.js';
 import { buildDecor } from './js/decor.js';
 import { POIS } from './js/poi.js';
+import { buildAmbiance, SEASONS, MOMENTS, hourOf, momentOf, brusselsNow, sunAt } from './js/ambiance.js';
+import { buildNature } from './js/nature.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const $ = id => document.getElementById(id);
 $('mobileNote').querySelector('button').addEventListener('click', () => $('mobileNote').remove());
@@ -192,7 +229,6 @@ try {
 }
 const SKY = 0xdfe5e8;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(SKY);
 scene.fog = new THREE.Fog(SKY, 130, 330);
 const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .1, 600);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -212,8 +248,8 @@ controls.maxPolarAngle = Math.PI * .92;   // on peut regarder vers la verrière 
 controls.enabled = false;
 
 const envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
-// Lumière de jour (les ambiances par saison et par heure viendront à l'étape suivante).
-scene.add(new THREE.HemisphereLight(0xdfe9f2, 0x8a8170, 1.5));
+// Lumières pilotées par l'ambiance (saison, heure de Bruxelles) : js/ambiance.js.
+const hemi = new THREE.HemisphereLight(0xdfe9f2, 0x8a8170, 1.5); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0dc, 2.6);
 sun.position.set(30, 95, 45); sun.target.position.set(8, 0, -21); scene.add(sun.target); sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02;
@@ -232,6 +268,17 @@ const decor = buildDecor({ S: atrium.S, wallGap: atrium.S - atrium.lanternZ, off
 [L.steel, ...slices.map(s => s.struct.material)].forEach(m => { m.color.set(0xcfd5d7); });
 shellUniforms.uFrameColor.value.set(0x55616a);
 root.add(decor.group);
+const nature = buildNature({ atriumBox: { x0: -20, x1: 36, z0: -49, z1: 7 }, zRoad: -63 });
+root.add(nature.group);
+const ambiance = buildAmbiance({ scene, renderer, sun, hemi, fill, shellMats: L.shellMats, atrium, decor, nature });
+
+// Halo de nuit (bloom) : rendu en deux passes seulement quand il fait sombre.
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0, .55, .82);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+let ledBuild = 0;
 
 // ---- Construction de la lanterne : éléments à animer ----
 const ribs = structureGroup.children.slice(0, 32);
@@ -277,8 +324,7 @@ function applyBuild(t) {
   shellUniforms.uBuildY.value = -2 + ease(prog(t, 'glass')) * (H + 4);
   shellUniforms.uStripeY.value = -2 + ease(prog(t, 'stripes')) * (H + 4);
   const pl = ease(prog(t, 'leds'));
-  ledMats.forEach(m => { m.emissiveIntensity = 3 * pl; });
-  shellUniforms.uLedGlow.value = pl; ledsGroup.visible = pl > 0; inner.intensity = 340 * pl;
+  ledBuild = pl; ledsGroup.visible = pl > 0;   // intensité finale : applyLights (selon l'ambiance)
   atrium.build(prog(t, 'atrium'));
   decor.build.parquet(prog(t, 'parquet'));
   decor.build.carpet(prog(t, 'carpet'));
@@ -330,7 +376,7 @@ function finishBuild(viaSkip) {
 }
 function startBuild() {
   collapse(true);
-  hideFloorInfo();
+  hideFloorInfo(); toggleAmb(false);
   tBuild = 0; building = true; playing = true;
   controls.enabled = false; cameraGoal = null; targetGoal = null;
   closePoi(true);
@@ -537,7 +583,7 @@ window.addEventListener('keydown', e => {
   }
 });
 controls.addEventListener('start', () => { cameraGoal = null; targetGoal = null; });
-window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
 
 function updateExplode(dt) {
   const diff = expl.target - expl.value;
@@ -597,12 +643,72 @@ function frame() {
   updateHalo(dt);
   placePois();
   atrium.update(camera, dt);
-  renderer.render(scene, camera);
+  nature.update(dt);
+  render(dt);
 }
+function applyLights(dt) {
+  const a = ambiance.update(dt);
+  ledMats.forEach(m => { m.emissiveIntensity = 3 * a.led * ledBuild; });
+  shellUniforms.uLedGlow.value = a.led * ledBuild;
+  inner.intensity = a.inner * ledBuild;
+  return a;
+}
+function render(dt) {
+  const a = applyLights(dt);
+  bloom.strength = a.bloom * ledBuild;
+  if (bloom.strength > .02) composer.render(dt); else renderer.render(scene, camera);
+}
+
+// ---- Ambiance : maintenant à Bruxelles, ou saison + moment / heure choisis ----
+const amb = { live: true, season: 'hiver', hour: 14 };
+const fmtHour = h => { const m = Math.round(h * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+function iconBtn(item, row, onPick) {
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.id = item.id; b.setAttribute('aria-pressed', 'false');
+  const i = document.createElement('i'); i.className = `ti ti-${item.icon}`;
+  b.append(i, document.createTextNode(item.label));
+  b.addEventListener('click', () => onPick(item.id));
+  row.appendChild(b);
+}
+SEASONS.forEach(x => iconBtn(x, $('ambSeasons'), id => { amb.season = id; amb.live = false; applyAmb(); }));
+MOMENTS.forEach(x => iconBtn(x, $('ambMoments'), id => { amb.hour = hourOf(amb.season, id); amb.live = false; applyAmb(); }));
+$('ambHour').addEventListener('input', e => { amb.hour = +e.target.value; amb.live = false; applyAmb(); });
+$('ambLive').addEventListener('click', () => { amb.live = true; applyAmb(); });
+function applyAmb() {
+  const now = brusselsNow();
+  if (amb.live) { amb.season = now.season; amb.hour = now.hour; }
+  const s = SEASONS.find(x => x.id === amb.season);
+  // en direct : vrai jour et vraie heure UTC ; sinon : jour type de la saison
+  if (amb.live) ambiance.set({ day: now.day, utcHours: now.utcHours, season: s.id });
+  else ambiance.set({ day: s.day, utcHours: amb.hour - s.utc, season: s.id });
+  const el = sunAt(amb.live ? now.day : s.day, amb.live ? now.utcHours : amb.hour - s.utc).el * 180 / Math.PI;
+  const moment = momentOf(el, amb.hour);
+  $('ambLive').setAttribute('aria-pressed', String(amb.live));
+  $('ambNow').textContent = now.label;
+  [...$('ambSeasons').children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === amb.season)));
+  [...$('ambMoments').children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === moment)));
+  $('ambHour').value = amb.hour; $('ambHourOut').textContent = fmtHour(amb.hour);
+  const m = MOMENTS.find(x => x.id === moment);
+  $('ambIcon').className = `ti ti-${m.icon}`;
+  $('ambShort').textContent = amb.live ? 'En direct' : `${s.label} · ${fmtHour(amb.hour)}`;
+}
+function toggleAmb(open = !$('ambPanel').classList.contains('visible')) {
+  $('ambPanel').classList.toggle('visible', open);
+  $('ambiance').setAttribute('aria-expanded', String(open));
+}
+$('ambiance').addEventListener('click', () => toggleAmb());
+window.addEventListener('pointerdown', e => { if (!e.target.closest('#ambPanel, #ambiance')) toggleAmb(false); });
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('ambPanel').classList.contains('visible')) { e.stopImmediatePropagation(); toggleAmb(false); } }, true);
+setInterval(() => { if (amb.live) applyAmb(); }, 60000);
+{ // ?amb=hiver,nuit (ou ?amb=ete,21.5) : ambiance posée d'emblée (vérifications)
+  const q = new URLSearchParams(location.search).get('amb');
+  if (q) { const [se, mo] = q.split(','); if (SEASONS.some(x => x.id === se)) { amb.live = false; amb.season = se; amb.hour = MOMENTS.some(x => x.id === mo) ? hourOf(se, mo) : (isNaN(+mo) ? 14 : +mo); } }
+}
+applyAmb();
 
 // Premier rendu (compile les shaders), puis retrait de l'écran de chargement et lancement.
 applyBuild(0);
 const c0 = camAt(0); camera.position.copy(c0.pos); controls.target.copy(c0.target); camera.lookAt(c0.target);
+applyLights(0);
 renderer.compile(scene, camera);
 renderer.render(scene, camera);
 window.europaReady = true;
