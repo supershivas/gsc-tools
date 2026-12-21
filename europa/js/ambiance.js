@@ -2,8 +2,9 @@
 // Bruxelles (50,85° N, 4,35° E). Tout l'éclairage est une fonction de la hauteur du soleil
 // (jour, heure dorée, crépuscule, nuit) teintée par la saison ; on passe d'une ambiance à
 // l'autre en douceur (les réglages courants rejoignent la cible à chaque image).
-// Repère de la scène : nord = −z, est = +x.
+// Repère de la scène : −z = nord de l'atrium (rue de la Loi), au cap NORTH_DEG.
 import * as THREE from 'three';
+import { NORTH_DEG } from './city-data.js';
 
 const LAT = 50.85 * Math.PI / 180, LON = 4.35;
 export const SEASONS = [
@@ -113,7 +114,9 @@ export function buildAmbiance({ scene, renderer, sun, hemi, fill, shellMats, atr
     scene.fog.near = 120 - 30 * night; scene.fog.far = 340 - 60 * night;
     stars.material.opacity = smooth(-6, -14, el) * .9;
     // soleil : direction réelle, couleur de plus en plus chaude près de l'horizon
-    const dir = new THREE.Vector3(Math.sin(cur.az) * Math.cos(cur.el), Math.sin(cur.el), -Math.cos(cur.az) * Math.cos(cur.el));
+    // la scène est tournée : sa direction −z pointe au cap NORTH_DEG (façade de la rue de la Loi)
+    const azS = cur.az - NORTH_DEG * Math.PI / 180;
+    const dir = new THREE.Vector3(Math.sin(azS) * Math.cos(cur.el), Math.sin(cur.el), -Math.cos(azS) * Math.cos(cur.el));
     const lit = Math.max(.12, dir.y);   // sous l'horizon : lumière de lune, venue d'en haut
     sun.position.copy(sun.target.position).add(dir.clone().setY(lit).normalize().multiplyScalar(130));
     const kSun = smooth(-1, 14, el);

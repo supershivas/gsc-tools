@@ -1,30 +1,31 @@
 // Décor de l'atrium et du quartier. Repère de la scène : lanterne à l'origine, nord = −z
-// (rue de la Loi), est = +x ; l'atrium va de x = −S à S et de z = −2S + wallGap à wallGap.
+// (rue de la Loi), est = +x ; l'atrium va de x = offsetX − Sx à offsetX + Sx et de
+// z = wallGap − 2Sz à wallGap (mur sud).
 // - sol (plan de chantier puis parquet révélé en cercle), socle gris de la lanterne ;
 // - tapis rouge en pans droits : part du mur sud côté est, contourne la lanterne par le nord
 //   et revient au mur sud côté ouest ;
 // - drapeaux en arc côté est (deux séries : les 27 puis l'UE), 4 drapeaux européens sur
 //   socle en bois, poteaux à cordon, panneau du Conseil européen ;
 // - zone presse côté ouest : banque blanche, journalistes et caméras, portique d'éclairage ;
-// - quartier en volumes simples : Résidence Palace, Lex, Justus Lipsius, Charlemagne,
-//   Berlaymont, rue de la Loi et rond-point Schuman.
+// Le quartier (bâtiments réels d'OpenStreetMap) est dans city.js.
 // Chaque élément expose un réglage de construction (0 → 1) utilisé par la séquence d'arrivée.
 import * as THREE from 'three';
 import { MEMBER_FLAGS, drawFlag } from './flags.js';
 import { clamp01, ease, seeded } from './atrium.js';
 
-export function buildDecor({ S, wallGap, offsetX = 0, radii }) {
+export function buildDecor({ Sx, Sz, wallGap, offsetX = 0, radii }) {
   const group = new THREE.Group();
   const rand = seeded(5);
-  const zN = wallGap - 2 * S, zS = wallGap, zC = (zN + zS) / 2;   // limites de l'atrium en z
-  const xC = offsetX, xW = offsetX - S;                              // centre et mur ouest
+  const zN = wallGap - 2 * Sz, zS = wallGap, zC = (zN + zS) / 2;   // limites de l'atrium en z
+  const xC = offsetX, xW = offsetX - Sx, xE = offsetX + Sx;          // centre, murs ouest et est
   const shadowy = m => { m.castShadow = true; m.receiveShadow = true; return m; };
 
-  // ---- Sol extérieur, rue de la Loi, plan de chantier ----
+  // ---- Sol extérieur, plan de chantier ----
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: 0xbfc2c1, roughness: .95 }));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -.05; ground.receiveShadow = true;
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -.3; ground.receiveShadow = true;
   group.add(ground);
-  const grid = new THREE.GridHelper(2 * S, S, 0x6f8790, 0x93a5ab);
+  const grid = new THREE.GridHelper(2 * Math.max(Sx, Sz), Math.round(Math.max(Sx, Sz)), 0x6f8790, 0x93a5ab);
+  grid.scale.set(Sx / Math.max(Sx, Sz), 1, Sz / Math.max(Sx, Sz));
   grid.position.set(xC, -.01, zC); grid.material.transparent = true; group.add(grid);
   const [rx0, rz0] = radii(0);
   const fpPts = [];
@@ -42,7 +43,7 @@ export function buildDecor({ S, wallGap, offsetX = 0, radii }) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;\nuniform float uReveal;')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(length(vWP.xz)>uReveal) discard;');
   };
-  const parquet = new THREE.Mesh(new THREE.PlaneGeometry(2 * S, 2 * S), parquetMat);
+  const parquet = new THREE.Mesh(new THREE.PlaneGeometry(2 * Sx, 2 * Sz), parquetMat);
   parquet.rotation.x = -Math.PI / 2; parquet.position.set(xC, 0, zC); parquet.receiveShadow = true;
   group.add(parquet);
 
@@ -54,7 +55,10 @@ export function buildDecor({ S, wallGap, offsetX = 0, radii }) {
 
   // ---- Tapis rouge : pans droits, du mur sud côté est au mur sud côté ouest ----
   const CW = 2.6;
-  const path = [[11.6, zS - .5], [11.6, 0], [10, -6.8], [4.6, -10.4], [-4.6, -10.4], [-10, -6.8], [-11.6, 0], [-11.6, zS - .5]]
+  // à mi-chemin entre le pied de la lanterne et les murs (est, nord, ouest)
+  const exE = (rx0 + xE) / 2, exW = (rx0 - xW) / 2, ez = (rz0 - zN) / 2, ex = exE;
+  const xP = -exW - 2.4;   // banque presse, à l'ouest du tapis
+  const path = [[exE, zS - .5], [exE, 0], [exE - 2.2, -ez * .66], [exE * .42, -ez], [-exW * .42, -ez], [-exW + 2.2, -ez * .66], [-exW, 0], [-exW, zS - .5]]
     .map(([x, z]) => new THREE.Vector3(x, 0, z));
   const ribbon = ribbonAlong(path, CW, .25);
   const carpetGeo = ribbon.geometry;
@@ -89,7 +93,7 @@ export function buildDecor({ S, wallGap, offsetX = 0, radii }) {
   // Arc côté est : deux séries (les 27 dans l'ordre protocolaire, puis le drapeau européen).
   const series = [...MEMBER_FLAGS, 'EU', ...MEMBER_FLAGS, 'EU'];
   const arc = [];
-  for (let i = 0; i <= 400; i++) { const a = THREE.MathUtils.degToRad(22 - i / 400 * 150); arc.push(new THREE.Vector3(Math.cos(a) * 16.2, 0, Math.sin(a) * 15)); }
+  for (let i = 0; i <= 400; i++) { const a = THREE.MathUtils.degToRad(22 - i / 400 * 150); arc.push(new THREE.Vector3(Math.cos(a) * (exE - 2.6), 0, Math.sin(a) * (ez - 2.6))); }
   const arcCurve = new THREE.CatmullRomCurve3(arc);
   series.forEach((code, i) => {
     const u = i / (series.length - 1), p = arcCurve.getPointAt(u), t = arcCurve.getTangentAt(u);
@@ -126,7 +130,7 @@ export function buildDecor({ S, wallGap, offsetX = 0, radii }) {
   {
     const chrome = new THREE.MeshStandardMaterial({ color: 0xe2e4e5, metalness: .95, roughness: .18 });
     const rope = new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: .8 });
-    const pts = [[-9.4, -9.6], [-5.5, -12.2], [5.5, -12.2], [9.4, -9.6]].map(([x, z]) => new THREE.Vector3(x, 0, z));
+    const pts = [[-exW + 1.2, -ez * .66 + 1.9], [-exW * .42 + .4, -ez + 1.7], [exE * .42 - .4, -ez + 1.7], [exE - 1.2, -ez * .66 + 1.9]].map(([x, z]) => new THREE.Vector3(x, 0, z));
     const curve = new THREE.CurvePath(); for (let i = 0; i < pts.length - 1; i++) curve.add(new THREE.LineCurve3(pts[i], pts[i + 1]));
     const n = Math.round(curve.getLength() / 1.6);
     const posts = [];
@@ -153,7 +157,7 @@ export function buildDecor({ S, wallGap, offsetX = 0, radii }) {
     lampMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4e0, emissiveIntensity: 2 });
     const logoTex = new THREE.CanvasTexture(counterTexture()); logoTex.colorSpace = THREE.SRGBColorSpace; logoTex.wrapS = THREE.RepeatWrapping; logoTex.repeat.set(4, 1);
     // banque : un long pan parallèle au tapis puis un retour vers le nord-ouest
-    const runs = [[[-15.2, zS - 1], [-15.2, -8]], [[-15.2, -8], [xW + .5, -14]]];
+    const runs = [[[xP, zS - 1], [xP, -8]], [[xP, -8], [xW + .5, -15]]];
     runs.forEach(([a, b]) => {
       const A = new THREE.Vector3(a[0], 0, a[1]), B = new THREE.Vector3(b[0], 0, b[1]), L = A.distanceTo(B);
       const logo = new THREE.MeshStandardMaterial({ map: logoTex, roughness: .6 });
@@ -166,7 +170,7 @@ export function buildDecor({ S, wallGap, offsetX = 0, radii }) {
     // journalistes et caméras sur trépied
     const tri = new THREE.CylinderGeometry(.02, .02, 1.5, 5);
     for (let k = 0; k < 9; k++) {
-      const z = zS - 3 - k * 1.6, x = -16.1 - (k % 2) * .5 - (z < -8 ? (-8 - z) * .55 : 0);
+      const z = zS - 3 - k * 2.2, x = xP - .9 - (k % 2) * .5 - (z < -8 ? (-8 - z) * .9 : 0);
       press.add(person(x, z, SUITS[k % SUITS.length], 1));
       if (k % 2 === 0) {
         const cam = new THREE.Group();
@@ -179,57 +183,23 @@ export function buildDecor({ S, wallGap, offsetX = 0, radii }) {
     // portique d'éclairage : deux tours en treillis et une poutre de projecteurs
     const truss = (h) => { const g = new THREE.Group(); for (const [x, z] of [[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, h, 5), trussMat); m.position.set(x, h / 2, z); g.add(m); } for (let y = .5; y < h; y += .5) { const m = new THREE.Mesh(new THREE.BoxGeometry(.42, .025, .42), trussMat); m.position.y = y; g.add(m); } return g; };
     const hT = 6.5;
-    for (const z of [zS - 1.5, -13]) { const t = truss(hT); t.position.set(-16.6, 0, z); press.add(t); }
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(.4, .4, zS - 1.5 + 13), trussMat); beam.position.set(-16.6, hT, (zS - 1.5 - 13) / 2); press.add(beam);
-    for (let z = zS - 3; z > -12; z -= 2.2) { const l = new THREE.Mesh(new THREE.BoxGeometry(.5, .35, .45), lampMat); l.position.set(-16.2, hT - .4, z); press.add(l); }
+    const xT = xP - 1.4;
+    for (const z of [zS - 1.5, -13]) { const t = truss(hT); t.position.set(xT, 0, z); press.add(t); }
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(.4, .4, zS - 1.5 + 13), trussMat); beam.position.set(xT, hT, (zS - 1.5 - 13) / 2); press.add(beam);
+    for (let z = zS - 3; z > -12; z -= 2.2) { const l = new THREE.Mesh(new THREE.BoxGeometry(.5, .35, .45), lampMat); l.position.set(xT + .4, hT - .4, z); press.add(l); }
     group.add(press);
   }
 
   // ---- Silhouettes dans l'atrium ----
   const people = new THREE.Group();
-  [[11.4, -3], [-4.5, -10.6], [-14, -30], [-4, -38], [6, -27], [16, -35], [26, -20], [-15, -42], [3, -44], [21, -44], [30, -5], [24, -30], [32, -40]]
-    .forEach(([x, z], k) => people.add(person(x, z, SUITS[k % SUITS.length], .95 + rand() * .12)));
-  group.add(people);
-
-  // ---- Quartier : volumes simples, d'après le plan réel (approximatif) ----
-  const city = new THREE.Group();
-  const cityMats = {};
-  const mat = c => (cityMats[c] ??= new THREE.MeshStandardMaterial({ color: c, roughness: .9, flatShading: true, transparent: true }));
-  const box = (x, z, w, h, dd, c, ry = 0) => { const b = shadowy(new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), mat(c))); b.position.set(x + xC, h / 2, z); b.rotation.y = ry; city.add(b); return b; };
-  // rue de la Loi (chaussée et trottoirs) et rond-point Schuman
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(700, 18), new THREE.MeshStandardMaterial({ color: 0x8b8f92, roughness: .95 }));
-  road.rotation.x = -Math.PI / 2; road.position.set(0, -.03, zN - 14); road.receiveShadow = true; city.add(road);
-  const rond = new THREE.Mesh(new THREE.RingGeometry(18, 34, 48), road.material); rond.rotation.x = -Math.PI / 2; rond.position.set(175, -.025, zN - 14); city.add(rond);
-  // Résidence Palace (au sud, derrière le mur en bois) : pierre claire
-  box(0, zS + 26, 96, 30, 50, 0xd9cfbf); box(-36, zS + 26, 24, 36, 30, 0xd4c9b8);
-  // Lex (à l'ouest, rue de la Loi 145) : verre
-  box(-62, zN + 22, 52, 52, 40, 0xb7c3c9); box(-100, zN + 20, 26, 30, 36, 0xc9cccb);
-  // Justus Lipsius (à l'est) : grand ensemble en granit rose
-  box(78, zN + 34, 92, 40, 64, 0xc8b0a3); box(95, zS + 30, 60, 34, 60, 0xc2ab9f);
-  // Côté nord de la rue de la Loi : Charlemagne, puis le Berlaymont au rond-point Schuman
-  box(70, zN - 52, 110, 50, 24, 0xbcc6cb, -.05); box(20, zN - 72, 24, 50, 40, 0xbcc6cb);
-  const ber = new THREE.Group();
-  for (const r of [.35, .35 + Math.PI / 2, .35 + Math.PI, .35 + 3 * Math.PI / 2]) {
-    const wing = shadowy(new THREE.Mesh(new THREE.BoxGeometry(62, 56, 17), mat(0xd3d8da)));
-    wing.position.set(Math.cos(r) * 31, 28, -Math.sin(r) * 31); wing.rotation.y = r; ber.add(wing);
+  // quelques personnes réparties dans l'atrium, hors du pied de la lanterne et du tapis
+  for (let k = 0, tries = 0; k < 14 && tries < 400; tries++) {
+    const x = xW + 2 + rand() * (2 * Sx - 4), z = zN + 2 + rand() * (2 * Sz - 6);
+    const e = (x / ((x > 0 ? exE : exW) + 2)) ** 2 + (z / (ez + 2)) ** 2;
+    if (e < 1.15 || (x < xP + 1 && z > -16)) continue;
+    people.add(person(x, z, SUITS[k % SUITS.length], .95 + rand() * .12)); k++;
   }
-  ber.position.set(165, 0, zN - 105); city.add(ber);
-  // autres immeubles de la rue de la Loi, plus bas
-  [[-70, zN - 45, 60, 34, 30], [-150, zN - 45, 70, 30, 30], [-150, zN + 25, 60, 28, 40], [-40, zN - 95, 50, 26, 40], [120, zS + 80, 50, 26, 40]]
-    .forEach(([x, z, w, h, dd]) => box(x, z, w, h, dd, 0xd0d3d4));
-  // Neige sur les toits (hiver) et fenêtres allumées (nuit).
-  const capMat = new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: .8, transparent: true });
-  const caps = [];
-  const roofs = []; city.traverse(o => { if (o.isMesh && o.geometry.type === 'BoxGeometry') roofs.push(o); });
-  roofs.forEach(o => {
-    const { width, height, depth } = o.geometry.parameters;
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(width + .3, .45, depth + .3), capMat);
-    cap.position.y = height / 2 + .2; cap.visible = false; o.add(cap); caps.push(cap);
-  });
-  const winTex = windowTexture(rand);
-  Object.values(cityMats).forEach(m => { m.emissiveMap = winTex; m.emissive.set(0xffd49a); m.emissiveIntensity = 0; m.needsUpdate = true; });
-  cityMats.snow = capMat;
-  group.add(city);
+  group.add(people);
 
   // ---- Construction ----
   const tmpQ = new THREE.Quaternion();
@@ -237,7 +207,7 @@ export function buildDecor({ S, wallGap, offsetX = 0, radii }) {
   const state = {
     plan(p) { footprint.geometry.setDrawRange(0, Math.round(161 * ease(clamp01(p)))); },
     parquet(p) {
-      reveal.value = ease(clamp01(p)) * S * 2.4;
+      reveal.value = ease(clamp01(p)) * Math.max(Sx, Sz) * 2.6;
       parquet.visible = p > 0;
       const g = 1 - clamp01(p * 1.4); grid.material.opacity = g; grid.visible = g > 0;
       footprint.material.opacity = 1 - clamp01(p * 2); footprint.visible = p < .5;
@@ -272,21 +242,13 @@ export function buildDecor({ S, wallGap, offsetX = 0, radii }) {
         const k = ease(clamp01(p * 2 - i / all.length)); g.visible = k > 0; g.scale.y = Math.max(.001, k) * (g.userData.s || 1);
       });
       press.visible = p > 0;
-      const o = ease(clamp01(p)); Object.values(cityMats).forEach(m => { m.opacity = o; }); city.visible = o > 0;
     },
   };
   Object.values(state).forEach(f => f(1));
-  // Saison : sol et toits enneigés en hiver. Nuit : fenêtres du quartier et projecteurs de la presse.
+  // Saison : sol enneigé en hiver. Nuit : projecteurs de la presse.
   const groundMat = ground.material;
-  function setSeason(season) {
-    const snow = season === 'hiver';
-    groundMat.color.set(snow ? 0xe6eaed : 0xbfc2c1);
-    caps.forEach(c => { c.visible = snow; });
-  }
-  function setNight(k) {
-    Object.entries(cityMats).forEach(([key, m]) => { if (key !== 'snow') m.emissiveIntensity = 1.1 * k; });
-    lampMat.emissiveIntensity = 2 + 2.5 * k;
-  }
+  function setSeason(season) { groundMat.color.set(season === 'hiver' ? 0xe6eaed : 0xbfc2c1); }
+  function setNight(k) { lampMat.emissiveIntensity = 2 + 2.5 * k; }
   return { group, build: state, setSeason, setNight };
 }
 
@@ -382,17 +344,4 @@ function counterTexture() {
   g.fillStyle = '#003399'; g.fillRect(118, 22, 20, 14); g.fillStyle = '#ffcc00';
   for (let k = 0; k < 12; k++) g.fillRect(127 + Math.cos(k / 12 * Math.PI * 2) * 4.5, 28.5 + Math.sin(k / 12 * Math.PI * 2) * 4.5, 1.5, 1.5);
   return cv;
-}
-
-// Façades du quartier la nuit : une fenêtre sur trois environ est allumée.
-function windowTexture(rand) {
-  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 256;
-  const g = cv.getContext('2d');
-  g.fillStyle = '#000'; g.fillRect(0, 0, 128, 256);
-  for (let y = 6; y < 250; y += 14) for (let x = 5; x < 124; x += 10) {
-    const r = rand();
-    if (r < .34) { g.fillStyle = r < .08 ? '#9fb7d8' : `rgba(255,${200 + Math.floor(r * 120)},${120 + Math.floor(r * 200)},1)`; g.fillRect(x, y, 6, 8); }
-  }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-  return t;
 }

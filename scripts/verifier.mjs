@@ -12,7 +12,7 @@ const must = (ok, msg) => ok || errors.push(msg);
 for (const p of [
   'index.html', 'version.json', 'CHANGELOG.md', 'design-tokens.json', 'js/shell.js', 'js/dialog.js', 'js/app-update.js',
   'css/tokens.css', 'css/shell.css', 'css/mobile.css', 'factsheet/index.html', 'donut/donut-export.html', 'europa/europa-3d.html', 'europa/studio.html',
-  'europa/js/lantern.js', 'europa/js/atrium.js', 'europa/js/decor.js', 'europa/js/flags.js', 'europa/js/poi.js', 'europa/js/ambiance.js', 'europa/js/nature.js', 'europa/js/i18n.js',
+  'europa/js/lantern.js', 'europa/js/atrium.js', 'europa/js/decor.js', 'europa/js/flags.js', 'europa/js/poi.js', 'europa/js/ambiance.js', 'europa/js/nature.js', 'europa/js/i18n.js', 'europa/js/city.js', 'europa/js/city-data.js', 'europa/tools/city-osm.mjs',
   'illustrator/index.html', 'illustrator/batch-logo-export.jsx', 'organigramme/index.html', 'organigramme/boot.js', 'organigramme/css/organigramme.css',
   'organigramme/vendor/pdf-lib-1.17.1.min.js', 'organigramme/vendor/fontkit-1.1.1.umd.min.js',
   'organigramme/fonts/SourceSans3-Bold.ttf', 'organigramme/fonts/SourceSerif4-It.ttf', 'organigramme/fonts/SourceSerif4-SemiboldIt.ttf',

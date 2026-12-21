@@ -1,12 +1,13 @@
 // Végétation et particules de saison, hors de l'atrium (sous la verrière il ne neige pas).
-// Arbres en volumes simples (tronc et branches, houppier à facettes) le long de la rue de la
-// Loi, autour du rond-point Schuman et dans le jardin de la Résidence Palace.
+// Arbres en volumes simples (tronc et branches, houppier à facettes), aux emplacements des
+// arbres cartographiés dans OpenStreetMap (js/city-data.js).
 // Printemps : feuillage tendre et arbres en fleurs, pétales ; été : vert profond ;
 // automne : roux et jaunes, feuilles qui tombent ; hiver : branches nues, neige.
 // Repère de la scène : nord = −z, est = +x.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { seeded } from './atrium.js';
+import { TREES } from './city-data.js';
 
 const FOLIAGE = {
   printemps: [0x9fcf6a, 0x8cc25a, 0xb3d97a, 0xf2b8c9, 0xa8d16f],
@@ -21,16 +22,13 @@ const PARTICLES = {   // couleurs, nombre, vitesse de chute (m/s), taille (m)
   hiver: { colors: [0xffffff], n: 4200, fall: 1.5, size: .26, drift: .6 },
 };
 
-export function buildNature({ atriumBox, zRoad }) {
+export function buildNature({ atriumBox }) {
   const group = new THREE.Group();
   const rand = seeded(23);
 
   // ---- Arbres ----
   const spots = [];
-  for (let x = -150; x <= 150; x += 11) if (Math.abs(x - 175) > 45) spots.push([x + rand() * 3, zRoad - 13]);         // trottoir nord
-  for (let x = -150; x <= 140; x += 12) if (x < atriumBox.x0 - 6 || x > atriumBox.x1 + 8) spots.push([x + rand() * 3, zRoad + 11]); // trottoir sud
-  for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; spots.push([175 + Math.cos(a) * 42, zRoad + Math.sin(a) * 42]); }  // rond-point Schuman
-  for (let k = 0; k < 22; k++) spots.push([-60 + rand() * 110, 70 + rand() * 45]);                                   // jardin de la Résidence Palace
+  for (let k = 0; k < TREES.length; k += 2) spots.push([TREES[k], TREES[k + 1]]);
   const n = spots.length;
   const wood = new THREE.MeshStandardMaterial({ color: 0x4a3b2e, roughness: .9, flatShading: true });
   const part = (g, x, y, z, rx = 0, rz = 0) => { g.rotateZ(rz); g.rotateX(rx); g.translate(x, y, z); return g; };
@@ -58,7 +56,7 @@ export function buildNature({ atriumBox, zRoad }) {
   // ---- Particules (neige, feuilles, pétales) ----
   const MAX = 4200;
   const pos = new Float32Array(MAX * 3), col = new Float32Array(MAX * 3), phase = new Float32Array(MAX);
-  const X0 = -130, X1 = 190, Z0 = -170, Z1 = 120, Y1 = 70;
+  const X0 = -160, X1 = 160, Z0 = -170, Z1 = 150, Y1 = 70;
   const inside = (x, z) => x > atriumBox.x0 - 1 && x < atriumBox.x1 + 1 && z > atriumBox.z0 - 1 && z < atriumBox.z1 + 1;
   for (let i = 0; i < MAX; i++) {
     let x, z;

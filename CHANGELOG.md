@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.173.0 — 2026-12-21
+- Europa 3D : lanterne et atrium aux vraies proportions (relevées sur les plans de Samyn and Partners) : la lanterne remplit presque l'atrium, grand axe nord-sud ; tapis rouge à mi-chemin entre la lanterne et les murs
+- Le quartier reprend les vrais bâtiments, rues et arbres (OpenStreetMap) ; un bâtiment qui masquerait l'Europa s'efface
+
 ## 1.172.0 — 2026-12-21
 - Europa 3D : visite en français et en anglais (boutons FR / EN sous le titre, ou dans les réglages), selon la langue du navigateur par défaut
 - Europa 3D rejoint l'en-tête commun des outils (réglages, mise à jour automatique) ; la qualité d'affichage s'adapte à la puissance de l'ordinateur

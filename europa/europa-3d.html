@@ -231,6 +231,7 @@ import { t as tr, num, getLang, setLang, onLang, locale, translatePage, FLOORS_E
 import { initShell } from '../js/shell.js';
 import { buildAmbiance, SEASONS, MOMENTS, hourOf, momentOf, brusselsNow, sunAt } from './js/ambiance.js';
 import { buildNature } from './js/nature.js';
+import { buildCity } from './js/city.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -284,7 +285,7 @@ const envTex = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(
 // Lumières pilotées par l'ambiance (saison, heure de Bruxelles) : js/ambiance.js.
 const hemi = new THREE.HemisphereLight(0xdfe9f2, 0x8a8170, 1.5); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0dc, 2.6);
-sun.position.set(30, 95, 45); sun.target.position.set(8, 0, -21); scene.add(sun.target); sun.castShadow = true;
+sun.position.set(30, 95, 45); sun.target.position.set(-2.5, 0, -6.5); scene.add(sun.target); sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02;
 Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 10, far: 260 });
 scene.add(sun);
@@ -294,16 +295,27 @@ const inner = new THREE.PointLight(0xffe7c0, 340, 110); inner.position.set(0, 17
 const root = new THREE.Group(); scene.add(root);
 const L = buildLantern({ envTex, root });
 const { H, levels, floorDetails, cutY, radii, floorsGroup, structureGroup, ledsGroup, roomsGroup, slices, shellUniforms, shellMesh, ledMats } = L;
-const atrium = buildAtrium({ envTex, radii });
+const atrium = buildAtrium({ envTex, radii, H });
 root.add(atrium.group);
-const decor = buildDecor({ S: atrium.S, wallGap: atrium.S - atrium.lanternZ, offsetX: atrium.offsetX, radii });
+const decor = buildDecor({ Sx: atrium.Sx, Sz: atrium.Sz, wallGap: atrium.wallGap, offsetX: atrium.offsetX, radii });
+// Emprise intérieure de l'atrium dans la scène (lanterne à l'origine).
+const BOX = { x0: atrium.offsetX - atrium.Sx, x1: atrium.offsetX + atrium.Sx, z0: atrium.wallGap - 2 * atrium.Sz, z1: atrium.wallGap };
 // Lanterne plus claire que dans le studio, comme sur les photos (montants et cadres gris clair).
 [L.steel, ...slices.map(s => s.struct.material)].forEach(m => { m.color.set(0xcfd5d7); });
 shellUniforms.uFrameColor.value.set(0x55616a);
 root.add(decor.group);
-const nature = buildNature({ atriumBox: { x0: -20, x1: 36, z0: -49, z1: 7 }, zRoad: -63 });
+const nature = buildNature({ atriumBox: BOX });
 root.add(nature.group);
-const ambiance = buildAmbiance({ scene, renderer, sun, hemi, fill, shellMats: L.shellMats, atrium, decor, nature });
+// Quartier réel (OpenStreetMap) : un bâtiment entre la caméra et l'un de ces points de l'Europa s'efface.
+const cityTargets = [];
+for (const x of [BOX.x0, (BOX.x0 + BOX.x1) / 2, BOX.x1]) for (const z of [BOX.z0, (BOX.z0 + BOX.z1) / 2, BOX.z1]) for (const y of [16, 40]) cityTargets.push(new THREE.Vector3(x, y, z));
+const city = buildCity({ targets: cityTargets });
+root.add(city.group);
+const surroundings = {   // décor de l'atrium + quartier : mêmes réglages de saison et de nuit
+  setSeason: s => { decor.setSeason(s); city.setSeason(s); },
+  setNight: k => { decor.setNight(k); city.setNight(k); },
+};
+const ambiance = buildAmbiance({ scene, renderer, sun, hemi, fill, shellMats: L.shellMats, atrium, decor: surroundings, nature });
 
 // Halo de nuit (bloom) : rendu en deux passes seulement quand il fait sombre.
 const composer = new EffectComposer(renderer);
@@ -363,6 +375,7 @@ function applyBuild(t) {
   decor.build.carpet(prog(t, 'carpet'));
   decor.build.flags(prog(t, 'flags'));
   decor.build.people(prog(t, 'people'));
+  city.build(ease(prog(t, 'people')));
   if (t >= END) { ribs.concat(rings).forEach(m => m.geometry.setDrawRange(0, Infinity)); }
 }
 
@@ -370,7 +383,7 @@ function applyBuild(t) {
 // Clés en coordonnées sphériques autour de la cible : [t, azimut, élévation, distance, hauteur visée].
 const CAM_KEYS = [
   [0, -1.0, .62, 52, 1], [3, -1.3, .34, 58, 10], [6.5, -1.65, .2, 62, 17], [10, -1.1, .32, 80, 20],
-  [13.2, -1.35, .5, 104, 18], [15.6, -.75, .12, 25, 3], [END, -1.3, .26, 88, 17],
+  [13.2, -1.35, .5, 104, 18], [15.6, -.75, .14, 36, 4], [END, -1.3, .26, 88, 17],
 ];
 const FINAL = sph(...CAM_KEYS[CAM_KEYS.length - 1].slice(1));
 function sph(az, el, d, ty) {
@@ -678,6 +691,7 @@ function frame() {
   updateHalo(dt);
   placePois();
   atrium.update(camera, dt);
+  if (city.update(camera, dt)) shadowDirty = Math.max(shadowDirty, 1);
   nature.update(dt);
   render(dt);
 }

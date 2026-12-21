@@ -11,11 +11,15 @@ export function buildLantern({ envTex, root }) {
   lantern.add(floorsGroup,structureGroup,ledsGroup);
   
   const H=39, N=80;
+  // Profil [hauteur, demi-axe est-ouest (x), demi-axe nord-sud (z)] : grand axe nord-sud.
+  // Au plus large ≈ 39 × 52 m, d'après le plan du niveau R6 (Samyn and Partners) : la lanterne
+  // remplit presque l'atrium ; à la base, ≈ 20 × 24 m.
+  const K=1.68;
   const profile=[
-    [0,7.2,5.9],[2.5,8.0,6.5],[6,10.8,8.3],[10,13.8,10.2],
-    [14,15.0,11.0],[18,15.6,11.6],[22,15.0,11.1],[26,13.6,10.1],
-    [30,11.8,8.8],[34,9.7,7.4],[37,7.5,5.8],[39,5.8,4.6]
-  ];
+    [0,5.9,7.2],[2.5,6.5,8.0],[6,8.3,10.8],[10,10.2,13.8],
+    [14,11.0,15.0],[18,11.6,15.6],[22,11.1,15.0],[26,10.1,13.6],
+    [30,8.8,11.8],[34,7.4,9.7],[37,5.8,7.5],[39,4.6,5.8]
+  ].map(([y,a,b])=>[y,a*K,b*K]);
   function radii(y){
     for(let i=0;i<profile.length-1;i++){
       const a=profile[i],b=profile[i+1];
