@@ -44,7 +44,7 @@ export function momentOf(elDeg, hour) {
   return 'jour';
 }
 // Bruxelles maintenant : saison météorologique, jour de l'année, heure locale et UTC.
-export function brusselsNow(date = new Date()) {
+export function brusselsNow(date = new Date(), loc = 'fr-BE') {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('fr-BE', { timeZone: 'Europe/Brussels', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
     .formatToParts(date).map(p => [p.type, p.value]));
   const month = +parts.month, hour = +parts.hour + +parts.minute / 60;
@@ -52,7 +52,7 @@ export function brusselsNow(date = new Date()) {
   const day = Math.floor((date.getTime() - start) / 864e5);
   const utcHours = date.getUTCHours() + date.getUTCMinutes() / 60;
   const season = month >= 3 && month <= 5 ? 'printemps' : month >= 6 && month <= 8 ? 'ete' : month >= 9 && month <= 11 ? 'automne' : 'hiver';
-  return { season, day, hour, utcHours, label: new Intl.DateTimeFormat('fr-BE', { timeZone: 'Europe/Brussels', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(date) };
+  return { season, day, hour, utcHours, label: new Intl.DateTimeFormat(loc, { timeZone: 'Europe/Brussels', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(date) };
 }
 
 const C = c => new THREE.Color(c);
@@ -141,7 +141,8 @@ export function buildAmbiance({ scene, renderer, sun, hemi, fill, shellMats, atr
     let da = goal.az - cur.az; da = Math.atan2(Math.sin(da), Math.cos(da));
     cur.az += da * k;
     apply();
-    return { bloom: .5 * cur.night, night: cur.night, led: cur.led, inner: cur.inner };
+    const moving = Math.abs(goal.el - cur.el) > 1e-4 || Math.abs(Math.atan2(Math.sin(goal.az - cur.az), Math.cos(goal.az - cur.az))) > 1e-4;
+    return { bloom: .5 * cur.night, night: cur.night, led: cur.led, inner: cur.inner, moving };
   }
   return { set, update, get season() { return season; }, get night() { return cur.night; } };
 }

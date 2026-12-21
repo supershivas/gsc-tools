@@ -5,13 +5,27 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Europa — la lanterne</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/mobile.css">
+<link rel="stylesheet" href="../css/shell.css">
 <style>
   [hidden] { display:none !important; }
   :root { color-scheme: dark; --ui-bg:rgba(14,22,29,.78); --ui-line:rgba(255,255,255,.16); --ui-ink:#eef2f3; --ui-soft:#a9b7bc; --gold:#e5bd82; --red:#c8102e; }
   * { box-sizing:border-box; }
   html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#dfe5e8; font-family:Inter,"Source Sans 3",Arial,sans-serif; color:var(--ui-ink); }
-  #stage { position:fixed; inset:0; }
+  #stage { position:fixed; inset:var(--top) 0 0 0; }
+  /* En-tête commun (js/shell.js) posé sur la scène ; les panneaux commencent dessous. */
+  :root { --top: var(--header-h, 52px); }
+  #app-header { position:fixed; z-index:8; top:0; left:0; right:0; }   /* au-dessus de la scène, jamais dessus (sinon Chromium peut mal composer le canevas) */
+  .desktop-banner { position:fixed; z-index:8; top:var(--top); left:0; right:0; }
+  .lang { display:flex; gap:4px; margin-top:8px; }
+  .lang button { min-width:44px; min-height:32px; padding:0 8px; border:1px solid var(--ui-line); border-radius:999px; background:none; color:var(--ui-soft); font:inherit; font-size:11px; font-weight:600; letter-spacing:.08em; cursor:pointer; }
+  .lang button[aria-pressed="true"] { color:var(--ui-ink); border-color:var(--gold); }
+  @media (hover:hover) { .lang button:hover { background:#ffffff14; } }
+  @media (pointer:coarse) { .lang button { min-height:44px; } }
   canvas { display:block; }
   .glass { background:var(--ui-bg); border:1px solid var(--ui-line); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 12px 40px #0004; }
 
@@ -27,7 +41,7 @@
   #loader .msg { color:var(--ui-soft); font-size:12px; margin-top:14px; min-height:1.4em; line-height:1.5; }
   #loader.failed .bar { display:none; }
 
-  .brand { position:fixed; z-index:4; top:18px; left:20px; padding:12px 16px 11px; border-radius:10px; }
+  .brand { position:fixed; z-index:4; top:calc(var(--top) + 14px); left:20px; padding:12px 16px 11px; border-radius:10px; }
   .brand .kicker { color:var(--ui-soft); font-size:10px; letter-spacing:.17em; text-transform:uppercase; }
   .brand h1 { font-size:18px; font-weight:550; letter-spacing:-.02em; margin:4px 0 0; }
 
@@ -47,7 +61,7 @@
   #hint .ti { color:var(--gold); font-size:18px; }
 
   /* Fiche d'étage */
-  #floorInfo { position:fixed; z-index:3; right:22px; top:22px; width:300px; padding:17px 19px; border-radius:10px; border-color:rgba(229,189,130,.55); opacity:0; transform:translateY(8px); transition:opacity .22s ease,transform .22s ease; pointer-events:none; }
+  #floorInfo { position:fixed; z-index:3; right:22px; top:calc(var(--top) + 18px); width:300px; padding:17px 19px; border-radius:10px; border-color:rgba(229,189,130,.55); opacity:0; transform:translateY(8px); transition:opacity .22s ease,transform .22s ease; pointer-events:none; }
   #floorInfo.visible { opacity:1; transform:translateY(0); }
   #floorInfo .floor-kicker { color:var(--gold); font-size:10px; letter-spacing:.16em; text-transform:uppercase; min-height:1em; }
   #floorInfo h2 { font-size:20px; font-weight:550; margin:7px 0 8px; min-height:1.2em; }
@@ -67,7 +81,7 @@
   .floor-stats small { color:#8fa1a8; font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; }
 
   /* Liste des étages */
-  #floors { position:fixed; z-index:4; left:20px; top:98px; width:236px; max-height:calc(100dvh - 190px); overflow:auto; padding:10px 8px 8px; border-radius:10px; transition:opacity .5s, transform .5s; }
+  #floors { position:fixed; z-index:4; left:20px; top:calc(var(--top) + 140px); width:236px; max-height:calc(100dvh - var(--top) - 230px); overflow:auto; padding:10px 8px 8px; border-radius:10px; transition:opacity .5s, transform .5s; }
   #floors.gone, #poiLayer.gone { opacity:0; pointer-events:none; }
   #floors.gone { transform:translateX(-10px); }
   #floors h3 { margin:2px 10px 8px; color:var(--ui-soft); font-size:10px; font-weight:500; letter-spacing:.17em; text-transform:uppercase; }
@@ -79,7 +93,7 @@
   #floors button[aria-current="true"] b { border-color:var(--gold); color:var(--gold); }
   @media (hover:hover) { #floors button:hover { background:#ffffff14; } }
   /* Repères des points d'intérêt */
-  #poiLayer { position:fixed; inset:0; z-index:2; pointer-events:none; transition:opacity .4s; }
+  #poiLayer { position:fixed; inset:var(--top) 0 0 0; z-index:2; pointer-events:none; transition:opacity .4s; }
   .poi { position:absolute; left:0; top:0; pointer-events:auto; display:flex; align-items:center; gap:0; height:44px; min-width:44px; padding:0 8px; margin:-22px 0 0 -22px; border-radius:999px; border:1px solid rgba(255,255,255,.55); background:rgba(14,22,29,.72); color:#fff; font:inherit; font-size:12.5px; cursor:pointer; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:0 6px 20px #0005; will-change:transform; }
   .poi .ti { font-size:19px; width:26px; text-align:center; }
   .poi span { max-width:0; overflow:hidden; white-space:nowrap; transition:max-width .3s ease, margin .3s ease; }
@@ -89,7 +103,7 @@
   @media (hover:hover) { .poi:hover span, .poi:focus-visible span { max-width:220px; margin:0 6px 0 4px; } }
   .poi[hidden] { display:none !important; }
   /* Fiche d'un point d'intérêt */
-  #poiInfo { position:fixed; z-index:5; right:22px; top:22px; width:340px; padding:17px 19px 15px; border-radius:10px; border-color:var(--gold); opacity:0; transform:translateY(8px); transition:opacity .25s, transform .25s; pointer-events:none; }
+  #poiInfo { position:fixed; z-index:5; right:22px; top:calc(var(--top) + 18px); width:340px; padding:17px 19px 15px; border-radius:10px; border-color:var(--gold); opacity:0; transform:translateY(8px); transition:opacity .25s, transform .25s; pointer-events:none; }
   #poiInfo.visible { opacity:1; transform:none; pointer-events:auto; }
   #poiInfo .floor-kicker { color:var(--gold); font-size:10px; letter-spacing:.16em; text-transform:uppercase; }
   #poiInfo h2 { font-size:20px; font-weight:550; margin:7px 0 8px; padding-right:40px; }
@@ -122,9 +136,7 @@
   .amb-hour input { flex:1; accent-color:var(--gold); }
   .amb-hour output { width:44px; text-align:right; font-variant-numeric:tabular-nums; font-size:13px; }
   #ambiance[aria-expanded="true"] { border-color:var(--gold); }
-  #mobileNote { position:fixed; z-index:6; left:10px; right:10px; top:10px; display:none; align-items:center; gap:10px; padding:10px 8px 10px 14px; border-radius:10px; font-size:13px; }
-  #mobileNote button { margin-left:auto; min-width:44px; min-height:44px; background:none; border:0; color:var(--ui-ink); font-size:20px; cursor:pointer; }
-  @media (max-width:700px) { #floors { display:none; } #mobileNote { display:flex; } .brand { top:96px; } #buildStep { min-width:0; } .progress { display:none; } }
+  @media (max-width:768px) { #tools { right:10px; } #tools .pill > span { display:none; } #ambPanel { right:10px; } #floors { display:none; } .brand { top:calc(var(--top) + 64px); } #buildStep { min-width:0; } .progress { display:none; } }
   @media (prefers-reduced-motion:reduce) { #loader .bar i { animation:none; width:100%; } .w, .floor-line.go { animation-duration:.01s; animation-delay:0s !important; } }
 </style>
 <script type="importmap">
@@ -132,55 +144,60 @@
 </script>
 <script>
   // Échec du chargement (CDN injoignable, WebGL absent…) : l'écran de chargement le dit.
+  // Langue devinée avant les modules (même règle que js/i18n.js) pour les messages d'échec.
+  window.europaEN = (() => { const q = new URLSearchParams(location.search).get('lang'); let s = null; try { s = localStorage.getItem('europa-3d-lang'); } catch {}
+    const l = q === 'fr' || q === 'en' ? q : s === 'fr' || s === 'en' ? s : (navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en'; return l === 'en'; })();
+  if (window.europaEN) document.documentElement.lang = 'en';
   window.europaFail = msg => {
     const l = document.getElementById('loader'); if (!l || l.classList.contains('done')) return;
     l.classList.add('failed'); l.querySelector('.msg').textContent = msg;
   };
-  window.addEventListener('error', e => { if (e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK') && e.target.src) europaFail('Le chargement a échoué. Vérifiez la connexion puis rechargez la page.'); }, true);
-  setTimeout(() => { if (!window.europaReady) europaFail('Le chargement prend trop de temps. Vérifiez la connexion puis rechargez la page.'); }, 30000);
+  window.addEventListener('error', e => { if (e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK') && e.target.src) europaFail(europaEN ? 'Loading failed. Check your connection, then reload the page.' : 'Le chargement a échoué. Vérifiez la connexion puis rechargez la page.'); }, true);
+  setTimeout(() => { if (!window.europaReady) europaFail(europaEN ? 'Loading is taking too long. Check your connection, then reload the page.' : 'Le chargement prend trop de temps. Vérifiez la connexion puis rechargez la page.'); }, 30000);
 </script>
 </head>
 <body>
 <div id="loader">
   <div class="box">
-    <div class="kicker">Bruxelles · Conseil de l’UE</div>
-    <h1>La lanterne d’Europa</h1>
+    <div class="kicker" data-i18n="Bruxelles · Conseil de l’UE">Bruxelles · Conseil de l’UE</div>
+    <h1 data-i18n="La lanterne d’Europa">La lanterne d’Europa</h1>
     <div class="bar"><i></i></div>
-    <div class="msg">Préparation de la maquette…</div>
+    <div class="msg" data-i18n="Préparation de la maquette…">Préparation de la maquette…</div>
   </div>
 </div>
+<header id="app-header"></header>
 <div id="stage"></div>
-<div id="mobileNote" class="glass"><span>Cette app est prévue pour un écran d’ordinateur.</span><button type="button" aria-label="Fermer"><i class="ti ti-x"></i></button></div>
-<header class="brand glass">
-  <div class="kicker">Bruxelles · Conseil de l’UE</div>
-  <h1>La lanterne d’Europa</h1>
-</header>
-<div id="buildBar" class="glass">
-  <div id="buildStep"><small>Construction</small><span id="buildLabel"></span></div>
-  <div class="progress"><i id="buildProgress"></i></div>
-  <button type="button" class="pill" id="skip"><i class="ti ti-player-track-next"></i>Passer</button>
+<div class="brand glass">
+  <div class="kicker" data-i18n="Bruxelles · Conseil de l’UE">Bruxelles · Conseil de l’UE</div>
+  <h1 data-i18n="La lanterne d’Europa">La lanterne d’Europa</h1>
+  <div class="lang" role="group" data-i18n-aria="Langue" aria-label="Langue"><button type="button" data-lang="fr" lang="fr" aria-label="Français">FR</button><button type="button" data-lang="en" lang="en" aria-label="English">EN</button></div>
 </div>
-<div id="hint" class="glass gone"><i class="ti ti-hand-click"></i>Cliquez sur un étage ou sur un repère pour explorer</div>
-<nav id="floors" class="glass gone" aria-label="Étages de la lanterne"><h3>Étages</h3><ol id="floorList"></ol></nav>
+<div id="buildBar" class="glass">
+  <div id="buildStep"><small data-i18n="Construction">Construction</small><span id="buildLabel"></span></div>
+  <div class="progress"><i id="buildProgress"></i></div>
+  <button type="button" class="pill" id="skip"><i class="ti ti-player-track-next"></i><span data-i18n="Passer">Passer</span></button>
+</div>
+<div id="hint" class="glass gone"><i class="ti ti-hand-click"></i><span data-i18n="Cliquez sur un étage ou sur un repère pour explorer">Cliquez sur un étage ou sur un repère pour explorer</span></div>
+<nav id="floors" class="glass gone" aria-label="Étages de la lanterne" data-i18n-aria="Étages de la lanterne"><h3 data-i18n="Étages">Étages</h3><ol id="floorList"></ol></nav>
 <div id="poiLayer" class="gone"></div>
 <div id="tools" class="glass gone">
-  <button type="button" class="pill" id="overview"><i class="ti ti-home"></i>Vue d’ensemble</button>
-  <button type="button" class="pill" id="ambiance" aria-expanded="false" aria-controls="ambPanel"><i class="ti ti-sun-high" id="ambIcon"></i><span id="ambShort">Ambiance</span></button>
-  <button type="button" class="pill" id="replay"><i class="ti ti-refresh"></i>Revoir la construction</button>
-  <button type="button" class="icon-btn" id="fullscreen" aria-label="Plein écran"><i class="ti ti-maximize"></i></button>
+  <button type="button" class="pill" id="overview"><i class="ti ti-home"></i><span data-i18n="Vue d’ensemble">Vue d’ensemble</span></button>
+  <button type="button" class="pill" id="ambiance" aria-expanded="false" aria-controls="ambPanel"><i class="ti ti-sun-high" id="ambIcon"></i><span id="ambShort"></span></button>
+  <button type="button" class="pill" id="replay"><i class="ti ti-refresh"></i><span data-i18n="Revoir la construction">Revoir la construction</span></button>
+  <button type="button" class="icon-btn" id="fullscreen" aria-label="Plein écran" data-i18n-aria="Plein écran"><i class="ti ti-maximize"></i></button>
 </div>
-<section id="ambPanel" class="glass" aria-label="Ambiance">
-  <h3>Ambiance</h3>
-  <button type="button" class="pill" id="ambLive" aria-pressed="true"><i class="ti ti-clock"></i><span>Maintenant à Bruxelles<small id="ambNow"></small></span></button>
-  <div class="amb-label">Saison</div>
+<section id="ambPanel" class="glass" aria-label="Ambiance" data-i18n-aria="Ambiance">
+  <h3 data-i18n="Ambiance">Ambiance</h3>
+  <button type="button" class="pill" id="ambLive" aria-pressed="true"><i class="ti ti-clock"></i><span><span data-i18n="Maintenant à Bruxelles">Maintenant à Bruxelles</span><small id="ambNow"></small></span></button>
+  <div class="amb-label" data-i18n="Saison">Saison</div>
   <div class="amb-row" id="ambSeasons"></div>
-  <div class="amb-label">Moment</div>
+  <div class="amb-label" data-i18n="Moment">Moment</div>
   <div class="amb-row" id="ambMoments"></div>
-  <div class="amb-label">Heure</div>
-  <div class="amb-hour"><input type="range" id="ambHour" min="0" max="24" step="0.25" aria-label="Heure à Bruxelles"><output id="ambHourOut"></output></div>
+  <div class="amb-label" data-i18n="Heure">Heure</div>
+  <div class="amb-hour"><input type="range" id="ambHour" min="0" max="24" step="0.25" aria-label="Heure à Bruxelles" data-i18n-aria="Heure à Bruxelles"><output id="ambHourOut"></output></div>
 </section>
 <aside id="poiInfo" class="glass" aria-live="polite">
-  <button type="button" class="icon-btn" id="poiClose" aria-label="Fermer"><i class="ti ti-x"></i></button>
+  <button type="button" class="icon-btn" id="poiClose" aria-label="Fermer" data-i18n-aria="Fermer"><i class="ti ti-x"></i></button>
   <div class="floor-kicker" id="poiKicker"></div>
   <h2 id="poiTitle"></h2>
   <div class="floor-line" id="poiLine"></div>
@@ -196,10 +213,10 @@
   <div class="floor-stats" id="floorStats"></div>
   <div class="floor-meta" id="floorMeta"></div>
   <div class="floor-nav">
-    <button type="button" class="icon-btn" id="floorDown" aria-label="Étage en dessous"><i class="ti ti-chevron-down"></i></button>
-    <button type="button" class="icon-btn" id="floorUp" aria-label="Étage au-dessus"><i class="ti ti-chevron-up"></i></button>
-    <button type="button" class="icon-btn" id="floorClose" aria-label="Refermer la lanterne"><i class="ti ti-x"></i></button>
-    <small>↑ ↓ pour changer d’étage · Échap pour refermer</small>
+    <button type="button" class="icon-btn" id="floorDown" aria-label="Étage en dessous" data-i18n-aria="Étage en dessous"><i class="ti ti-chevron-down"></i></button>
+    <button type="button" class="icon-btn" id="floorUp" aria-label="Étage au-dessus" data-i18n-aria="Étage au-dessus"><i class="ti ti-chevron-up"></i></button>
+    <button type="button" class="icon-btn" id="floorClose" aria-label="Refermer la lanterne" data-i18n-aria="Refermer la lanterne"><i class="ti ti-x"></i></button>
+    <small data-i18n="↑ ↓ pour changer d’étage · Échap pour refermer">↑ ↓ pour changer d’étage · Échap pour refermer</small>
   </div>
 </aside>
 <script type="module">
@@ -209,7 +226,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildLantern } from './js/lantern.js';
 import { buildAtrium, clamp01, ease } from './js/atrium.js';
 import { buildDecor } from './js/decor.js';
-import { POIS } from './js/poi.js';
+import { POIS, poiText } from './js/poi.js';
+import { t as tr, num, getLang, setLang, onLang, locale, translatePage, FLOORS_EN } from './js/i18n.js';
+import { initShell } from '../js/shell.js';
 import { buildAmbiance, SEASONS, MOMENTS, hourOf, momentOf, brusselsNow, sunAt } from './js/ambiance.js';
 import { buildNature } from './js/nature.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -218,23 +237,37 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const $ = id => document.getElementById(id);
-$('mobileNote').querySelector('button').addEventListener('click', () => $('mobileNote').remove());
+// Langue : boutons FR / EN de l'encart titre, et section « Langue » des réglages de la coque.
+const langNode = document.createElement('div'); langNode.className = 'lang-set';
+langNode.style.cssText = 'display:flex;gap:8px';
+[['fr', 'Français'], ['en', 'English']].forEach(([l, name]) => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.dataset.lang = l; b.lang = l; b.textContent = name;
+  langNode.append(b);
+});
+document.addEventListener('click', e => { const b = e.target.closest('button[data-lang]'); if (b) setLang(b.dataset.lang); });
+function syncLangButtons() { document.querySelectorAll('button[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === getLang()))); }
+initShell({ sub: 'Europa 3D', settingsExtra: [{ title: 'Langue de la visite', node: langNode }] });
+document.documentElement.lang = getLang();
+translatePage(); syncLangButtons();
 
 let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 } catch (e) {
-  europaFail('Votre navigateur ne peut pas afficher la 3D (WebGL indisponible).');
+  europaFail(tr('Votre navigateur ne peut pas afficher la 3D (WebGL indisponible).'));
   throw e;
 }
 const SKY = 0xdfe5e8;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(SKY, 130, 330);
-const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .1, 600);
+// La scène occupe la fenêtre sous l'en-tête commun.
+const viewW = () => $('stage').clientWidth || innerWidth, viewH = () => $('stage').clientHeight || innerHeight;
+const camera = new THREE.PerspectiveCamera(42, viewW() / viewH(), .1, 600);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
+renderer.setSize(viewW(), viewH());
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;   // ombres recalculées seulement quand quelque chose bouge (render)
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.localClippingEnabled = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -275,7 +308,7 @@ const ambiance = buildAmbiance({ scene, renderer, sun, hemi, fill, shellMats: L.
 // Halo de nuit (bloom) : rendu en deux passes seulement quand il fait sombre.
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0, .55, .82);
+const bloom = new UnrealBloomPass(new THREE.Vector2(viewW(), viewH()), 0, .55, .82);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 let ledBuild = 0;
@@ -360,7 +393,7 @@ const buildBar = $('buildBar'), hint = $('hint'), tools = $('tools');
 let lastStep = '';
 function setStep(t) {
   let label = STEPS[0][1]; for (const [s, l] of STEPS) if (t >= s) label = l;
-  if (label !== lastStep) { lastStep = label; $('buildLabel').textContent = label; }
+  if (label !== lastStep) { lastStep = label; $('buildLabel').textContent = tr(label); }
   $('buildProgress').style.width = (clamp01(t / END) * 100) + '%';
 }
 function finishBuild(viaSkip) {
@@ -392,7 +425,8 @@ $('fullscreen').addEventListener('click', () => {
 });
 document.addEventListener('fullscreenchange', () => {
   const on = !!document.fullscreenElement;
-  $('fullscreen').setAttribute('aria-label', on ? 'Quitter le plein écran' : 'Plein écran');
+  $('fullscreen').dataset.i18nAria = on ? 'Quitter le plein écran' : 'Plein écran';
+  $('fullscreen').setAttribute('aria-label', tr($('fullscreen').dataset.i18nAria));
   $('fullscreen').firstElementChild.className = 'ti ' + (on ? 'ti-minimize' : 'ti-maximize');
 });
 
@@ -419,14 +453,14 @@ function reveal(el, text, delay, step) {
 }
 function countUp(el, to, decimals, prefix, suffix, delay) {
   const tok = el._tok = {};
-  el.textContent = prefix + (0).toFixed(decimals).replace('.', ',') + suffix; el.style.opacity = 0;
+  el.textContent = prefix + num(0, decimals) + suffix; el.style.opacity = 0;
   setTimeout(() => {
     if (el._tok !== tok) return; el.style.opacity = 1;
     const t0 = performance.now();
     (function tick(now) {
       if (el._tok !== tok) return;
       const k = Math.min(1, (now - t0) / 800), e = 1 - Math.pow(1 - k, 3);
-      el.textContent = prefix + (to * e).toFixed(decimals).replace('.', ',') + suffix;
+      el.textContent = prefix + num(to * e, decimals) + suffix;
       if (k < 1) requestAnimationFrame(tick);
     })(t0);
   }, delay);
@@ -437,16 +471,17 @@ function floorHitFromPointer() {
   const hit = hits.find(h => h.object.visible);
   return hit ? hit.object.userData.floorIndex : null;
 }
+const floorData = i => (getLang() === 'en' ? FLOORS_EN[i] : floorDetails[i]);
 function showFloorInfo(index) {
-  const data = floorDetails[index], [rx, rz] = radii(levels[index]);
+  const data = floorData(index), [rx, rz] = radii(levels[index]);
   info.classList.add('visible');
   const line = $('floorLine'); line.classList.remove('go'); void line.offsetWidth; line.classList.add('go');
   [...floorRail.children].forEach((d, i) => d.classList.toggle('on', i === index));
-  reveal($('floorKicker'), 'Exploration · niveau sélectionné', 0, 18);
+  reveal($('floorKicker'), tr('Exploration · niveau sélectionné'), 0, 18);
   reveal($('floorTitle'), data[0], 140, 70);
   const end = reveal($('floorDescription'), data[1], 420, 24);
   const stats = $('floorStats'); stats.replaceChildren();
-  const b = ['Altitude', 'Surface approx.'].map(lbl => { const d = document.createElement('div'), bb = document.createElement('b'), s = document.createElement('small'); s.textContent = lbl; d.append(bb, s); stats.append(d); return bb; });
+  const b = ['Altitude', 'Surface approx.'].map(lbl => { const d = document.createElement('div'), bb = document.createElement('b'), s = document.createElement('small'); s.textContent = tr(lbl); d.append(bb, s); stats.append(d); return bb; });
   countUp(b[0], levels[index], 1, '', ' m', end * .55);
   countUp(b[1], Math.PI * rx * rz * .94 * .94, 0, '≈ ', ' m²', end * .55 + 120);
   reveal($('floorMeta'), data[2], end * .55 + 300, 22);
@@ -458,7 +493,7 @@ function flyTo(pos, target) { cameraGoal = pos.clone(); targetGoal = target.clon
 const floorButtons = [];
 for (let i = levels.length - 1; i >= 0; i--) {
   const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('span');
-  b.type = 'button'; n.textContent = i; t.textContent = floorDetails[i][0];
+  b.type = 'button'; n.textContent = i; t.textContent = floorData(i)[0]; t.className = 'fl-name';
   b.append(n, t); li.append(b); $('floorList').append(li);
   b.addEventListener('click', e => { hint.classList.add('gone'); if (e.detail) b.blur(); if (exploded && selected === i) collapse(); else expandTo(i); });
   b.addEventListener('pointerenter', () => { listHover = i; if (!exploded) { hoveredFloor = i; showFloorInfo(i); } });
@@ -498,14 +533,14 @@ const poiLayer = $('poiLayer'), poiInfo = $('poiInfo');
 let openPoiId = null;
 const poiEls = POIS.map(p => {
   const b = document.createElement('button'), ic = document.createElement('i'), lb = document.createElement('span');
-  b.type = 'button'; b.className = 'poi'; ic.className = 'ti ti-' + p.icon; lb.textContent = p.title;
-  b.setAttribute('aria-label', p.title);
+  b.type = 'button'; b.className = 'poi'; ic.className = 'ti ti-' + p.icon; lb.textContent = poiText(p, getLang()).title;
+  b.setAttribute('aria-label', lb.textContent);
   b.append(ic, lb); poiLayer.append(b);
   b.addEventListener('click', () => openPoi(p.id));
   return { p, el: b, v: new THREE.Vector3(...p.anchor) };
 });
 function openPoi(id) {
-  const p = POIS.find(q => q.id === id);
+  const p = poiText(POIS.find(q => q.id === id), getLang());
   hint.classList.add('gone');
   if (p.floor !== undefined) { closePoi(true); expandTo(p.floor); return; }
   if (exploded) collapse(true);
@@ -529,12 +564,12 @@ function closePoi(silent) {
 $('poiClose').addEventListener('click', () => closePoi());
 const proj = new THREE.Vector3();
 function placePois() {
-  const show = !building && !exploded;
+  const show = !building && !exploded, vw = viewW(), vh = viewH();
   poiEls.forEach(o => {
     proj.copy(o.v).project(camera);
     const vis = show && proj.z < 1 && Math.abs(proj.x) < 1.05 && Math.abs(proj.y) < 1.05;
     o.el.hidden = !vis;
-    if (vis) o.el.style.transform = `translate(${((proj.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - proj.y) / 2 * innerHeight).toFixed(1)}px)`;
+    if (vis) o.el.style.transform = `translate(${((proj.x + 1) / 2 * vw).toFixed(1)}px, ${((1 - proj.y) / 2 * vh).toFixed(1)}px)`;
   });
 }
 function expandTo(index) {
@@ -583,7 +618,7 @@ window.addEventListener('keydown', e => {
   }
 });
 controls.addEventListener('start', () => { cameraGoal = null; targetGoal = null; });
-window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
+window.addEventListener('resize', () => { const w = viewW(), h = viewH(); camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); composer.setSize(w, h); });
 
 function updateExplode(dt) {
   const diff = expl.target - expl.value;
@@ -653,8 +688,28 @@ function applyLights(dt) {
   inner.intensity = a.inner * ledBuild;
   return a;
 }
+// Qualité adaptative : la résolution baisse si les images sont trop lentes, remonte si la
+// marge revient ; au plus bas, la carte d'ombres passe de 4096 à 2048.
+const quality = { max: Math.min(devicePixelRatio, 2), pr: Math.min(devicePixelRatio, 2), avg: 1 / 60, t: 0, wait: 3 };
+function adapt(dt) {
+  if (document.hidden || dt <= 0) return;
+  quality.avg += (dt - quality.avg) * .05; quality.t += dt;
+  if (quality.t < quality.wait) return;
+  quality.t = 0; quality.wait = 2;
+  const min = Math.min(1, quality.max) * .75;
+  let pr = quality.pr;
+  if (quality.avg > 1 / 36 && pr > min) pr = Math.max(min, pr - .25);
+  else if (quality.avg > 1 / 36 && sun.shadow.mapSize.x > 2048) { sun.shadow.mapSize.set(2048, 2048); sun.shadow.map?.dispose(); sun.shadow.map = null; shadowDirty = 2; }
+  else if (quality.avg < 1 / 55 && pr < quality.max) { pr = Math.min(quality.max, pr + .25); quality.wait = 6; }
+  if (pr !== quality.pr) { quality.pr = pr; renderer.setPixelRatio(pr); composer.setPixelRatio(pr); }
+}
+let shadowDirty = 2;
 function render(dt) {
   const a = applyLights(dt);
+  if (building || a.moving || expl.value !== expl.target || Math.abs(selF - Math.max(selected, 0)) > 1e-3 || shadowDirty > 0) {
+    renderer.shadowMap.needsUpdate = true; shadowDirty = Math.max(0, shadowDirty - 1);
+  }
+  adapt(dt);
   bloom.strength = a.bloom * ledBuild;
   if (bloom.strength > .02) composer.render(dt); else renderer.render(scene, camera);
 }
@@ -665,7 +720,8 @@ const fmtHour = h => { const m = Math.round(h * 60) % 1440; return `${String(Mat
 function iconBtn(item, row, onPick) {
   const b = document.createElement('button'); b.type = 'button'; b.dataset.id = item.id; b.setAttribute('aria-pressed', 'false');
   const i = document.createElement('i'); i.className = `ti ti-${item.icon}`;
-  b.append(i, document.createTextNode(item.label));
+  const sp = document.createElement('span'); sp.dataset.i18n = item.label; sp.textContent = tr(item.label);
+  b.append(i, sp);
   b.addEventListener('click', () => onPick(item.id));
   row.appendChild(b);
 }
@@ -674,7 +730,8 @@ MOMENTS.forEach(x => iconBtn(x, $('ambMoments'), id => { amb.hour = hourOf(amb.s
 $('ambHour').addEventListener('input', e => { amb.hour = +e.target.value; amb.live = false; applyAmb(); });
 $('ambLive').addEventListener('click', () => { amb.live = true; applyAmb(); });
 function applyAmb() {
-  const now = brusselsNow();
+  shadowDirty = 2;
+  const now = brusselsNow(new Date(), locale());
   if (amb.live) { amb.season = now.season; amb.hour = now.hour; }
   const s = SEASONS.find(x => x.id === amb.season);
   // en direct : vrai jour et vraie heure UTC ; sinon : jour type de la saison
@@ -689,7 +746,7 @@ function applyAmb() {
   $('ambHour').value = amb.hour; $('ambHourOut').textContent = fmtHour(amb.hour);
   const m = MOMENTS.find(x => x.id === moment);
   $('ambIcon').className = `ti ti-${m.icon}`;
-  $('ambShort').textContent = amb.live ? 'En direct' : `${s.label} · ${fmtHour(amb.hour)}`;
+  $('ambShort').textContent = amb.live ? tr('En direct') : `${tr(s.label)} · ${fmtHour(amb.hour)}`;
 }
 function toggleAmb(open = !$('ambPanel').classList.contains('visible')) {
   $('ambPanel').classList.toggle('visible', open);
@@ -704,6 +761,16 @@ setInterval(() => { if (amb.live) applyAmb(); }, 60000);
   if (q) { const [se, mo] = q.split(','); if (SEASONS.some(x => x.id === se)) { amb.live = false; amb.season = se; amb.hour = MOMENTS.some(x => x.id === mo) ? hourOf(se, mo) : (isNaN(+mo) ? 14 : +mo); } }
 }
 applyAmb();
+
+onLang(() => {
+  translatePage(); syncLangButtons();
+  floorButtons.forEach((b, i) => { b.querySelector('.fl-name').textContent = floorData(i)[0]; });
+  poiEls.forEach(o => { const title = poiText(o.p, getLang()).title; o.el.lastElementChild.textContent = title; o.el.setAttribute('aria-label', title); });
+  lastStep = ''; if (building) setStep(tBuild);
+  applyAmb();
+  if (openPoiId) openPoi(openPoiId);
+  else if (info.classList.contains('visible')) showFloorInfo(exploded ? selected : hoveredFloor ?? 0);
+});
 
 // Premier rendu (compile les shaders), puis retrait de l'écran de chargement et lancement.
 applyBuild(0);
