@@ -41,7 +41,7 @@ export const POIS = [
       meta: 'Interpretative representation · to be checked' },
   },
   {
-    id: 'tapis', icon: 'route', anchor: [15.7, 1.2, -2],
+    id: 'tapis', icon: 'route', anchor: [14.2, 1.2, -2],
     view: { pos: [18.5, 3.2, 12], target: [8, 1.8, -14] },
     kicker: 'Les jours de sommet', title: 'Le tapis rouge',
     text: 'Les chefs d’État et de gouvernement arrivent par le mur sud, côté est, puis suivent le tapis rouge qui contourne la lanterne par le nord, jusqu’au mur sud côté ouest. Le long du parcours : les drapeaux, puis la presse.',
@@ -51,7 +51,7 @@ export const POIS = [
       meta: 'Layout on a summit day · to be checked' },
   },
   {
-    id: 'drapeaux', icon: 'flag', anchor: [13, 3.2, -8],
+    id: 'drapeaux', icon: 'flag', anchor: [11.5, 3.2, -8],
     view: { pos: [19, 5, -25], target: [6, 2.5, -4] },
     kicker: 'Côté est', title: 'Les drapeaux',
     text: 'Les drapeaux des 27 États membres sont alignés en arc, dans l’ordre protocolaire de l’Union : l’ordre alphabétique du nom de chaque pays dans sa propre langue (Belgique, Bulgarie, Tchéquie, Danemark, Allemagne…). La série est répétée, chacune suivie du drapeau européen. Quatre drapeaux européens se dressent sur un socle en bois, contre la lanterne.',
@@ -61,8 +61,8 @@ export const POIS = [
       meta: 'Protocol order of the Council of the EU' },
   },
   {
-    id: 'presse', icon: 'microphone', anchor: [-21, 3.4, -4],
-    view: { pos: [-8, 6, -25], target: [-21, 2, 0] },
+    id: 'presse', icon: 'microphone', anchor: [-19.4, 3.4, -4],
+    view: { pos: [-8, 6, -25], target: [-19.5, 2, 0] },
     kicker: 'Côté ouest', title: 'La zone presse',
     text: 'À l’arrivée, les dirigeants peuvent s’arrêter devant la presse : c’est le « doorstep ». Les journalistes se tiennent derrière une longue banque blanche aux couleurs de l’Union, sous un portique de projecteurs ; les photographes montent sur une estrade.',
     meta: 'Disposition d’un jour de sommet',

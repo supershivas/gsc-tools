@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.173.1 — 2026-12-24
+- Europa 3D : lanterne plus élancée, dans l'esprit du logo du Conseil (moins large, sommet en vase) ; tapis, drapeaux et presse recalés autour d'elle
+
 ## 1.173.0 — 2026-12-21
 - Europa 3D : lanterne et atrium aux vraies proportions (relevées sur les plans de Samyn and Partners) : la lanterne remplit presque l'atrium, grand axe nord-sud ; tapis rouge à mi-chemin entre la lanterne et les murs
 - Le quartier reprend les vrais bâtiments, rues et arbres (OpenStreetMap) ; un bâtiment qui masquerait l'Europa s'efface

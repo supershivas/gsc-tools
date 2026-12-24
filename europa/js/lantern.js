@@ -12,13 +12,13 @@ export function buildLantern({ envTex, root }) {
   
   const H=39, N=80;
   // Profil [hauteur, demi-axe est-ouest (x), demi-axe nord-sud (z)] : grand axe nord-sud.
-  // Au plus large ≈ 39 × 52 m, d'après le plan du niveau R6 (Samyn and Partners) : la lanterne
-  // remplit presque l'atrium ; à la base, ≈ 20 × 24 m.
-  const K=1.68;
+  // Volontairement plus élancé que le vrai bâtiment (≈ 39 × 52 m sur le plan R6), à la demande
+  // du propriétaire, pour rappeler le logo du Conseil : ≈ 26 × 31 m au plus large, 39 m de haut.
+  const K=1.14;
   const profile=[
-    [0,5.9,7.2],[2.5,6.5,8.0],[6,8.3,10.8],[10,10.2,13.8],
-    [14,11.0,15.0],[18,11.6,15.6],[22,11.1,15.0],[26,10.1,13.6],
-    [30,8.8,11.8],[34,7.4,9.7],[37,5.8,7.5],[39,4.6,5.8]
+    [0,6.0,7.0],[2.5,6.8,7.9],[6,8.4,9.9],[10,9.9,11.7],
+    [14,10.9,12.9],[18,11.4,13.5],[22,11.2,13.2],[26,10.4,12.2],
+    [30,9.4,11.0],[34,8.2,9.6],[37,7.2,8.4],[39,6.5,7.6]
   ].map(([y,a,b])=>[y,a*K,b*K]);
   function radii(y){
     for(let i=0;i<profile.length-1;i++){
