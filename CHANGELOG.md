@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.173.2 — 2026-12-24
+- Europa 3D : les bâtiments voisins restent de simples silhouettes, sans fausses fenêtres allumées la nuit
+
 ## 1.173.1 — 2026-12-24
 - Europa 3D : lanterne plus élancée, dans l'esprit du logo du Conseil (moins large, sommet en vase) ; tapis, drapeaux et presse recalés autour d'elle
 

@@ -2,7 +2,7 @@
 // bâtiments extrudés en volumes simples (une seule géométrie, un identifiant par bâtiment),
 // chaussées, espaces verts. Un bâtiment qui se trouve entre la caméra et l'Europa s'efface
 // (fondu en trame, sans tri de transparence) : il ne masque jamais l'atrium.
-// Hiver : toits enneigés ; nuit : fenêtres allumées (motif calculé dans le shader).
+// Hiver : toits enneigés. De simples silhouettes : pas de fenêtres (elles seraient inventées).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BUILDINGS, ROADS, GREENS } from './city-data.js';
@@ -43,31 +43,23 @@ export function buildCity({ targets }) {
   const vis = new Float32Array(n).fill(1), goal = new Float32Array(n).fill(1);
   const visData = new Uint8Array(n * 4).fill(255);
   const visTex = new THREE.DataTexture(visData, n, 1, THREE.RGBAFormat); visTex.needsUpdate = true;
-  const U = { uVis: { value: visTex }, uN: { value: n }, uFade: { value: 1 }, uSnow: { value: 0 }, uNight: { value: 0 } };
+  const U = { uVis: { value: visTex }, uN: { value: n }, uFade: { value: 1 }, uSnow: { value: 0 } };
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, flatShading: true });
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aBid;\nvarying float vBid;\nvarying vec3 vWP;\nvarying float vUp;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBid=aBid; vWP=(modelMatrix*vec4(transformed,1.0)).xyz; vUp=normal.y;');
+      .replace('#include <common>', '#include <common>\nattribute float aBid;\nvarying float vBid;\nvarying float vUp;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBid=aBid; vUp=normal.y;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform sampler2D uVis; uniform float uN, uFade, uSnow, uNight;
-varying float vBid; varying vec3 vWP; varying float vUp;
+uniform sampler2D uVis; uniform float uN, uFade, uSnow;
+varying float vBid; varying float vUp;
 float hash3(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 float vk = texture2D(uVis, vec2((vBid + .5) / uN, .5)).r * uFade;
 if (vk < .995 && hash3(vec3(floor(gl_FragCoord.xy), 1.0)) > vk) discard;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.95, .96, .97), uSnow * step(.7, vUp));`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-if (uNight > .01 && abs(vUp) < .3 && vWP.y > 3.2) {
-  float u = (vWP.x + vWP.z) / 2.7, v = vWP.y / 3.3;
-  vec2 f = fract(vec2(u, v));
-  float win = step(.22, f.x) * step(f.x, .78) * step(.3, f.y) * step(f.y, .78);
-  float lit = step(hash3(vec3(floor(u), floor(v), vBid)), .32);
-  totalEmissiveRadiance += vec3(1., .78, .5) * win * lit * uNight * 1.1;
-}`);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.95, .96, .97), uSnow * step(.7, vUp));`);
   };
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true; mesh.receiveShadow = true;
@@ -136,7 +128,7 @@ if (uNight > .01 && abs(vUp) < .3 && vWP.y > 3.2) {
     group, update,
     build(p) { U.uFade.value = p; group.visible = p > 0; roads.visible = greens.visible = p > .3; },
     setSeason(season) { U.uSnow.value = season === 'hiver' ? 1 : 0; greenMat.color.set(season === 'hiver' ? 0xdfe4e3 : season === 'automne' ? 0xa3a46c : 0x8fa874); },
-    setNight(k) { U.uNight.value = k; },
+    setNight() {},   // pas de fenêtres allumées : silhouettes seulement
   };
 }
 
